@@ -1,0 +1,17 @@
+server:
+  port: ${SERVER_PORT:8090}
+
+spring:
+  application:
+    name: admin-web
+  thymeleaf:
+    cache: false
+
+gym:
+  api-gateway-url: ${API_GATEWAY_URL:http://localhost:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,102 @@
+name: gym-management-system
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks: [gym-network]
+
+x-database-environment: &database-environment
+  MYSQL_HOST: mysql
+  MYSQL_PORT: 3306
+  MYSQL_USER: ${MYSQL_USER:-gym_user}
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD:-gym_password}
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    ports: ["3306:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local_root_password}
+      MYSQL_DATABASE: auth_db
+      MYSQL_USER: ${MYSQL_USER:-gym_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-gym_password}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infrastructure/docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    networks: [gym-network]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-local_root_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api-gateway:
+    <<: *service-defaults
+    build: ./backend/api-gateway
+    ports: ["8080:8080"]
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8081
+      MEMBER_SERVICE_URL: http://member-service:8082
+      MEMBERSHIP_SERVICE_URL: http://membership-service:8083
+      TRAINER_SERVICE_URL: http://trainer-service:8084
+      BOOKING_SERVICE_URL: http://booking-service:8085
+      NOTIFICATION_SERVICE_URL: http://notification-service:8086
+      REPORTING_SERVICE_URL: http://reporting-service:8087
+
+  auth-service:
+    <<: *service-defaults
+    build: ./backend/auth-service
+    ports: ["8081:8081"]
+    environment: { <<: *database-environment, AUTH_DB_NAME: auth_db }
+    depends_on: { mysql: { condition: service_healthy } }
+  member-service:
+    <<: *service-defaults
+    build: ./backend/member-service
+    ports: ["8082:8082"]
+    environment: { <<: *database-environment, MEMBER_DB_NAME: member_db }
+    depends_on: { mysql: { condition: service_healthy } }
+  membership-service:
+    <<: *service-defaults
+    build: ./backend/membership-service
+    ports: ["8083:8083"]
+    environment: { <<: *database-environment, MEMBERSHIP_DB_NAME: membership_db }
+    depends_on: { mysql: { condition: service_healthy } }
+  trainer-service:
+    <<: *service-defaults
+    build: ./backend/trainer-service
+    ports: ["8084:8084"]
+    environment: { <<: *database-environment, TRAINER_DB_NAME: trainer_db }
+    depends_on: { mysql: { condition: service_healthy } }
+  booking-service:
+    <<: *service-defaults
+    build: ./backend/booking-service
+    ports: ["8085:8085"]
+    environment: { <<: *database-environment, BOOKING_DB_NAME: booking_db }
+    depends_on: { mysql: { condition: service_healthy } }
+  notification-service:
+    <<: *service-defaults
+    build: ./backend/notification-service
+    ports: ["8086:8086"]
+    environment: { <<: *database-environment, NOTIFICATION_DB_NAME: notification_db }
+    depends_on: { mysql: { condition: service_healthy } }
+  reporting-service:
+    <<: *service-defaults
+    build: ./backend/reporting-service
+    ports: ["8087:8087"]
+    environment: { <<: *database-environment, REPORTING_DB_NAME: reporting_db }
+    depends_on: { mysql: { condition: service_healthy } }
+  admin-web:
+    <<: *service-defaults
+    build: ./admin-web
+    ports: ["8090:8090"]
+    environment:
+      API_GATEWAY_URL: http://api-gateway:8080
+    depends_on: [api-gateway]
+
+networks:
+  gym-network:
+    name: gym-network
+
+volumes:
+  mysql-data:
+    name: gym-management-mysql-data

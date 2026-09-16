@@ -1,0 +1,14 @@
+name: Deploy to Railway
+on: { workflow_dispatch: {} }
+jobs:
+  deployment-readiness:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Railway credentials are configured
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          test -n "$RAILWAY_TOKEN" || { echo "RAILWAY_TOKEN is not configured"; exit 1; }
+      - run: echo "Deployment commands must be configured with Railway project and service IDs before first production deployment."

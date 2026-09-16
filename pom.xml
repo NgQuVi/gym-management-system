@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.gymmanagement</groupId>
+    <artifactId>gym-management-system</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Gym Management System</name>
+    <modules>
+        <module>backend/api-gateway</module>
+        <module>backend/auth-service</module>
+        <module>backend/member-service</module>
+        <module>backend/membership-service</module>
+        <module>backend/trainer-service</module>
+        <module>backend/booking-service</module>
+        <module>backend/notification-service</module>
+        <module>backend/reporting-service</module>
+        <module>admin-web</module>
+    </modules>
+</project>

@@ -1,0 +1,57 @@
+# Java / Maven / Spring Boot
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/timing.properties
+
+# IntelliJ IDEA / Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Flutter / Dart / Android
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/build/
+**/coverage/
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+**/.pub-cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+
+# Docker overrides
+docker-compose.override.yml
+
+# Logs and runtime files
+*.log
+logs/
+*.pid
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+
+# Tooling
+.vscode/
+.wrapper-source/
