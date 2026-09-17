@@ -47,7 +47,13 @@ services:
     <<: *service-defaults
     build: ./backend/auth-service
     ports: ["8081:8081"]
-    environment: { <<: *database-environment, AUTH_DB_NAME: auth_db }
+    environment:
+      <<: *database-environment
+      AUTH_DB_NAME: auth_db
+      SPRING_PROFILES_ACTIVE: local
+      JWT_SECRET: ${JWT_SECRET:-local-docker-jwt-secret-change-me-32-bytes}
+      JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-900000}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
     depends_on: { mysql: { condition: service_healthy } }
   member-service:
     <<: *service-defaults

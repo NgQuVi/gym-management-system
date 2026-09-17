@@ -11,7 +11,7 @@ Username: admin
 Password: admin123
 ```
 
-Business workflows such as member management, bookings, memberships, payments, reports, and production authentication are not implemented yet.
+Business workflows such as member management, bookings, memberships, payments, and reports remain future work. Phone/password authentication is implemented by `auth-service`.
 
 ## Architecture
 
@@ -145,6 +145,39 @@ Use Docker Compose when you want to run the whole local system without opening I
    http://localhost:8080/actuator/health
    ```
 
+## Authentication
+
+`auth-service` provides real phone/password authentication through API Gateway. Demo users are seeded only when the `local` or `dev` Spring profile is active (Docker Compose enables `local`):
+
+| Role | Phone | Email | Temporary password |
+|---|---|---|---|
+| MEMBER | `0900000001` | `member.demo@gym.local` | `Temp@12345` |
+| TRAINER | `0900000002` | `trainer.demo@gym.local` | `Temp@12345` |
+| RECEPTIONIST | `0900000003` | `receptionist.demo@gym.local` | `Temp@12345` |
+| ADMIN | `0900000004` | `admin.demo@gym.local` | `Temp@12345` |
+
+On first login, the response contains `mustChangePassword: true`. The mobile app stores the access token, refresh token, user, and role in secure storage and requires a password change before showing Home. After a successful change, subsequent logins return `mustChangePassword: false`.
+
+Main endpoints:
+
+```text
+POST /api/v1/auth/login
+POST /api/v1/auth/refresh
+POST /api/v1/auth/change-password   (Bearer access token)
+GET  /api/v1/auth/me                (Bearer access token)
+```
+
+Access and refresh tokens are signed JWTs with separate `tokenType` claims. `/login`, `/refresh`, and actuator health/info are public; other auth-service endpoints require an access token. Role-specific business endpoints must apply `MEMBER`, `TRAINER`, `RECEPTIONIST`, or `ADMIN` authorization in their owning service, with `ADMIN` allowed everywhere.
+
+Temporary-password delivery currently uses a mock email service. In `local`/`dev`, the generated password is written to the auth-service console log; production profiles do not log it. SMTP integration is intentionally deferred.
+
+Example login through the gateway:
+
+```powershell
+$body = @{ phone = '0900000001'; password = 'Temp@12345' } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/login -ContentType application/json -Body $body
+```
+
 ## Docker Operations
 
 View live logs for all services:
@@ -200,6 +233,12 @@ Use a manually installed MySQL only if you deliberately run backend services out
 `.env.example` documents MySQL credentials, per-service database names, future JWT settings, internal service URLs, API Gateway URL, CORS origins, and the demo Admin Web credentials. Secrets must be supplied outside source control.
 
 ## Flutter Setup
+
+The API URL is centralized in `AppConfig`:
+
+- Android emulator: `http://10.0.2.2:8080`
+- Web/Windows/local desktop: `http://localhost:8080`
+- Override at build/run time: `--dart-define=API_BASE_URL=https://your-gateway.example`
 
 ```powershell
 cd mobile-app
@@ -271,6 +310,6 @@ The intended topology exposes API Gateway and Admin Web publicly while keeping b
 
 ## Project Status
 
-**Initial Architecture / Project Skeleton With Admin Demo Login**
+**Architecture Skeleton With Real Auth Login Flow**
 
-The repository provides buildable foundations and a local Admin Web demo login. Full authentication, memberships, bookings, payments, domain entities, database migrations, and other business behavior remain future work.
+The repository provides buildable foundations, real JWT authentication for the mobile app, and a separate local Admin Web demo login. Memberships, bookings, payments, and the remaining business behavior remain future work.

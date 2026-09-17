@@ -1,91 +1,139 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../home/presentation/pages/home_page.dart';
+import '../providers/auth_provider.dart';
 import 'login_text_field.dart';
 
-class LoginFormCard extends StatefulWidget {
+class LoginFormCard extends ConsumerStatefulWidget {
   const LoginFormCard({super.key});
 
   @override
-  State<LoginFormCard> createState() => _LoginFormCardState();
+  ConsumerState<LoginFormCard> createState() => _LoginFormCardState();
 }
 
-class _LoginFormCardState extends State<LoginFormCard> {
+class _LoginFormCardState extends ConsumerState<LoginFormCard> {
   bool _obscurePassword = true;
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(13),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x18000000),
-          blurRadius: 5,
-          offset: Offset(0, 3),
+  void dispose() {
+    _phoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    if (_phoneController.text.trim().isEmpty ||
+        _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng nhập số điện thoại và mật khẩu.'),
         ),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _FieldLabel('Số điện thoại'),
-        const SizedBox(height: 6),
-        const LoginTextField(
-          hintText: 'Nhập số điện thoại',
-          icon: Icons.phone_outlined,
-          keyboardType: TextInputType.phone,
-        ),
-        const SizedBox(height: 11),
-        const _FieldLabel('Mật khẩu'),
-        const SizedBox(height: 6),
-        LoginTextField(
-          hintText: 'Nhập mật khẩu',
-          icon: Icons.lock_outline,
-          obscureText: _obscurePassword,
-          suffixIcon: IconButton(
-            onPressed: () =>
-                setState(() => _obscurePassword = !_obscurePassword),
-            icon: Icon(
-              _obscurePassword
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-            ),
-            color: const Color(0xFF4F5870),
-            iconSize: 20,
+      );
+      return;
+    }
+    await ref
+        .read(authProvider.notifier)
+        .login(_phoneController.text, _passwordController.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authProvider).value ?? const AuthState();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x18000000),
+            blurRadius: 5,
+            offset: Offset(0, 3),
           ),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton(
-            onPressed: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const HomePage()),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 3,
-              shadowColor: const Color(0x551768F7),
-              textStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            child: const Text('Đăng nhập'),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _FieldLabel('Số điện thoại'),
+          const SizedBox(height: 6),
+          LoginTextField(
+            hintText: 'Nhập số điện thoại',
+            icon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            controller: _phoneController,
+            textInputAction: TextInputAction.next,
           ),
-        ),
-        const SizedBox(height: 20),
-        const _AccountGuide(),
-      ],
-    ),
-  );
+          const SizedBox(height: 11),
+          const _FieldLabel('Mật khẩu'),
+          const SizedBox(height: 6),
+          LoginTextField(
+            hintText: 'Nhập mật khẩu',
+            icon: Icons.lock_outline,
+            obscureText: _obscurePassword,
+            controller: _passwordController,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) {
+              if (!auth.isSubmitting) _login();
+            },
+            suffixIcon: IconButton(
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              color: const Color(0xFF4F5870),
+              iconSize: 20,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton(
+              onPressed: auth.isSubmitting ? null : _login,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 3,
+                shadowColor: const Color(0x551768F7),
+                textStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: auth.isSubmitting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Đăng nhập'),
+            ),
+          ),
+          if (auth.errorMessage != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              auth.errorMessage!,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+            ),
+          ],
+          const SizedBox(height: 20),
+          const _AccountGuide(),
+        ],
+      ),
+    );
+  }
 }
 
 class _FieldLabel extends StatelessWidget {

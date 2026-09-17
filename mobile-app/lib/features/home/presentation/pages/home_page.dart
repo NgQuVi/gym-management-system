@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/domain/auth_user.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
-class HomePage extends StatefulWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> {
   int _selectedIndex = 0;
 
-  static const _utilities = <(IconData, String)>[
+  static const _memberUtilities = <(IconData, String)>[
     (Icons.event_available_outlined, 'Đặt lịch PT'),
     (Icons.calendar_month_outlined, 'Lịch hẹn'),
     (Icons.card_membership_outlined, 'Gói tập'),
@@ -21,123 +24,145 @@ class _HomePageState extends State<HomePage> {
   ];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-                const _Greeting(),
-            const SizedBox(height: 18),
-            const _MembershipCard(),
-            const SizedBox(height: 26),
-            const Text(
-              'Tiện ích',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 76,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _utilities.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 14),
-                itemBuilder: (context, index) => _UtilityItem(
-                  icon: _utilities[index].$1,
-                  label: _utilities[index].$2,
+  Widget build(BuildContext context) {
+    final user = ref.watch(authProvider).value?.session?.user;
+    final utilities = [
+      ..._memberUtilities,
+      if (user?.role == UserRole.trainer)
+        (Icons.sports_gymnastics_outlined, 'Quản lý học viên'),
+    ];
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Greeting(user: user),
+              if (user?.role == UserRole.trainer) ...[
+                const SizedBox(height: 12),
+                const _RoleNotice(
+                  text: 'Chế độ huấn luyện viên • Quản lý lịch và học viên',
+                ),
+              ] else if (user?.role == UserRole.receptionist ||
+                  user?.role == UserRole.admin) ...[
+                const SizedBox(height: 12),
+                const _RoleNotice(
+                  text: 'Các chức năng vận hành đầy đủ được cung cấp trên Web Console.',
+                ),
+              ],
+              const SizedBox(height: 18),
+              const _MembershipCard(),
+              const SizedBox(height: 26),
+              const Text(
+                'Tiện ích',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 76,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: utilities.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) => _UtilityItem(
+                    icon: utilities[index].$1,
+                    label: utilities[index].$2,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 22),
-            const _SectionHeader(title: 'Lịch hẹn sắp tới', showDot: true),
-            const SizedBox(height: 10),
-            const _AppointmentCard(),
-            const SizedBox(height: 26),
-            const _SectionHeader(title: 'Gói tập'),
-            const SizedBox(height: 2),
-            const Text(
-              'Hạng thẻ hội viên tiêu chuẩn & nâng cấp',
-              style: TextStyle(fontSize: 11, color: Color(0xFF73798B)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 258,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                itemCount: 3,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) => _PackageCard(
-                  duration: index == 0
-                      ? '1 THÁNG'
-                      : index == 1
-                      ? '3 THÁNG'
-                      : '12 THÁNG',
-                  title: index == 0
-                      ? 'GÓI THÁNG'
-                      : index == 1
-                      ? 'GÓI 3 THÁNG'
-                      : 'GÓI NĂM',
-                  description: index == 0
-                      ? 'Phù hợp cho người mới bắt đầu làm quen môi trường gym.'
-                      : index == 1
-                      ? 'Duy trì thói quen tập luyện và xây dựng nền tảng.'
-                      : 'Lựa chọn tiết kiệm cho hành trình dài hạn.',
-                  imageUrl: index == 0
-                      ? 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600'
-                      : index == 1
-                      ? 'https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=600'
-                      : 'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=600',
+              const SizedBox(height: 22),
+              const _SectionHeader(title: 'Lịch hẹn sắp tới', showDot: true),
+              const SizedBox(height: 10),
+              const _AppointmentCard(),
+              const SizedBox(height: 26),
+              const _SectionHeader(title: 'Gói tập'),
+              const SizedBox(height: 2),
+              const Text(
+                'Hạng thẻ hội viên tiêu chuẩn & nâng cấp',
+                style: TextStyle(fontSize: 11, color: Color(0xFF73798B)),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 258,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  itemCount: 3,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => _PackageCard(
+                    duration: index == 0
+                        ? '1 THÁNG'
+                        : index == 1
+                        ? '3 THÁNG'
+                        : '12 THÁNG',
+                    title: index == 0
+                        ? 'GÓI THÁNG'
+                        : index == 1
+                        ? 'GÓI 3 THÁNG'
+                        : 'GÓI NĂM',
+                    description: index == 0
+                        ? 'Phù hợp cho người mới bắt đầu làm quen môi trường gym.'
+                        : index == 1
+                        ? 'Duy trì thói quen tập luyện và xây dựng nền tảng.'
+                        : 'Lựa chọn tiết kiệm cho hành trình dài hạn.',
+                    imageUrl: index == 0
+                        ? 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600'
+                        : index == 1
+                        ? 'https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=600'
+                        : 'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=600',
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-    bottomNavigationBar: NavigationBar(
-      height: 68,
-      selectedIndex: _selectedIndex,
-      indicatorColor: const Color(0xFFE7EDFF),
-      onDestinationSelected: (value) => setState(() => _selectedIndex = value),
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Trang chủ',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.card_membership_outlined),
-          label: 'Gói tập',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined),
-          label: 'Lịch hẹn',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.notifications_none),
-          selectedIcon: Icon(Icons.notifications),
-          label: 'Thông báo',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.account_circle_outlined),
-          label: 'Tài khoản',
-        ),
-      ],
-    ),
-  );
+      bottomNavigationBar: NavigationBar(
+        height: 68,
+        selectedIndex: _selectedIndex,
+        indicatorColor: const Color(0xFFE7EDFF),
+        onDestinationSelected: (value) =>
+            setState(() => _selectedIndex = value),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Trang chủ',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.card_membership_outlined),
+            label: 'Gói tập',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            label: 'Lịch hẹn',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications_none),
+            selectedIcon: Icon(Icons.notifications),
+            label: 'Thông báo',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_circle_outlined),
+            label: 'Tài khoản',
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _Greeting extends StatelessWidget {
-  const _Greeting();
+class _Greeting extends ConsumerWidget {
+  const _Greeting({required this.user});
+  final AuthUser? user;
 
   @override
-  Widget build(BuildContext context) => const Row(
+  Widget build(BuildContext context, WidgetRef ref) => Row(
     children: [
-      CircleAvatar(
+      const CircleAvatar(
         radius: 22,
         backgroundColor: Color(0xFFE3E9FF),
         child: Text(
@@ -145,25 +170,63 @@ class _Greeting extends StatelessWidget {
           style: TextStyle(color: AppTheme.primary, fontSize: 18),
         ),
       ),
-      SizedBox(width: 10),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Xin chào,',
-            style: TextStyle(fontSize: 12, color: Color(0xFF676E80)),
-          ),
-          Text(
-            'Nguyễn Văn A',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF202638),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Xin chào,',
+              style: TextStyle(fontSize: 12, color: Color(0xFF676E80)),
             ),
-          ),
-        ],
+            Text(
+              user?.phone ?? 'Hội viên',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF202638),
+              ),
+            ),
+          ],
+        ),
+      ),
+      IconButton(
+        tooltip: 'Đăng xuất',
+        onPressed: () => ref.read(authProvider.notifier).logout(),
+        icon: const Icon(Icons.logout, color: Color(0xFF62697C)),
       ),
     ],
+  );
+}
+
+class _RoleNotice extends StatelessWidget {
+  const _RoleNotice({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF0F1FF),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.verified_user_outlined,
+          color: AppTheme.primary,
+          size: 20,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF4D5365)),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
