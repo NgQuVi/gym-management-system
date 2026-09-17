@@ -118,12 +118,21 @@ class AuthController extends AsyncNotifier<AuthState> {
   String _friendlyMessage(Object error) {
     if (error is DioException) {
       final data = error.response?.data;
-      if (data is Map<String, dynamic> && data['message'] is String) {
+      if (data is Map && data['message'] is String) {
         return data['message'] as String;
+      }
+      if (data is String && data.trim().isNotEmpty) {
+        return data;
       }
       if (error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.connectionTimeout) {
         return 'Không thể kết nối máy chủ. Vui lòng thử lại.';
+      }
+      if (error.response?.statusCode == 401) {
+        return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+      }
+      if (error.response?.statusCode == 400) {
+        return 'Thông tin đổi mật khẩu không hợp lệ.';
       }
     }
     return 'Đã có lỗi xảy ra. Vui lòng thử lại.';

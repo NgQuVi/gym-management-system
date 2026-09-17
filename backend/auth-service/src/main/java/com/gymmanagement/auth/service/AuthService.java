@@ -68,7 +68,7 @@ public class AuthService {
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         AppUser user = findEnabledUser(userId);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new AuthenticationFailedException("Mật khẩu hiện tại không đúng");
+            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
         }
         if (!request.newPassword().equals(request.confirmPassword())) {
             throw new IllegalArgumentException("Xác nhận mật khẩu không khớp");
