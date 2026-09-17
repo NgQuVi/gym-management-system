@@ -30,9 +30,7 @@ class AuthState {
 }
 
 final secureStorageProvider = Provider<FlutterSecureStorage>(
-  (_) => const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  ),
+  (_) => const FlutterSecureStorage(aOptions: AndroidOptions()),
 );
 
 final authTokenStorageProvider = Provider<AuthTokenStorage>(
