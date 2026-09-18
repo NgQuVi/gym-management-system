@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -24,6 +26,26 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> handleBadRequest(IllegalArgumentException exception, HttpServletRequest request) {
         return ResponseEntity.badRequest()
                 .body(ApiError.of("BAD_REQUEST", exception.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(DuplicateResourceException.class)
+    ResponseEntity<ApiError> handleDuplicate(DuplicateResourceException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("RESOURCE_ALREADY_EXISTS", exception.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiError.of("ACCESS_DENIED", "Bạn không có quyền thực hiện thao tác này",
+                        request.getRequestURI()));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ApiError> handleSecurityAuthentication(
+            AuthenticationException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiError.of("UNAUTHORIZED", "Vui lòng đăng nhập để tiếp tục", request.getRequestURI()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

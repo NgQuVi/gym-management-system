@@ -1,3 +1,6 @@
 auth:
-  demo-seed:
-    enabled: true
+  bootstrap-admin:
+    enabled: ${AUTH_BOOTSTRAP_ADMIN_ENABLED:false}
+    phone: ${BOOTSTRAP_ADMIN_PHONE:}
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    temporary-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
