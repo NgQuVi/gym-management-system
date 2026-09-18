@@ -34,6 +34,10 @@ services:
       GYM_DB_NAME: gym_db
       MYSQL_USER: ${MYSQL_USER:-gym_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-gym_password}
+      SPRING_PROFILES_ACTIVE: local
+      JWT_SECRET: ${JWT_SECRET:-local-docker-jwt-secret-change-me-32-bytes}
+      JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-900000}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
     depends_on: { mysql: { condition: service_healthy } }
 
   admin-web:

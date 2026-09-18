@@ -1,0 +1,3 @@
+auth:
+  demo-seed:
+    enabled: true

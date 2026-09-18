@@ -32,3 +32,9 @@ springdoc:
 gym:
   cors:
     allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*}
+
+auth:
+  jwt:
+    secret: ${JWT_SECRET:local-development-jwt-secret-change-me-32-bytes}
+    access-expiration-ms: ${JWT_ACCESS_EXPIRATION:900000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION:604800000}

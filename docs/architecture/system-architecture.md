@@ -1,18 +1,19 @@
 # System Architecture
 
-The system is a monorepo with two clients and eight Spring Boot backend applications.
+The system is a monorepo with two clients and one modular-monolith Spring Boot backend.
 
 ```text
 Flutter mobile app ----\
-                        >---- API Gateway ---- REST/JSON ---- Microservices ---- MySQL schemas
+                        >---- gym-api ---- gym_db
 Browser ---- Admin Web-/
 ```
 
-- The Flutter app is a shared client for guests, members, and trainers.
-- Admin Web is a server-rendered Spring MVC/Thymeleaf application and never connects to service databases.
-- API Gateway is the only backend entry point for clients. It owns routing and CORS; JWT enforcement is future work.
-- Each microservice owns exactly one MySQL database and communicates with other services over REST/JSON.
-- Docker Compose provides local orchestration and the `gym-network` network.
-- Railway is the intended hosted environment. API Gateway and Admin Web are public; services and MySQL remain private.
+- `gym-api` is the only backend entry point and deployable backend unit.
+- The Flutter app calls `gym-api` directly for guest, member, and trainer workflows.
+- Admin Web is a server-rendered Spring MVC/Thymeleaf application and calls `gym-api`; it never connects to the database.
+- Business code is separated into `auth`, `member`, `membership`, `trainer`, `booking`, `notification`, and `reporting` modules.
+- Cross-cutting code lives in `shared`; modules communicate in-process rather than through HTTP clients.
+- All modules persist to the single `gym_db` database while retaining explicit package boundaries.
+- Docker Compose runs MySQL, `gym-api`, and Admin Web on the `gym-network` network.
 
-This repository is an initial skeleton, not a completed product.
+Module boundaries should remain clear enough to support a future extraction only when operational needs justify it.

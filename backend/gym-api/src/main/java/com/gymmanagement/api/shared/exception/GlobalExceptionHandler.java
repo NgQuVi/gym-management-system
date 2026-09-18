@@ -1,6 +1,8 @@
 package com.gymmanagement.api.shared.exception;
 
+import com.gymmanagement.api.auth.service.AuthenticationFailedException;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -12,13 +14,26 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(AuthenticationFailedException.class)
+    ResponseEntity<ApiError> handleAuthentication(AuthenticationFailedException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiError.of("AUTHENTICATION_FAILED", exception.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ApiError> handleBadRequest(IllegalArgumentException exception, HttpServletRequest request) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("BAD_REQUEST", exception.getMessage(), request.getRequestURI()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException exception, HttpServletRequest request) {
-        String message = exception.getBindingResult().getFieldErrors().stream()
-                .findFirst()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .orElse("Request validation failed");
-        return response(HttpStatus.BAD_REQUEST, message, request);
+        var errors = new LinkedHashMap<String, String>();
+        exception.getBindingResult().getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        ApiError response = new ApiError("VALIDATION_FAILED", "Dữ liệu gửi lên không hợp lệ", errors,
+                Instant.now(), request.getRequestURI());
+        return ResponseEntity.badRequest().body(response);
     }
 
     @ExceptionHandler(Exception.class)
@@ -27,7 +42,7 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ApiError> response(HttpStatus status, String message, HttpServletRequest request) {
-        ApiError error = new ApiError(Instant.now(), status.value(), status.getReasonPhrase(), message, request.getRequestURI());
+        ApiError error = ApiError.of(status.name(), message, request.getRequestURI());
         return ResponseEntity.status(status).body(error);
     }
 }

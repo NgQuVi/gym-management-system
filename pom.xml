@@ -9,14 +9,6 @@
     <name>Gym Management System</name>
     <modules>
         <module>backend/gym-api</module>
-        <module>backend/api-gateway</module>
-        <module>backend/auth-service</module>
-        <module>backend/member-service</module>
-        <module>backend/membership-service</module>
-        <module>backend/trainer-service</module>
-        <module>backend/booking-service</module>
-        <module>backend/notification-service</module>
-        <module>backend/reporting-service</module>
         <module>admin-web</module>
     </modules>
 </project>

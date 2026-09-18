@@ -22,14 +22,12 @@ Flutter and Admin Web call `gym-api` directly. The backend contains the followin
 - `reporting`
 - `shared` for cross-cutting configuration, security, errors, web, audit, and pagination
 
-All modules use the same `gym_db` database. The previous API Gateway and individual service projects remain in `backend/` as legacy skeleton/reference code, but they are not part of the default Docker runtime.
+All modules use the same `gym_db` database and are built, deployed, and operated as one backend application.
 
 ## Repository Structure
 
 ```text
 backend/gym-api/   Main modular-monolith Spring Boot API
-backend/*-service Legacy microservice skeletons retained as reference
-backend/api-gateway/ Legacy gateway retained as reference
 admin-web/        Spring MVC + Thymeleaf administration shell
 mobile-app/       Flutter application
 infrastructure/   Docker and deployment support files
@@ -103,6 +101,19 @@ MYSQL_PASSWORD=your_password
 
 Do not commit `.env` or real credentials.
 
+## Authentication
+
+The existing phone/password and JWT implementation now lives inside the `auth` module of `gym-api`:
+
+```text
+POST /api/v1/auth/login
+POST /api/v1/auth/refresh
+POST /api/v1/auth/change-password
+GET  /api/v1/auth/me
+```
+
+The Docker `local` profile seeds the existing member, trainer, receptionist, and admin demo accounts with temporary password `Temp@12345`. Temporary-password delivery remains a local console mock; SMTP is not configured.
+
 ## Flutter API URL
 
 The base URL is centralized in `mobile-app/lib/core/config/app_config.dart`:
@@ -110,7 +121,7 @@ The base URL is centralized in `mobile-app/lib/core/config/app_config.dart`:
 - Android emulator: `http://10.0.2.2:8080`
 - Windows, web, and other local targets: `http://localhost:8080`
 
-The mobile app talks directly to `gym-api`; API Gateway is no longer required.
+The mobile app talks directly to `gym-api`.
 
 ## Admin Web
 
@@ -118,8 +129,8 @@ Admin Web runs on port `8090` and reads the backend address from `API_BASE_URL`.
 
 ## Build and CI
 
-The backend workflow builds and tests `backend/gym-api`. The Docker workflow validates Compose and builds `gym-api` plus `admin-web`; legacy backend services are no longer built as the primary runtime.
+The backend workflow builds and tests `backend/gym-api`. The Docker workflow validates Compose and builds `gym-api` plus `admin-web`.
 
 ## Deployment Direction
 
-Deploy one `gym-api`, one `admin-web`, and a managed MySQL database. Multiple microservice deployments, service discovery, and API Gateway infrastructure are intentionally deferred until system scale or team boundaries justify them.
+Deploy one `gym-api`, one `admin-web`, and a managed MySQL database. Domain modules remain internal to `gym-api` until measured scale or team boundaries justify a different deployment model.

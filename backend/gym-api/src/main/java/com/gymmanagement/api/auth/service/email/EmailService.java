@@ -1,0 +1,5 @@
+package com.gymmanagement.api.auth.service.email;
+
+public interface EmailService {
+    void sendTemporaryPassword(String email, String temporaryPassword);
+}
