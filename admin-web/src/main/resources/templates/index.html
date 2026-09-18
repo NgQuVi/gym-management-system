@@ -1,40 +1,32 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gym Management Admin</title>
+  <title th:text="${heading} + ' - PulseFit'">PulseFit</title>
   <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body>
-  <main class="shell">
-    <section class="hero">
+<body class="dashboard-page">
+  <header class="topbar">
+    <img class="topbar__logo" th:src="@{/images/pulsefit-logo.png}" alt="PulseFit">
+    <div class="topbar__account">
       <div>
-        <p class="eyebrow">Admin Console</p>
-        <h1>Gym Management</h1>
-        <p class="muted">You are signed in to the local admin web console.</p>
+        <strong th:text="${roleName}">Người dùng</strong>
+        <span th:text="${phone}">Số điện thoại</span>
       </div>
       <form th:action="@{/logout}" method="post">
-        <button type="submit">Sign out</button>
+        <button class="secondary-button" type="submit">Đăng xuất</button>
       </form>
-    </section>
-
-    <section class="grid" aria-label="Service overview">
-      <article>
-        <span>Backend API</span>
-        <strong>localhost:8080</strong>
-        <p>Entry point for backend APIs.</p>
-      </article>
-      <article>
-        <span>Admin Web</span>
-        <strong>localhost:8090</strong>
-        <p>Current Thymeleaf console.</p>
-      </article>
-      <article>
-        <span>Database</span>
-        <strong>localhost:3307</strong>
-        <p>Docker MySQL mapped away from your local MySQL.</p>
-      </article>
+    </div>
+  </header>
+  <main class="dashboard">
+    <span class="eyebrow">PulseFit Management</span>
+    <h1 th:text="${heading}">Khu vực quản trị</h1>
+    <p class="dashboard__intro">Bạn đã đăng nhập bằng tài khoản <strong th:text="${email}">email</strong>.</p>
+    <section class="dashboard-grid" aria-label="Tổng quan chức năng">
+      <article><span>Hội viên</span><strong>Quản lý hồ sơ</strong><p>Tạo tài khoản và cập nhật thông tin hội viên.</p></article>
+      <article><span>Gói tập</span><strong>Quản lý đăng ký</strong><p>Theo dõi gói tập và thời hạn sử dụng.</p></article>
+      <article><span>Vận hành</span><strong>Hoạt động hằng ngày</strong><p>Theo dõi các nghiệp vụ tại phòng tập.</p></article>
     </section>
   </main>
 </body>

@@ -1,50 +1,46 @@
 package com.gymmanagement.admin.security;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class AdminSecurityConfig {
 
     @Bean
-    SecurityFilterChain adminSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain adminSecurityFilterChain(
+            HttpSecurity http,
+            GymApiAuthenticationProvider authenticationProvider) throws Exception {
         return http
+                .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/css/**", "/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/actuator/health", "/actuator/info")
+                        .permitAll()
+                        .requestMatchers("/login").permitAll()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/staff/**").hasRole("RECEPTIONIST")
                         .anyRequest().authenticated())
                 .formLogin(login -> login
                         .loginPage("/login")
-                        .defaultSuccessUrl("/", true)
+                        .usernameParameter("phone")
+                        .passwordParameter("password")
+                        .successHandler((request, response, authentication) -> {
+                            boolean isAdmin = authentication.getAuthorities().stream()
+                                    .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+                            response.sendRedirect(request.getContextPath() + (isAdmin ? "/admin" : "/staff"));
+                        })
+                        .failureUrl("/login?error")
                         .permitAll())
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID")
                         .permitAll())
+                .exceptionHandling(errors -> errors
+                        .accessDeniedHandler((request, response, exception) ->
+                                response.sendRedirect(request.getContextPath() + "/access-denied")))
                 .build();
-    }
-
-    @Bean
-    UserDetailsService adminUsers(
-            PasswordEncoder passwordEncoder,
-            @Value("${gym.admin.username:admin}") String username,
-            @Value("${gym.admin.password:admin123}") String password) {
-        UserDetails admin = User.withUsername(username)
-                .password(passwordEncoder.encode(password))
-                .roles("ADMIN")
-                .build();
-        return new InMemoryUserDetailsManager(admin);
-    }
-
-    @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 }

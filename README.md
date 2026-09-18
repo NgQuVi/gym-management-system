@@ -2,12 +2,7 @@
 
 Gym Management System is a monorepo built around a modular-monolith backend. The runtime uses one Spring Boot application (`backend/gym-api`) and one MySQL database (`gym_db`), while keeping business domains separated into modules so they can be extracted into services later if needed.
 
-The Admin Web keeps its local demo login:
-
-```text
-Username: admin
-Password: admin123
-```
+The Admin Web authenticates Admin and Receptionist accounts through `gym-api`; it does not keep a separate local user store.
 
 ## Architecture
 
@@ -112,7 +107,10 @@ POST /api/v1/auth/change-password
 GET  /api/v1/auth/me
 ```
 
-The Docker `local` profile seeds the existing member, trainer, receptionist, and admin demo accounts with temporary password `Temp@12345`. Temporary-password delivery remains a local console mock; SMTP is not configured.
+For a new local database, an initial Admin account can be created from the optional
+`AUTH_BOOTSTRAP_ADMIN_ENABLED`, `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_EMAIL`, and
+`BOOTSTRAP_ADMIN_PASSWORD` environment settings. The bootstrap password is hashed before storage
+and is never written to application logs.
 
 ## Flutter API URL
 
