@@ -8,7 +8,7 @@ spring:
     cache: false
 
 gym:
-  api-gateway-url: ${API_GATEWAY_URL:http://localhost:8080}
+  api-base-url: ${API_BASE_URL:${API_GATEWAY_URL:http://localhost:8080}}
   admin:
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:admin123}
