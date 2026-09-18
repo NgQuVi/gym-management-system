@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${member.fullName} + ' - PulseFit'">Chi tiết hội viên</title><link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-page">
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('members')}"></aside>
+  <main class="app-main">
+    <header class="content-header compact">
+      <div><a class="back-link" th:href="${basePath + '/members'}">← Danh sách hội viên</a><h1>Chi tiết hội viên</h1></div>
+      <a class="primary-button content-header__action" th:href="${basePath + '/members/' + member.id + '/edit'}">Chỉnh sửa hồ sơ</a>
+    </header>
+    <div th:if="${successMessage}" class="alert alert--success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert--error" th:text="${errorMessage}"></div>
+
+    <section class="member-profile-card">
+      <div class="profile-heading">
+        <div class="profile-avatar"><img th:if="${member.avatarUrl != null}" th:src="${member.avatarUrl}" alt="Ảnh hội viên"><span th:unless="${member.avatarUrl != null}" th:text="${#strings.substring(member.fullName, 0, 1)}">H</span></div>
+        <div><h2 th:text="${member.fullName}">Họ tên</h2><p th:text="${member.phone}">SĐT</p><div class="profile-badges"><span class="status-badge" th:classappend="${' status-' + #strings.toLowerCase(member.accountStatus)}" th:text="${accountStatusLabels[member.accountStatus]}"></span><span class="status-badge status-membership" th:text="${membershipStatusLabels[member.membershipStatus]}"></span></div></div>
+      </div>
+      <dl class="profile-details">
+        <div><dt>Email</dt><dd th:text="${member.email}">email</dd></div>
+        <div><dt>Ngày sinh</dt><dd th:text="${member.birthDate != null ? #temporals.format(member.birthDate, 'dd/MM/yyyy') : 'Chưa cập nhật'}"></dd></div>
+        <div><dt>Giới tính</dt><dd th:text="${member.gender == 'MALE' ? 'Nam' : member.gender == 'FEMALE' ? 'Nữ' : member.gender == 'OTHER' ? 'Khác' : 'Chưa cập nhật'}"></dd></div>
+        <div><dt>CCCD</dt><dd th:text="${member.citizenId != null ? member.citizenId : 'Chưa cập nhật'}"></dd></div>
+        <div class="span-2"><dt>Địa chỉ</dt><dd th:text="${member.address != null ? member.address : 'Chưa cập nhật'}"></dd></div>
+        <div><dt>Ngày tạo hồ sơ</dt><dd th:text="${#temporals.format(member.createdAt, 'dd/MM/yyyy HH:mm')}"></dd></div>
+        <div><dt>Mật khẩu lần đầu</dt><dd th:text="${member.mustChangePassword ? 'Chưa đổi' : 'Đã đổi'}"></dd></div>
+      </dl>
+    </section>
+
+    <section class="management-actions">
+      <div><h2>Quản lý trạng thái</h2><p>Hội viên ngừng hoạt động vẫn được giữ toàn bộ lịch sử trên hệ thống.</p></div>
+      <div class="action-buttons">
+        <form th:action="${basePath + '/members/' + member.id + '/active-status'}" method="post">
+          <input type="hidden" name="active" th:value="${member.accountStatus == 'INACTIVE'}">
+          <button class="secondary-button" type="submit" th:text="${member.accountStatus == 'INACTIVE' ? 'Kích hoạt lại' : 'Ngừng hoạt động'}"></button>
+        </form>
+        <form th:if="${isAdmin}" th:action="${basePath + '/members/' + member.id + '/lock-status'}" method="post">
+          <input type="hidden" name="locked" th:value="${member.accountStatus != 'LOCKED'}">
+          <button class="danger-button" type="submit" th:text="${member.accountStatus == 'LOCKED' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}"></button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

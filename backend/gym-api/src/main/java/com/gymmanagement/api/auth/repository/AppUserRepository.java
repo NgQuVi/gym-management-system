@@ -9,4 +9,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     Optional<AppUser> findByPhone(String phone);
     boolean existsByPhone(String phone);
     boolean existsByEmail(String email);
+    boolean existsByPhoneAndIdNot(String phone, UUID id);
+    boolean existsByEmailAndIdNot(String email, UUID id);
 }

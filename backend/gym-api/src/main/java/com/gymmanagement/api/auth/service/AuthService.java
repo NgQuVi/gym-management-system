@@ -33,6 +33,9 @@ public class AuthService {
         AppUser user = userRepository.findByPhone(request.phone().trim())
                 .orElseThrow(() -> new AuthenticationFailedException("Số điện thoại hoặc mật khẩu không đúng"));
         if (!user.isEnabled()) {
+            throw new AuthenticationFailedException("Tài khoản đã ngừng hoạt động");
+        }
+        if (user.isLocked()) {
             throw new AuthenticationFailedException("Tài khoản đã bị khóa");
         }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
@@ -52,7 +55,7 @@ public class AuthService {
         try {
             var claims = jwtService.parseAndValidate(request.refreshToken(), JwtService.REFRESH_TOKEN);
             AppUser user = userRepository.findById(jwtService.getUserId(claims))
-                    .filter(AppUser::isEnabled)
+                    .filter(account -> account.isEnabled() && !account.isLocked())
                     .orElseThrow(() -> new InvalidTokenException("Tài khoản không tồn tại hoặc đã bị khóa"));
             return new RefreshTokenResponse(
                     jwtService.generateAccessToken(user),
@@ -67,8 +70,12 @@ public class AuthService {
     @Transactional
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         AppUser user = findEnabledUser(userId);
-        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
+        if (!user.isMustChangePassword()) {
+            if (request.currentPassword() == null
+                    || request.currentPassword().isBlank()
+                    || !passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+                throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
+            }
         }
         if (!request.newPassword().equals(request.confirmPassword())) {
             throw new IllegalArgumentException("Xác nhận mật khẩu không khớp");
@@ -84,7 +91,7 @@ public class AuthService {
 
     private AppUser findEnabledUser(UUID userId) {
         return userRepository.findById(userId)
-                .filter(AppUser::isEnabled)
+                .filter(account -> account.isEnabled() && !account.isLocked())
                 .orElseThrow(() -> new AuthenticationFailedException("Tài khoản không tồn tại hoặc đã bị khóa"));
     }
 }

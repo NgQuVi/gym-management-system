@@ -43,9 +43,14 @@ public class HomeController {
     }
 
     private void addDashboardModel(Model model, GymApiPrincipal principal, String roleName, String heading) {
+        boolean isAdmin = "ADMIN".equals(principal.role());
         model.addAttribute("roleName", roleName);
         model.addAttribute("heading", heading);
         model.addAttribute("phone", principal.phone());
+        model.addAttribute("fullName", principal.fullName());
         model.addAttribute("email", principal.email());
+        model.addAttribute("isAdmin", isAdmin);
+        model.addAttribute("portal", isAdmin ? "admin" : "staff");
+        model.addAttribute("basePath", isAdmin ? "/admin" : "/staff");
     }
 }

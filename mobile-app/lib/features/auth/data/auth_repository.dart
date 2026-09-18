@@ -17,12 +17,10 @@ class AuthRepository {
   Future<AuthSession?> restoreSession() => _storage.read();
 
   Future<void> changePassword({
-    required String currentPassword,
     required String newPassword,
     required String confirmPassword,
   }) async {
     await _remote.changePassword(
-      currentPassword: currentPassword,
       newPassword: newPassword,
       confirmPassword: confirmPassword,
     );

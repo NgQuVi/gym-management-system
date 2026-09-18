@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="app-sidebar" th:fragment="sidebar(active)">
+  <a class="sidebar-brand" th:href="${basePath}">
+    <img th:src="@{/images/pulsefit-logo.png}" alt="PulseFit">
+  </a>
+  <nav class="sidebar-nav" aria-label="Danh mục quản lý">
+    <a th:href="${basePath}" th:classappend="${active == 'dashboard'} ? ' is-active'">
+      <span class="nav-icon">⌂</span><span>Tổng quan</span>
+    </a>
+    <a th:href="${basePath + '/members'}" th:classappend="${active == 'members'} ? ' is-active'">
+      <span class="nav-icon">♙</span><span>Quản lý hội viên</span>
+    </a>
+    <span class="sidebar-nav__disabled"><span class="nav-icon">▣</span><span>Gói tập</span></span>
+    <span class="sidebar-nav__disabled"><span class="nav-icon">◷</span><span>Lịch tập</span></span>
+    <span class="sidebar-nav__disabled"><span class="nav-icon">▤</span><span>Báo cáo</span></span>
+  </nav>
+  <div class="sidebar-account">
+    <span class="sidebar-account__avatar" th:text="${#strings.substring(phone, #strings.length(phone) - 2)}">01</span>
+    <div><strong th:text="${fullName}">Người dùng</strong><small th:text="${roleName}">Vai trò</small></div>
+  </div>
+  <form class="sidebar-logout" th:action="@{/logout}" method="post">
+    <button type="submit">Đăng xuất</button>
+  </form>
+</aside>
+</body>
+</html>

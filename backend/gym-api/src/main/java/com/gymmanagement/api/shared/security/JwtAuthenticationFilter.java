@@ -37,7 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             var claims = jwtService.parseAndValidate(header.substring(7), JwtService.ACCESS_TOKEN);
             var user = userRepository.findById(jwtService.getUserId(claims))
-                    .filter(account -> account.isEnabled())
+                    .filter(account -> account.isEnabled() && !account.isLocked())
                     .orElseThrow(() -> new InvalidTokenException("Tài khoản không tồn tại hoặc đã bị khóa"));
             var authentication = new UsernamePasswordAuthenticationToken(
                     user.getId().toString(), null,

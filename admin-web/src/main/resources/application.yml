@@ -6,9 +6,17 @@ spring:
     name: admin-web
   thymeleaf:
     cache: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 gym:
   api-base-url: ${API_BASE_URL:${API_GATEWAY_URL:http://localhost:8080}}
+
+member:
+  avatar-directory: ${MEMBER_AVATAR_DIRECTORY:./data/member-avatars}
+  avatar-public-prefix: /uploads/member-avatars
 
 management:
   endpoints:

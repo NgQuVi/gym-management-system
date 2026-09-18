@@ -80,7 +80,6 @@ class AuthController extends AsyncNotifier<AuthState> {
   }
 
   Future<bool> changePassword({
-    required String currentPassword,
     required String newPassword,
     required String confirmPassword,
   }) async {
@@ -89,7 +88,6 @@ class AuthController extends AsyncNotifier<AuthState> {
     state = AsyncData(current!.copyWith(isSubmitting: true, clearError: true));
     try {
       await _repository.changePassword(
-        currentPassword: currentPassword,
         newPassword: newPassword,
         confirmPassword: confirmPassword,
       );

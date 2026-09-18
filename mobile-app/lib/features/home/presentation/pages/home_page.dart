@@ -162,12 +162,14 @@ class _Greeting extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Row(
     children: [
-      const CircleAvatar(
+      CircleAvatar(
         radius: 22,
-        backgroundColor: Color(0xFFE3E9FF),
+        backgroundColor: const Color(0xFFE3E9FF),
         child: Text(
-          'A',
-          style: TextStyle(color: AppTheme.primary, fontSize: 18),
+          user?.fullName.isNotEmpty == true
+              ? user!.fullName.substring(0, 1).toUpperCase()
+              : 'H',
+          style: const TextStyle(color: AppTheme.primary, fontSize: 18),
         ),
       ),
       const SizedBox(width: 10),
@@ -180,8 +182,8 @@ class _Greeting extends ConsumerWidget {
               style: TextStyle(fontSize: 12, color: Color(0xFF676E80)),
             ),
             Text(
-              user?.phone ?? 'Hội viên',
-              style: TextStyle(
+              user?.fullName ?? 'Hội viên',
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF202638),

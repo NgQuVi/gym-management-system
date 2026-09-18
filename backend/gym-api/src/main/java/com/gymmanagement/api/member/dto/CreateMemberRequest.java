@@ -1,9 +1,13 @@
 package com.gymmanagement.api.member.dto;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import com.gymmanagement.api.member.domain.Gender;
+import java.time.LocalDate;
 
 public record CreateMemberRequest(
         @NotBlank(message = "Họ tên không được để trống")
@@ -19,7 +23,19 @@ public record CreateMemberRequest(
         @Size(max = 255, message = "Email không được vượt quá 255 ký tự")
         String email,
 
-        @NotBlank(message = "Mật khẩu khởi tạo không được để trống")
-        @Size(min = 8, max = 72, message = "Mật khẩu phải có từ 8 đến 72 ký tự")
-        String password) {
+        @NotNull(message = "Ngày sinh không được để trống")
+        @Past(message = "Ngày sinh phải nhỏ hơn ngày hiện tại")
+        LocalDate birthDate,
+
+        @NotNull(message = "Giới tính không được để trống")
+        Gender gender,
+
+        @Pattern(regexp = "^$|^[0-9]{9,12}$", message = "CCCD không hợp lệ")
+        String citizenId,
+
+        @Size(max = 500, message = "Địa chỉ không được vượt quá 500 ký tự")
+        String address,
+
+        @Size(max = 500, message = "Đường dẫn ảnh đại diện không hợp lệ")
+        String avatarUrl) {
 }

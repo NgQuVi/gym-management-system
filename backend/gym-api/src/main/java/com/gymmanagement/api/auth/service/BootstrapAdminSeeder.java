@@ -62,8 +62,9 @@ public class BootstrapAdminSeeder implements ApplicationRunner {
                 passwordEncoder.encode(temporaryPassword),
                 UserRole.ADMIN,
                 true);
+        admin.setDisplayName("Quản trị viên");
         userRepository.save(admin);
-        emailService.sendTemporaryPassword(email, temporaryPassword);
+        emailService.sendTemporaryPassword(email, "Quản trị viên", phone, temporaryPassword);
         log.info("Bootstrap admin account created for phone {}", phone);
     }
 

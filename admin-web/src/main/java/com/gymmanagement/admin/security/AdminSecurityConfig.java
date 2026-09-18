@@ -2,10 +2,12 @@ package com.gymmanagement.admin.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
+@EnableMethodSecurity
 public class AdminSecurityConfig {
 
     @Bean
@@ -15,7 +17,8 @@ public class AdminSecurityConfig {
         return http
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/actuator/health", "/actuator/info")
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/uploads/**",
+                                "/actuator/health", "/actuator/info")
                         .permitAll()
                         .requestMatchers("/login").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")

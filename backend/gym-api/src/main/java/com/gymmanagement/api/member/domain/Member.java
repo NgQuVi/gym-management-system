@@ -7,12 +7,15 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -31,6 +34,25 @@ public class Member {
     @Column(nullable = false, length = 255)
     private String email;
 
+    @Column(name = "birth_date")
+    private LocalDate birthDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Gender gender;
+
+    @Column(name = "citizen_id", unique = true, length = 20)
+    private String citizenId;
+
+    @Column(length = 500)
+    private String address;
+
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
+    @Column(name = "membership_end_date")
+    private LocalDate membershipEndDate;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -47,10 +69,24 @@ public class Member {
     protected Member() {
     }
 
-    public Member(String fullName, String phone, String email, AppUser account) {
+    public Member(
+            String fullName,
+            String phone,
+            String email,
+            LocalDate birthDate,
+            Gender gender,
+            String citizenId,
+            String address,
+            String avatarUrl,
+            AppUser account) {
         this.fullName = fullName;
         this.phone = phone;
         this.email = email;
+        this.birthDate = birthDate;
+        this.gender = gender;
+        this.citizenId = citizenId;
+        this.address = address;
+        this.avatarUrl = avatarUrl;
         this.account = account;
     }
 
@@ -69,8 +105,35 @@ public class Member {
     public String getFullName() { return fullName; }
     public String getPhone() { return phone; }
     public String getEmail() { return email; }
+    public LocalDate getBirthDate() { return birthDate; }
+    public Gender getGender() { return gender; }
+    public String getCitizenId() { return citizenId; }
+    public String getAddress() { return address; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public LocalDate getMembershipEndDate() { return membershipEndDate; }
     public boolean isActive() { return active; }
     public AppUser getAccount() { return account; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+
+    public void updateProfile(
+            String fullName,
+            String phone,
+            String email,
+            LocalDate birthDate,
+            Gender gender,
+            String citizenId,
+            String address,
+            String avatarUrl) {
+        this.fullName = fullName;
+        this.phone = phone;
+        this.email = email;
+        this.birthDate = birthDate;
+        this.gender = gender;
+        this.citizenId = citizenId;
+        this.address = address;
+        this.avatarUrl = avatarUrl;
+    }
+
+    public void setActive(boolean active) { this.active = active; }
 }

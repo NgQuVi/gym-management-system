@@ -15,4 +15,10 @@ jobs:
         with: { channel: stable, cache: true }
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
+      - name: Run tests when available
+        run: |
+          if [ -d test ]; then
+            flutter test
+          else
+            echo "No test directory; skipping Flutter tests."
+          fi

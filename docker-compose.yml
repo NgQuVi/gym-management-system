@@ -42,6 +42,13 @@ services:
       BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      MAIL_DELIVERY: ${MAIL_DELIVERY:-console}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
     depends_on: { mysql: { condition: service_healthy } }
 
   admin-web:
@@ -50,6 +57,9 @@ services:
     ports: ["8090:8090"]
     environment:
       API_BASE_URL: http://gym-api:8080
+      MEMBER_AVATAR_DIRECTORY: /app/data/member-avatars
+    volumes:
+      - member-avatars:/app/data/member-avatars
     depends_on: [gym-api]
 
 networks:
@@ -59,3 +69,5 @@ networks:
 volumes:
   mysql-data:
     name: gym-management-mysql-data
+  member-avatars:
+    name: gym-management-member-avatars

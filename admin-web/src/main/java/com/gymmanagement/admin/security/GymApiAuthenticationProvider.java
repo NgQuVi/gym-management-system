@@ -58,9 +58,12 @@ public class GymApiAuthenticationProvider implements AuthenticationProvider {
 
         GymApiPrincipal principal = new GymApiPrincipal(
                 response.user().id(),
+                response.user().fullName(),
                 response.user().phone(),
                 response.user().email(),
-                response.user().role());
+                response.user().role(),
+                response.accessToken(),
+                response.refreshToken());
         return new UsernamePasswordAuthenticationToken(
                 principal,
                 null,
@@ -97,6 +100,6 @@ public class GymApiAuthenticationProvider implements AuthenticationProvider {
     private record ApiLoginResponse(String accessToken, String refreshToken, ApiUser user) {
     }
 
-    private record ApiUser(String id, String phone, String email, String role) {
+    private record ApiUser(String id, String fullName, String phone, String email, String role) {
     }
 }

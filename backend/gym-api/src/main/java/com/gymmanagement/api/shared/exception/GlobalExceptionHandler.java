@@ -34,6 +34,12 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of("RESOURCE_ALREADY_EXISTS", exception.getMessage(), request.getRequestURI()));
     }
 
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of("RESOURCE_NOT_FOUND", exception.getMessage(), request.getRequestURI()));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException exception, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)

@@ -41,7 +41,6 @@ class AuthRemoteDataSource {
   }
 
   Future<void> changePassword({
-    required String currentPassword,
     required String newPassword,
     required String confirmPassword,
   }) async {
@@ -50,11 +49,7 @@ class AuthRemoteDataSource {
     // empty response as `void`.
     await _dio.post<dynamic>(
       '/api/v1/auth/change-password',
-      data: {
-        'currentPassword': currentPassword,
-        'newPassword': newPassword,
-        'confirmPassword': confirmPassword,
-      },
+      data: {'newPassword': newPassword, 'confirmPassword': confirmPassword},
     );
   }
 
