@@ -1,6 +1,6 @@
 package com.gymmanagement.api.auth.repository;
 
-import com.gymmanagement.api.auth.domain.RefreshToken;
+import com.gymmanagement.api.auth.entity.RefreshToken;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;

@@ -1,6 +1,6 @@
 package com.gymmanagement.api.booking.repository;
 
-import com.gymmanagement.api.booking.domain.TrainingSession;
+import com.gymmanagement.api.booking.entity.TrainingSession;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

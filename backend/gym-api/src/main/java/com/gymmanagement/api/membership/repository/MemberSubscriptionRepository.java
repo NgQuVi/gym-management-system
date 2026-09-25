@@ -1,7 +1,7 @@
 package com.gymmanagement.api.membership.repository;
 
-import com.gymmanagement.api.membership.domain.MemberSubscription;
-import com.gymmanagement.api.membership.domain.SubscriptionStatus;
+import com.gymmanagement.api.membership.entity.MemberSubscription;
+import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;

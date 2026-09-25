@@ -1,6 +1,6 @@
 package com.gymmanagement.api.attendance.repository;
 
-import com.gymmanagement.api.attendance.domain.CheckInRecord;
+import com.gymmanagement.api.attendance.entity.CheckInRecord;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

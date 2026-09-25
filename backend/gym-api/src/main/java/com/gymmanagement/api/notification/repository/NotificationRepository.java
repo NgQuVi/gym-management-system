@@ -1,6 +1,6 @@
 package com.gymmanagement.api.notification.repository;
 
-import com.gymmanagement.api.notification.domain.Notification;
+import com.gymmanagement.api.notification.entity.Notification;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -1,7 +1,7 @@
 package com.gymmanagement.api.auth.service;
 
-import com.gymmanagement.api.auth.domain.AppUser;
-import com.gymmanagement.api.auth.domain.UserRole;
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.entity.UserRole;
 import com.gymmanagement.api.auth.repository.AppUserRepository;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;

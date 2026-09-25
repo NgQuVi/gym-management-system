@@ -1,6 +1,6 @@
 package com.gymmanagement.api.trainer.repository;
 
-import com.gymmanagement.api.trainer.domain.Trainer;
+import com.gymmanagement.api.trainer.entity.Trainer;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

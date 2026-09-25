@@ -1,7 +1,7 @@
 package com.gymmanagement.api.booking.repository;
 
-import com.gymmanagement.api.booking.domain.AvailabilityStatus;
-import com.gymmanagement.api.booking.domain.PTAvailability;
+import com.gymmanagement.api.booking.entity.AvailabilityStatus;
+import com.gymmanagement.api.booking.entity.PTAvailability;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

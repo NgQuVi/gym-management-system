@@ -1,10 +1,10 @@
 package com.gymmanagement.api.member.dto;
 
-import com.gymmanagement.api.auth.domain.UserRole;
-import com.gymmanagement.api.member.domain.AccountStatus;
-import com.gymmanagement.api.member.domain.Gender;
-import com.gymmanagement.api.member.domain.Member;
-import com.gymmanagement.api.member.domain.MembershipStatus;
+import com.gymmanagement.api.auth.entity.UserRole;
+import com.gymmanagement.api.member.entity.AccountStatus;
+import com.gymmanagement.api.member.entity.Gender;
+import com.gymmanagement.api.member.entity.Member;
+import com.gymmanagement.api.member.entity.MembershipStatus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;

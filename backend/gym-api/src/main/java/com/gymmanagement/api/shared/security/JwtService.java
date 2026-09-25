@@ -1,6 +1,6 @@
 package com.gymmanagement.api.shared.security;
 
-import com.gymmanagement.api.auth.domain.AppUser;
+import com.gymmanagement.api.auth.entity.AppUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

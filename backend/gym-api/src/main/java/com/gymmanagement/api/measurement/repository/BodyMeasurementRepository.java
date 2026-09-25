@@ -1,6 +1,6 @@
 package com.gymmanagement.api.measurement.repository;
 
-import com.gymmanagement.api.measurement.domain.BodyMeasurement;
+import com.gymmanagement.api.measurement.entity.BodyMeasurement;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

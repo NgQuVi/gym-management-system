@@ -1,6 +1,6 @@
 package com.gymmanagement.api.staff.repository;
 
-import com.gymmanagement.api.staff.domain.Staff;
+import com.gymmanagement.api.staff.entity.Staff;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

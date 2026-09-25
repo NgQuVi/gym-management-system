@@ -1,7 +1,7 @@
 package com.gymmanagement.api.auth.dto;
 
-import com.gymmanagement.api.auth.domain.AppUser;
-import com.gymmanagement.api.auth.domain.UserRole;
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.entity.UserRole;
 import java.util.UUID;
 
 public record AuthUserResponse(UUID id, String fullName, String phone, String email, UserRole role) {

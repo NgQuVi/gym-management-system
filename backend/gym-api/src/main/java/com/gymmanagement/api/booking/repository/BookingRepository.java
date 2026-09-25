@@ -1,7 +1,7 @@
 package com.gymmanagement.api.booking.repository;
 
-import com.gymmanagement.api.booking.domain.Booking;
-import com.gymmanagement.api.booking.domain.BookingStatus;
+import com.gymmanagement.api.booking.entity.Booking;
+import com.gymmanagement.api.booking.entity.BookingStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;

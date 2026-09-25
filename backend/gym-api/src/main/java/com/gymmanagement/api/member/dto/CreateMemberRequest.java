@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import com.gymmanagement.api.member.domain.Gender;
+import com.gymmanagement.api.member.entity.Gender;
 import java.time.LocalDate;
 
 public record CreateMemberRequest(

@@ -1,7 +1,7 @@
 package com.gymmanagement.api.membership.repository;
 
-import com.gymmanagement.api.membership.domain.MembershipPackage;
-import com.gymmanagement.api.membership.domain.PackageStatus;
+import com.gymmanagement.api.membership.entity.MembershipPackage;
+import com.gymmanagement.api.membership.entity.PackageStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

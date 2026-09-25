@@ -1,6 +1,6 @@
 package com.gymmanagement.api.member.dto;
 
-import com.gymmanagement.api.member.domain.Gender;
+import com.gymmanagement.api.member.entity.Gender;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

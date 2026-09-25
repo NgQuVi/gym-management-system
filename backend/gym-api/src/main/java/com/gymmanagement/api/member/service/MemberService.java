@@ -1,13 +1,13 @@
 package com.gymmanagement.api.member.service;
 
-import com.gymmanagement.api.auth.domain.AppUser;
-import com.gymmanagement.api.auth.domain.UserRole;
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.entity.UserRole;
 import com.gymmanagement.api.auth.repository.AppUserRepository;
 import com.gymmanagement.api.auth.service.TemporaryPasswordGenerator;
 import com.gymmanagement.api.auth.service.email.EmailService;
-import com.gymmanagement.api.member.domain.AccountStatus;
-import com.gymmanagement.api.member.domain.Member;
-import com.gymmanagement.api.member.domain.MembershipStatus;
+import com.gymmanagement.api.member.entity.AccountStatus;
+import com.gymmanagement.api.member.entity.Member;
+import com.gymmanagement.api.member.entity.MembershipStatus;
 import com.gymmanagement.api.member.dto.CreateMemberRequest;
 import com.gymmanagement.api.member.dto.MemberResponse;
 import com.gymmanagement.api.member.dto.UpdateMemberRequest;

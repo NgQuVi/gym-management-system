@@ -1,6 +1,6 @@
 package com.gymmanagement.api.auth.service;
 
-import com.gymmanagement.api.auth.domain.AppUser;
+import com.gymmanagement.api.auth.entity.AppUser;
 import com.gymmanagement.api.auth.dto.AuthUserResponse;
 import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import com.gymmanagement.api.auth.dto.LoginRequest;

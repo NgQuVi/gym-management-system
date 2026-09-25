@@ -1,7 +1,7 @@
 package com.gymmanagement.api.attendance.repository;
 
-import com.gymmanagement.api.attendance.domain.QRCodeStatus;
-import com.gymmanagement.api.attendance.domain.QRCodeToken;
+import com.gymmanagement.api.attendance.entity.QRCodeStatus;
+import com.gymmanagement.api.attendance.entity.QRCodeToken;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

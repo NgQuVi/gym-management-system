@@ -1,6 +1,6 @@
 package com.gymmanagement.api.booking.repository;
 
-import com.gymmanagement.api.booking.domain.Review;
+import com.gymmanagement.api.booking.entity.Review;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
