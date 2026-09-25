@@ -1,0 +1,94 @@
+package com.gymmanagement.api.attendance.domain;
+
+import com.gymmanagement.api.member.domain.Member;
+import com.gymmanagement.api.membership.domain.MemberSubscription;
+import com.gymmanagement.api.shared.audit.BaseEntity;
+import com.gymmanagement.api.staff.domain.Receptionist;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import java.time.Instant;
+
+@Entity
+@Table(name = "check_in_records")
+public class CheckInRecord extends BaseEntity {
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "member_id", nullable = false)
+    private Member member;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "subscription_id", nullable = false)
+    private MemberSubscription subscription;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "performed_by")
+    private Receptionist performedBy;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "qr_token_id", unique = true)
+    private QRCodeToken qrToken;
+
+    @Column(name = "check_in_time", nullable = false)
+    private Instant checkInTime;
+
+    @Column(name = "check_out_time")
+    private Instant checkOutTime;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CheckInMethod method;
+
+    @Column(name = "manual_reason", columnDefinition = "TEXT")
+    private String manualReason;
+
+    protected CheckInRecord() {
+    }
+
+    public CheckInRecord(
+            Member member,
+            MemberSubscription subscription,
+            QRCodeToken qrToken,
+            Instant checkInTime) {
+        this.member = member;
+        this.subscription = subscription;
+        this.qrToken = qrToken;
+        this.checkInTime = checkInTime;
+        this.method = CheckInMethod.QR;
+    }
+
+    public CheckInRecord(
+            Member member,
+            MemberSubscription subscription,
+            Receptionist performedBy,
+            String manualReason,
+            Instant checkInTime) {
+        this.member = member;
+        this.subscription = subscription;
+        this.performedBy = performedBy;
+        this.manualReason = manualReason;
+        this.checkInTime = checkInTime;
+        this.method = CheckInMethod.MANUAL;
+    }
+
+    public Member getMember() { return member; }
+    public MemberSubscription getSubscription() { return subscription; }
+    public Receptionist getPerformedBy() { return performedBy; }
+    public QRCodeToken getQrToken() { return qrToken; }
+    public Instant getCheckInTime() { return checkInTime; }
+    public Instant getCheckOutTime() { return checkOutTime; }
+    public CheckInMethod getMethod() { return method; }
+    public String getManualReason() { return manualReason; }
+
+    public void checkOut(Instant instant) {
+        if (checkOutTime != null) {
+            throw new IllegalStateException("Check-in record is already closed");
+        }
+        checkOutTime = instant;
+    }
+}

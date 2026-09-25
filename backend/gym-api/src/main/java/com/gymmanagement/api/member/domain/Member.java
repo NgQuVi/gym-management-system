@@ -25,6 +25,9 @@ public class Member {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Column(name = "member_code", nullable = false, unique = true, length = 30)
+    private String memberCode;
+
     @Column(name = "full_name", nullable = false, length = 120)
     private String fullName;
 
@@ -92,6 +95,9 @@ public class Member {
 
     @PrePersist
     void onCreate() {
+        if (memberCode == null) {
+            memberCode = "MEM-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
+        }
         createdAt = Instant.now();
         updatedAt = createdAt;
     }
@@ -102,6 +108,7 @@ public class Member {
     }
 
     public UUID getId() { return id; }
+    public String getMemberCode() { return memberCode; }
     public String getFullName() { return fullName; }
     public String getPhone() { return phone; }
     public String getEmail() { return email; }
