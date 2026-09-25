@@ -1,7 +1,7 @@
-package com.gymmanagement.admin.member;
+package com.gymmanagement.api.admin.member;
 
-import com.gymmanagement.admin.member.GymApiMemberClient.MemberPayload;
-import com.gymmanagement.admin.member.GymApiMemberClient.MemberView;
+import com.gymmanagement.api.admin.member.GymApiMemberClient.MemberPayload;
+import com.gymmanagement.api.admin.member.GymApiMemberClient.MemberView;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

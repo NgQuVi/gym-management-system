@@ -1,4 +1,4 @@
-package com.gymmanagement.admin.member;
+package com.gymmanagement.api.admin.member;
 
 import java.io.IOException;
 import java.nio.file.Files;

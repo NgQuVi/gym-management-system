@@ -1,6 +1,6 @@
 auth:
   demo-seed:
-    enabled: false
+    enabled: true
     password: Temp@12345
   bootstrap-admin:
     enabled: false

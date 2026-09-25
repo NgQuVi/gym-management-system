@@ -1,4 +1,4 @@
-package com.gymmanagement.admin.security;
+package com.gymmanagement.api.admin.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;

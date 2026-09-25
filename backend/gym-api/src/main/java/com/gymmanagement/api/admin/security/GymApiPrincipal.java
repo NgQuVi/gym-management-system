@@ -1,4 +1,4 @@
-package com.gymmanagement.admin.security;
+package com.gymmanagement.api.admin.security;
 
 import java.io.Serial;
 import java.io.Serializable;

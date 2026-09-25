@@ -1,10 +1,10 @@
-package com.gymmanagement.admin.controller;
+package com.gymmanagement.api.admin.controller;
 
-import com.gymmanagement.admin.member.AvatarStorage;
-import com.gymmanagement.admin.member.GymApiMemberClient;
-import com.gymmanagement.admin.member.MemberClientException;
-import com.gymmanagement.admin.member.MemberForm;
-import com.gymmanagement.admin.security.GymApiPrincipal;
+import com.gymmanagement.api.admin.member.AvatarStorage;
+import com.gymmanagement.api.admin.member.GymApiMemberClient;
+import com.gymmanagement.api.admin.member.MemberClientException;
+import com.gymmanagement.api.admin.member.MemberForm;
+import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.security.access.prepost.PreAuthorize;

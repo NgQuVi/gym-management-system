@@ -1,6 +1,6 @@
-package com.gymmanagement.admin.controller;
+package com.gymmanagement.api.admin.controller;
 
-import com.gymmanagement.admin.security.GymApiPrincipal;
+import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

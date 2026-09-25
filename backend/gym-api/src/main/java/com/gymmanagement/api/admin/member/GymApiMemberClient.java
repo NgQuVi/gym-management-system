@@ -1,7 +1,7 @@
-package com.gymmanagement.admin.member;
+package com.gymmanagement.api.admin.member;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gymmanagement.admin.security.GymApiPrincipal;
+import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
