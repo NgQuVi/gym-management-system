@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -182,13 +183,17 @@ class _PasswordField extends StatelessWidget {
         icon: Icons.lock_outline,
         controller: controller,
         obscureText: obscure,
-        suffixIcon: IconButton(
-          onPressed: onToggle,
-          icon: Icon(
-            obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-          ),
-          color: const Color(0xFF4F5870),
-        ),
+        suffixIcon: kIsWeb
+            ? null
+            : IconButton(
+                onPressed: onToggle,
+                icon: Icon(
+                  obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+                color: const Color(0xFF4F5870),
+              ),
       ),
     ],
   );
