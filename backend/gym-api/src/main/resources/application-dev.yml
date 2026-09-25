@@ -1,9 +1,9 @@
 auth:
   demo-seed:
-    enabled: ${AUTH_DEMO_SEED_ENABLED:false}
-    password: ${DEMO_ACCOUNT_PASSWORD:Temp@12345}
+    enabled: false
+    password: Temp@12345
   bootstrap-admin:
-    enabled: ${AUTH_BOOTSTRAP_ADMIN_ENABLED:false}
-    phone: ${BOOTSTRAP_ADMIN_PHONE:}
-    email: ${BOOTSTRAP_ADMIN_EMAIL:}
-    temporary-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    enabled: false
+    phone: ""
+    email: ""
+    temporary-password: ""

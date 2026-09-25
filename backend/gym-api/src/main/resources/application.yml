@@ -4,10 +4,14 @@ server:
 spring:
   application:
     name: gym-api
+
+  config:
+    import: optional:classpath:application-local-secrets.yml
+
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${GYM_DB_NAME:gym_db}?sslMode=${MYSQL_SSL_MODE:PREFERRED}&serverTimezone=UTC
-    username: ${MYSQL_USER:gym_user}
-    password: ${MYSQL_PASSWORD:gym_password}
+    url: jdbc:mysql://gym-management-mysql-vinguyenkg123-d208.l.aivencloud.com:28593/defaultdb?sslMode=REQUIRED&serverTimezone=UTC
+    username: avnadmin
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -16,22 +20,23 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+
   mail:
-    host: ${SMTP_HOST:localhost}
-    port: ${SMTP_PORT:587}
-    username: ${SMTP_USERNAME:}
-    password: ${SMTP_PASSWORD:}
+    host: localhost
+    port: 587
+    username: ""
+    password: ""
     properties:
       mail:
         smtp:
-          auth: ${SMTP_AUTH:true}
+          auth: true
           starttls:
-            enable: ${SMTP_STARTTLS:true}
+            enable: true
 
 management:
   health:
     mail:
-      enabled: ${MAIL_HEALTH_ENABLED:false}
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -49,13 +54,12 @@ springdoc:
 
 gym:
   cors:
-    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*}
+    allowed-origin-patterns: http://localhost:*
 
 auth:
   jwt:
-    secret: ${JWT_SECRET:local-development-jwt-secret-change-me-32-bytes}
-    access-expiration-ms: ${JWT_ACCESS_EXPIRATION:900000}
-    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION:604800000}
+    access-expiration-ms: 900000
+    refresh-expiration-ms: 604800000
 
 mail:
-  delivery: ${MAIL_DELIVERY:console}
+  delivery: console
