@@ -33,10 +33,8 @@ spring:
           time_zone: UTC
 
   mail:
-    host: localhost
+    host: smtp.gmail.com
     port: 587
-    username: ""
-    password: ""
     properties:
       mail:
         smtp:
@@ -78,4 +76,4 @@ auth:
     refresh-expiration-ms: 604800000
 
 mail:
-  delivery: console
+  delivery: smtp
