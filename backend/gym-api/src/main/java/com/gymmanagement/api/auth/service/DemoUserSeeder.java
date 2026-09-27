@@ -40,12 +40,16 @@ public class DemoUserSeeder implements ApplicationRunner {
         List.of(
                 new DemoAccount("0900000001", "member.demo@gym.local", "Hội viên Demo", UserRole.MEMBER),
                 new DemoAccount("0900000002", "trainer.demo@gym.local", "Huấn luyện viên Demo", UserRole.TRAINER),
-                new DemoAccount("0900000003", "reception.demo@gym.local", "Lễ tân Demo", UserRole.RECEPTIONIST),
-                new DemoAccount("0900000004", "admin.demo@gym.local", "Quản trị viên Demo", UserRole.ADMIN))
-                .forEach(this::createIfMissing);
+                new DemoAccount("0900000003", "reception.demo@gym.local", "Lễ tân Demo", UserRole.RECEPTIONIST))
+                .forEach(account -> createIfMissing(account, password));
+
+        // Tài khoản admin đặc biệt: đăng nhập bằng admin / admin
+        createIfMissing(
+                new DemoAccount("admin", "admin@gym.local", "Quản trị viên", UserRole.ADMIN),
+                "admin");
     }
 
-    private void createIfMissing(DemoAccount account) {
+    private void createIfMissing(DemoAccount account, String rawPassword) {
         if (userRepository.existsByPhone(account.phone()) || userRepository.existsByEmail(account.email())) {
             return;
         }
@@ -53,7 +57,7 @@ public class DemoUserSeeder implements ApplicationRunner {
         AppUser user = new AppUser(
                 account.phone(),
                 account.email(),
-                passwordEncoder.encode(password),
+                passwordEncoder.encode(rawPassword),
                 account.role(),
                 false);
         user.setDisplayName(account.displayName());

@@ -15,7 +15,8 @@ public class AdminSecurityConfig {
     @Order(2)
     SecurityFilterChain adminSecurityFilterChain(
             HttpSecurity http,
-            GymApiAuthenticationProvider authenticationProvider) throws Exception {
+            GymApiAuthenticationProvider authenticationProvider,
+            AdminTokenRevocationHandler tokenRevocationHandler) throws Exception {
         return http
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
@@ -38,6 +39,7 @@ public class AdminSecurityConfig {
                         .failureUrl("/login?error")
                         .permitAll())
                 .logout(logout -> logout
+                        .addLogoutHandler(tokenRevocationHandler)
                         .logoutSuccessUrl("/login?logout")
                         .invalidateHttpSession(true)
                         .clearAuthentication(true)
@@ -49,3 +51,4 @@ public class AdminSecurityConfig {
                 .build();
     }
 }
+
