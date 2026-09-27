@@ -59,6 +59,10 @@ public class JwtService {
         return accessExpirationMs / 1000;
     }
 
+    public long getRefreshExpirationMs() {
+        return refreshExpirationMs;
+    }
+
     private String generate(AppUser user, String tokenType, long expirationMs) {
         Instant now = Instant.now();
         return Jwts.builder()
