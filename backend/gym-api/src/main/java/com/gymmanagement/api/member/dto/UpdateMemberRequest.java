@@ -37,5 +37,8 @@ public record UpdateMemberRequest(
         String address,
 
         @Size(max = 500, message = "Đường dẫn ảnh đại diện không hợp lệ")
-        String avatarUrl) {
+        String avatarUrl,
+
+        @Size(max = 2000, message = "Ghi chú không được vượt quá 2000 ký tự")
+        String notes) {
 }

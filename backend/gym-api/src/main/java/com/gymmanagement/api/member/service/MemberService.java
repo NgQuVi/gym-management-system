@@ -14,7 +14,6 @@ import com.gymmanagement.api.member.dto.UpdateMemberRequest;
 import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.shared.exception.DuplicateResourceException;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
-import jakarta.persistence.criteria.Join;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -127,7 +126,8 @@ public class MemberService {
                 request.gender(),
                 citizenId,
                 cleanOptional(request.address()),
-                cleanOptional(request.avatarUrl()));
+                cleanOptional(request.avatarUrl()),
+                cleanOptional(request.notes()));
         return MemberResponse.from(member);
     }
 
@@ -135,14 +135,6 @@ public class MemberService {
     public MemberResponse updateActiveStatus(UUID memberId, boolean active) {
         Member member = findMember(memberId);
         member.setActive(active);
-        member.getAccount().setEnabled(active);
-        return MemberResponse.from(member);
-    }
-
-    @Transactional
-    public MemberResponse updateLockStatus(UUID memberId, boolean locked) {
-        Member member = findMember(memberId);
-        member.getAccount().setLocked(locked);
         return MemberResponse.from(member);
     }
 
@@ -184,18 +176,9 @@ public class MemberService {
     }
 
     private Specification<Member> accountStatusSpecification(AccountStatus status) {
-        return (root, query, builder) -> {
-            Join<Object, Object> account = root.join("account");
-            return switch (status) {
-                case ACTIVE -> builder.and(
-                        builder.isTrue(root.get("active")),
-                        builder.isTrue(account.get("enabled")),
-                        builder.isFalse(account.get("locked")));
-                case INACTIVE -> builder.or(
-                        builder.isFalse(root.get("active")),
-                        builder.isFalse(account.get("enabled")));
-                case LOCKED -> builder.isTrue(account.get("locked"));
-            };
+        return (root, query, builder) -> switch (status) {
+            case ACTIVE -> builder.isTrue(root.get("active"));
+            case ON_HOLD -> builder.isFalse(root.get("active"));
         };
     }
 

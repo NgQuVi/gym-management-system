@@ -26,8 +26,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class MemberManagementController {
     private static final Map<String, String> ACCOUNT_STATUS_LABELS = Map.of(
             "ACTIVE", "Đang hoạt động",
-            "INACTIVE", "Ngừng hoạt động",
-            "LOCKED", "Bị khóa");
+            "ON_HOLD", "Đang bảo lưu");
     private static final Map<String, String> MEMBERSHIP_STATUS_LABELS = Map.of(
             "NO_PACKAGE", "Chưa có gói",
             "ACTIVE", "Đang sử dụng",
@@ -110,6 +109,9 @@ public class MemberManagementController {
         try {
             addShell(model, portal, principal);
             model.addAttribute("member", memberClient.findById(principal, memberId));
+            try { model.addAttribute("subscriptions", memberClient.findSubscriptions(principal, memberId)); } catch (MemberClientException ignored) {}
+            try { model.addAttribute("checkIns", memberClient.findCheckIns(principal, memberId)); } catch (MemberClientException ignored) {}
+            try { model.addAttribute("measurements", memberClient.findMeasurements(principal, memberId)); } catch (MemberClientException ignored) {}
             return "members/detail";
         } catch (MemberClientException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
@@ -172,25 +174,7 @@ public class MemberManagementController {
         try {
             memberClient.updateActiveStatus(principal, memberId, active);
             redirectAttributes.addFlashAttribute("successMessage",
-                    active ? "Đã kích hoạt lại hội viên." : "Đã chuyển hội viên sang ngừng hoạt động.");
-        } catch (MemberClientException exception) {
-            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
-        }
-        return "redirect:/" + portal + "/members/" + memberId;
-    }
-
-    @PostMapping("/{memberId}/lock-status")
-    @PreAuthorize("hasRole('ADMIN')")
-    public String updateLockStatus(
-            @PathVariable String portal,
-            @PathVariable String memberId,
-            @RequestParam boolean locked,
-            @AuthenticationPrincipal GymApiPrincipal principal,
-            RedirectAttributes redirectAttributes) {
-        try {
-            memberClient.updateLockStatus(principal, memberId, locked);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    locked ? "Đã khóa tài khoản hội viên." : "Đã mở khóa tài khoản hội viên.");
+                    active ? "Đã kích hoạt hội viên." : "Đã chuyển hội viên sang trạng thái bảo lưu.");
         } catch (MemberClientException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }

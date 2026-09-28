@@ -19,7 +19,10 @@
         <span class="overview-card__icon">♙</span>
         <div><small>Hội viên</small><strong>Quản lý hồ sơ</strong><p>Tạo mới, tra cứu và cập nhật thông tin hội viên.</p></div>
       </a>
-      <article class="overview-card is-muted"><span class="overview-card__icon">▣</span><div><small>Gói tập</small><strong>Quản lý đăng ký</strong><p>Theo dõi gói tập và thời hạn sử dụng.</p></div></article>
+      <a class="overview-card" th:href="${basePath + '/packages'}">
+        <span class="overview-card__icon">▣</span>
+        <div><small>Gói tập</small><strong>Quản lý đăng ký</strong><p>Theo dõi gói tập và thời hạn sử dụng.</p></div>
+      </a>
       <article class="overview-card is-muted"><span class="overview-card__icon">◷</span><div><small>Vận hành</small><strong>Hoạt động hằng ngày</strong><p>Theo dõi nghiệp vụ tại phòng tập.</p></div></article>
     </section>
   </main>

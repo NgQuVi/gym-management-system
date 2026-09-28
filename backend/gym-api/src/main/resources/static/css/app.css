@@ -167,6 +167,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .member-cell div { display: grid; gap: 4px; }
 .member-cell small { color: var(--muted); }
 .status-badge { display: inline-flex; padding: 6px 9px; border-radius: 999px; color: #1d6a43; background: #eaf8f0; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.status-active { color: #1d6a43; background: #eaf8f0; }
+.status-on_hold, .status-on-hold { color: #8a5700; background: #fff4e5; }
 .status-inactive { color: #686f7f; background: #eef0f4; }
 .status-locked, .membership-expired { color: #9a3030; background: #fff0f0; }
 .membership-no_package { color: #655f73; background: #f0eff4; }
