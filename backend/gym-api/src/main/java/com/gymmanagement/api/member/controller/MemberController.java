@@ -1,17 +1,23 @@
 package com.gymmanagement.api.member.controller;
 
+import com.gymmanagement.api.attendance.dto.CheckInRecordResponse;
+import com.gymmanagement.api.attendance.service.CheckInService;
+import com.gymmanagement.api.measurement.dto.BodyMeasurementResponse;
+import com.gymmanagement.api.measurement.service.BodyMeasurementService;
 import com.gymmanagement.api.member.dto.CreateMemberRequest;
 import com.gymmanagement.api.member.dto.MemberResponse;
-import com.gymmanagement.api.member.dto.UpdateAccountLockRequest;
 import com.gymmanagement.api.member.dto.UpdateMemberRequest;
 import com.gymmanagement.api.member.dto.UpdateMemberStatusRequest;
 import com.gymmanagement.api.member.entity.AccountStatus;
 import com.gymmanagement.api.member.entity.MembershipStatus;
 import com.gymmanagement.api.member.service.MemberService;
+import com.gymmanagement.api.membership.dto.MemberSubscriptionResponse;
+import com.gymmanagement.api.membership.service.MemberSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -32,9 +38,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/members")
 public class MemberController {
     private final MemberService memberService;
+    private final MemberSubscriptionService subscriptionService;
+    private final CheckInService checkInService;
+    private final BodyMeasurementService measurementService;
 
-    public MemberController(MemberService memberService) {
+    public MemberController(
+            MemberService memberService,
+            MemberSubscriptionService subscriptionService,
+            CheckInService checkInService,
+            BodyMeasurementService measurementService) {
         this.memberService = memberService;
+        this.subscriptionService = subscriptionService;
+        this.checkInService = checkInService;
+        this.measurementService = measurementService;
     }
 
     @GetMapping
@@ -90,12 +106,37 @@ public class MemberController {
         return memberService.updateActiveStatus(memberId, request.active());
     }
 
-    @PatchMapping("/{memberId}/lock-status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{memberId}/subscriptions")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Khóa hoặc mở khóa tài khoản hội viên")
-    public MemberResponse updateLockStatus(
-            @PathVariable UUID memberId, @Valid @RequestBody UpdateAccountLockRequest request) {
-        return memberService.updateLockStatus(memberId, request.locked());
+    @Operation(summary = "Danh sách gói tập của hội viên")
+    public List<MemberSubscriptionResponse> findSubscriptions(@PathVariable UUID memberId) {
+        return subscriptionService.findAllByMember(memberId);
+    }
+
+    @GetMapping("/{memberId}/subscriptions/active")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Gói tập đang sử dụng của hội viên")
+    public ResponseEntity<MemberSubscriptionResponse> findActiveSubscription(@PathVariable UUID memberId) {
+        return subscriptionService.findActiveByMember(memberId)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.noContent().build());
+    }
+
+    @GetMapping("/{memberId}/check-ins")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Lịch sử check-in của hội viên")
+    public List<CheckInRecordResponse> findCheckIns(@PathVariable UUID memberId) {
+        return checkInService.findByMember(memberId);
+    }
+
+    @GetMapping("/{memberId}/measurements")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Chỉ số cơ thể của hội viên")
+    public List<BodyMeasurementResponse> findMeasurements(@PathVariable UUID memberId) {
+        return measurementService.findByMember(memberId);
     }
 }

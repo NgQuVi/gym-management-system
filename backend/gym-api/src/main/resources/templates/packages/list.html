@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Danh sách gói tập - PulseFit</title><link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-page">
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('packages')}"></aside>
+  <main class="app-main">
+    <header class="content-header compact">
+      <div>
+        <span class="eyebrow">PulseFit Management</span>
+        <h1>Danh sách gói tập</h1>
+        <p>Quản lý các gói tập và dịch vụ phòng gym hiện có trên hệ thống.</p>
+      </div>
+    </header>
+    <div th:if="${errorMessage}" class="alert alert--error" th:text="${errorMessage}"></div>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table class="member-table">
+          <thead>
+            <tr>
+              <th>Mã gói</th>
+              <th>Tên gói tập</th>
+              <th>Thời hạn</th>
+              <th>Giá gói (VNĐ)</th>
+              <th>Buổi PT đi kèm</th>
+              <th>Trạng thái</th>
+              <th>Mô tả</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${packages == null or #lists.isEmpty(packages)}">
+              <td colspan="7" class="empty-state">Chưa có gói tập nào trên hệ thống.</td>
+            </tr>
+            <tr th:each="pkg : ${packages}">
+              <td><strong th:text="${pkg.packageCode()}">BASIC01</strong></td>
+              <td><strong th:text="${pkg.name()}">Gói Cơ Bản</strong></td>
+              <td th:text="${pkg.durationDays() + ' ngày'}">30 ngày</td>
+              <td><strong th:text="${#numbers.formatDecimal(pkg.price(), 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">500,000 VNĐ</strong></td>
+              <td th:text="${pkg.ptSessionsIncluded() + ' buổi'}">0 buổi</td>
+              <td>
+                <span class="status-badge" 
+                      th:classappend="${pkg.status() == 'ACTIVE' ? ' status-active' : ' status-inactive'}" 
+                      th:text="${packageStatusLabels[pkg.status()] != null ? packageStatusLabels[pkg.status()] : pkg.status()}">
+                </span>
+              </td>
+              <td th:text="${pkg.description()}">Mô tả gói tập...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

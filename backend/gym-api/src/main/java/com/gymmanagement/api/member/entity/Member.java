@@ -53,6 +53,9 @@ public class Member {
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
+    @Column(columnDefinition = "TEXT")
+    private String notes;
+
     @Column(name = "membership_end_date")
     private LocalDate membershipEndDate;
 
@@ -117,6 +120,7 @@ public class Member {
     public String getCitizenId() { return citizenId; }
     public String getAddress() { return address; }
     public String getAvatarUrl() { return avatarUrl; }
+    public String getNotes() { return notes; }
     public LocalDate getMembershipEndDate() { return membershipEndDate; }
     public boolean isActive() { return active; }
     public AppUser getAccount() { return account; }
@@ -131,7 +135,8 @@ public class Member {
             Gender gender,
             String citizenId,
             String address,
-            String avatarUrl) {
+            String avatarUrl,
+            String notes) {
         this.fullName = fullName;
         this.phone = phone;
         this.email = email;
@@ -140,6 +145,7 @@ public class Member {
         this.citizenId = citizenId;
         this.address = address;
         this.avatarUrl = avatarUrl;
+        this.notes = notes;
     }
 
     public void setActive(boolean active) { this.active = active; }

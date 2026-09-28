@@ -20,6 +20,7 @@ public record MemberResponse(
         String citizenId,
         String address,
         String avatarUrl,
+        String notes,
         UserRole role,
         AccountStatus accountStatus,
         MembershipStatus membershipStatus,
@@ -40,6 +41,7 @@ public record MemberResponse(
                 member.getCitizenId(),
                 member.getAddress(),
                 member.getAvatarUrl(),
+                member.getNotes(),
                 member.getAccount().getRole(),
                 accountStatus(member),
                 membershipStatus(member.getMembershipEndDate()),
@@ -50,12 +52,7 @@ public record MemberResponse(
     }
 
     private static AccountStatus accountStatus(Member member) {
-        if (member.getAccount().isLocked()) {
-            return AccountStatus.LOCKED;
-        }
-        return member.isActive() && member.getAccount().isEnabled()
-                ? AccountStatus.ACTIVE
-                : AccountStatus.INACTIVE;
+        return member.isActive() ? AccountStatus.ACTIVE : AccountStatus.ON_HOLD;
     }
 
     private static MembershipStatus membershipStatus(LocalDate endDate) {

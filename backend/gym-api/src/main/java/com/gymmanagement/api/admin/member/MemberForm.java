@@ -39,6 +39,9 @@ public class MemberForm {
 
     private String avatarUrl;
 
+    @Size(max = 2000, message = "Ghi chú không được vượt quá 2000 ký tự")
+    private String notes;
+
     public static MemberForm from(MemberView member) {
         MemberForm form = new MemberForm();
         form.fullName = member.fullName();
@@ -49,13 +52,15 @@ public class MemberForm {
         form.citizenId = member.citizenId();
         form.address = member.address();
         form.avatarUrl = member.avatarUrl();
+        form.notes = member.notes();
         return form;
     }
 
     public MemberPayload toPayload(String savedAvatarUrl) {
         return new MemberPayload(
                 fullName, phone, email, birthDate, gender,
-                blankToNull(citizenId), blankToNull(address), blankToNull(savedAvatarUrl));
+                blankToNull(citizenId), blankToNull(address), blankToNull(savedAvatarUrl),
+                blankToNull(notes));
     }
 
     private String blankToNull(String value) {
@@ -78,4 +83,6 @@ public class MemberForm {
     public void setAddress(String address) { this.address = address; }
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
 }

@@ -12,7 +12,9 @@
     <a th:href="${basePath + '/members'}" th:classappend="${active == 'members'} ? ' is-active'">
       <span class="nav-icon">♙</span><span>Quản lý hội viên</span>
     </a>
-    <span class="sidebar-nav__disabled"><span class="nav-icon">▣</span><span>Gói tập</span></span>
+    <a th:href="${basePath + '/packages'}" th:classappend="${active == 'packages'} ? ' is-active'">
+      <span class="nav-icon">▣</span><span>Gói tập</span>
+    </a>
     <span class="sidebar-nav__disabled"><span class="nav-icon">◷</span><span>Lịch tập</span></span>
     <span class="sidebar-nav__disabled"><span class="nav-icon">▤</span><span>Báo cáo</span></span>
   </nav>

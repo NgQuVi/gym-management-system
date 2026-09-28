@@ -26,21 +26,73 @@
         <div><dt>Giới tính</dt><dd th:text="${member.gender == 'MALE' ? 'Nam' : member.gender == 'FEMALE' ? 'Nữ' : member.gender == 'OTHER' ? 'Khác' : 'Chưa cập nhật'}"></dd></div>
         <div><dt>CCCD</dt><dd th:text="${member.citizenId != null ? member.citizenId : 'Chưa cập nhật'}"></dd></div>
         <div class="span-2"><dt>Địa chỉ</dt><dd th:text="${member.address != null ? member.address : 'Chưa cập nhật'}"></dd></div>
+        <div class="span-2"><dt>Ghi chú</dt><dd th:text="${member.notes != null ? member.notes : 'Không có'}"></dd></div>
         <div><dt>Ngày tạo hồ sơ</dt><dd th:text="${#temporals.format(member.createdAt, 'dd/MM/yyyy HH:mm')}"></dd></div>
         <div><dt>Mật khẩu lần đầu</dt><dd th:text="${member.mustChangePassword ? 'Chưa đổi' : 'Đã đổi'}"></dd></div>
       </dl>
     </section>
 
+    <section th:if="${subscriptions != null}" class="member-section">
+      <h2>Gói tập</h2>
+      <p th:if="${#lists.isEmpty(subscriptions)}">Hội viên chưa đăng ký gói tập nào.</p>
+      <table th:unless="${#lists.isEmpty(subscriptions)}" class="data-table">
+        <thead><tr><th>Tên gói</th><th>Thời hạn (ngày)</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Buổi PT còn lại</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+          <tr th:each="sub : ${subscriptions}">
+            <td th:text="${sub.packageName()}"></td>
+            <td th:text="${sub.durationDays()}"></td>
+            <td th:text="${#temporals.format(sub.startDate(), 'dd/MM/yyyy')}"></td>
+            <td th:text="${#temporals.format(sub.endDate(), 'dd/MM/yyyy')}"></td>
+            <td th:text="${sub.remainingPtSessions()}"></td>
+            <td><span class="status-badge" th:classappend="${' status-' + #strings.toLowerCase(sub.status())}" th:text="${sub.status()}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section th:if="${checkIns != null}" class="member-section">
+      <h2>Lịch sử tập</h2>
+      <p th:if="${#lists.isEmpty(checkIns)}">Chưa có lịch sử check-in.</p>
+      <table th:unless="${#lists.isEmpty(checkIns)}" class="data-table">
+        <thead><tr><th>Thời gian vào</th><th>Thời gian ra</th><th>Phương thức</th><th>Gói tập</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+          <tr th:each="ci : ${checkIns}">
+            <td th:text="${#temporals.format(ci.checkInTime(), 'dd/MM/yyyy HH:mm')}"></td>
+            <td th:text="${ci.checkOutTime() != null ? #temporals.format(ci.checkOutTime(), 'dd/MM/yyyy HH:mm') : 'Đang tập'}"></td>
+            <td th:text="${ci.method()}"></td>
+            <td th:text="${ci.packageName()}"></td>
+            <td th:text="${ci.manualReason() != null ? ci.manualReason() : '-'}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section th:if="${measurements != null}" class="member-section">
+      <h2>Chỉ số cơ thể</h2>
+      <p th:if="${#lists.isEmpty(measurements)}">Chưa có dữ liệu chỉ số cơ thể.</p>
+      <table th:unless="${#lists.isEmpty(measurements)}" class="data-table">
+        <thead><tr><th>Ngày đo</th><th>Cân nặng (kg)</th><th>% Mỡ</th><th>Cơ (kg)</th><th>% Nước</th><th>% Protein</th><th>Người đo</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+          <tr th:each="m : ${measurements}">
+            <td th:text="${#temporals.format(m.measuredAt(), 'dd/MM/yyyy')}"></td>
+            <td th:text="${m.weightKg()}"></td>
+            <td th:text="${m.bodyFatPercent()}"></td>
+            <td th:text="${m.muscleMassKg()}"></td>
+            <td th:text="${m.bodyWaterPercent()}"></td>
+            <td th:text="${m.proteinPercent()}"></td>
+            <td th:text="${m.trainerName()}"></td>
+            <td th:text="${m.note() != null ? m.note() : '-'}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
     <section class="management-actions">
-      <div><h2>Quản lý trạng thái</h2><p>Hội viên ngừng hoạt động vẫn được giữ toàn bộ lịch sử trên hệ thống.</p></div>
+      <div><h2>Quản lý trạng thái</h2><p>Hội viên ở trạng thái bảo lưu vẫn được giữ toàn bộ lịch sử trên hệ thống.</p></div>
       <div class="action-buttons">
         <form th:action="${basePath + '/members/' + member.id + '/active-status'}" method="post">
-          <input type="hidden" name="active" th:value="${member.accountStatus == 'INACTIVE'}">
-          <button class="secondary-button" type="submit" th:text="${member.accountStatus == 'INACTIVE' ? 'Kích hoạt lại' : 'Ngừng hoạt động'}"></button>
-        </form>
-        <form th:if="${isAdmin}" th:action="${basePath + '/members/' + member.id + '/lock-status'}" method="post">
-          <input type="hidden" name="locked" th:value="${member.accountStatus != 'LOCKED'}">
-          <button class="danger-button" type="submit" th:text="${member.accountStatus == 'LOCKED' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}"></button>
+          <input type="hidden" name="active" th:value="${member.accountStatus == 'ON_HOLD'}">
+          <button class="secondary-button" type="submit" th:text="${member.accountStatus == 'ON_HOLD' ? 'Kích hoạt' : 'Bảo lưu'}"></button>
         </form>
       </div>
     </section>

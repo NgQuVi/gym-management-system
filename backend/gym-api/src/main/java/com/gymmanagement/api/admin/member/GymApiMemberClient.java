@@ -2,10 +2,12 @@ package com.gymmanagement.api.admin.member;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Function;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -83,14 +85,36 @@ public class GymApiMemberClient {
                 .body(MemberView.class));
     }
 
-    public MemberView updateLockStatus(GymApiPrincipal principal, String memberId, boolean locked) {
-        return authorized(principal, token -> restClient.patch()
-                .uri("/api/v1/members/{memberId}/lock-status", memberId)
+    public List<SubscriptionView> findSubscriptions(GymApiPrincipal principal, String memberId) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/members/{memberId}/subscriptions", memberId)
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(new LockStatusPayload(locked))
                 .retrieve()
-                .body(MemberView.class));
+                .body(new ParameterizedTypeReference<>() {}));
+    }
+
+    public List<CheckInView> findCheckIns(GymApiPrincipal principal, String memberId) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/members/{memberId}/check-ins", memberId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {}));
+    }
+
+    public List<MeasurementView> findMeasurements(GymApiPrincipal principal, String memberId) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/members/{memberId}/measurements", memberId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {}));
+    }
+
+    public List<PackageView> findPackages(GymApiPrincipal principal) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/packages")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {}));
     }
 
     private <T> T authorized(GymApiPrincipal principal, Function<String, T> request) {
@@ -166,6 +190,7 @@ public class GymApiMemberClient {
             String citizenId,
             String address,
             String avatarUrl,
+            String notes,
             String role,
             String accountStatus,
             String membershipStatus,
@@ -183,18 +208,61 @@ public class GymApiMemberClient {
             String gender,
             String citizenId,
             String address,
-            String avatarUrl) {
+            String avatarUrl,
+            String notes) {
     }
 
     private record ActiveStatusPayload(boolean active) {
-    }
-
-    private record LockStatusPayload(boolean locked) {
     }
 
     private record RefreshPayload(String refreshToken) {
     }
 
     private record TokenResponse(String accessToken, String refreshToken) {
+    }
+
+    public record SubscriptionView(
+            String id,
+            String packageName,
+            int durationDays,
+            LocalDate startDate,
+            LocalDate endDate,
+            int remainingPtSessions,
+            int frozenDaysTotal,
+            String status,
+            Instant purchasedAt) {
+    }
+
+    public record CheckInView(
+            String id,
+            Instant checkInTime,
+            Instant checkOutTime,
+            String method,
+            String manualReason,
+            String packageName) {
+    }
+
+    public record MeasurementView(
+            String id,
+            Instant measuredAt,
+            BigDecimal weightKg,
+            BigDecimal bodyFatPercent,
+            BigDecimal muscleMassKg,
+            BigDecimal bodyWaterPercent,
+            BigDecimal proteinPercent,
+            String note,
+            String trainerName) {
+    }
+
+    public record PackageView(
+            String id,
+            String packageCode,
+            String name,
+            String description,
+            int durationDays,
+            BigDecimal price,
+            int ptSessionsIncluded,
+            String status,
+            Instant createdAt) {
     }
 }
