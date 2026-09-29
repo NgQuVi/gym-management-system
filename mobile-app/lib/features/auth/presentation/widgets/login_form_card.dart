@@ -85,8 +85,8 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
                   setState(() => _obscurePassword = !_obscurePassword),
               icon: Icon(
                 _obscurePassword
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
               ),
               color: const Color(0xFF4F5870),
               iconSize: 20,

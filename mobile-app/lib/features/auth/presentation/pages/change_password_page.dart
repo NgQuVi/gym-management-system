@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,30 +14,24 @@ class ChangePasswordPage extends ConsumerStatefulWidget {
 }
 
 class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
-  final _currentController = TextEditingController();
   final _newController = TextEditingController();
   final _confirmController = TextEditingController();
-  bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
   String? _validationError;
 
   @override
   void dispose() {
-    _currentController.dispose();
     _newController.dispose();
     _confirmController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    final current = _currentController.text;
     final newPassword = _newController.text;
     final confirm = _confirmController.text;
     setState(() {
-      if (current.isEmpty) {
-        _validationError = 'Vui lòng nhập mật khẩu hiện tại.';
-      } else if (newPassword.length < 8) {
+      if (newPassword.length < 8) {
         _validationError = 'Mật khẩu mới phải có ít nhất 8 ký tự.';
       } else if (newPassword != confirm) {
         _validationError = 'Xác nhận mật khẩu không khớp.';
@@ -47,11 +42,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     if (_validationError != null) return;
     await ref
         .read(authProvider.notifier)
-        .changePassword(
-          currentPassword: current,
-          newPassword: newPassword,
-          confirmPassword: confirm,
-        );
+        .changePassword(newPassword: newPassword, confirmPassword: confirm);
   }
 
   @override
@@ -97,15 +88,6 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _PasswordField(
-                      label: 'Mật khẩu hiện tại',
-                      hint: 'Nhập mật khẩu tạm',
-                      controller: _currentController,
-                      obscure: _obscureCurrent,
-                      onToggle: () =>
-                          setState(() => _obscureCurrent = !_obscureCurrent),
-                    ),
-                    const SizedBox(height: 14),
                     _PasswordField(
                       label: 'Mật khẩu mới',
                       hint: 'Tối thiểu 8 ký tự',
@@ -201,13 +183,17 @@ class _PasswordField extends StatelessWidget {
         icon: Icons.lock_outline,
         controller: controller,
         obscureText: obscure,
-        suffixIcon: IconButton(
-          onPressed: onToggle,
-          icon: Icon(
-            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-          ),
-          color: const Color(0xFF4F5870),
-        ),
+        suffixIcon: kIsWeb
+            ? null
+            : IconButton(
+                onPressed: onToggle,
+                icon: Icon(
+                  obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+                color: const Color(0xFF4F5870),
+              ),
       ),
     ],
   );

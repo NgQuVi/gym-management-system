@@ -1,7 +1,7 @@
 package com.gymmanagement.api.member.dto;
 
-import com.gymmanagement.api.member.domain.Gender;
-import com.gymmanagement.api.member.domain.MemberProfile;
+import com.gymmanagement.api.member.entity.Gender;
+import com.gymmanagement.api.member.entity.Member;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -20,21 +20,21 @@ public record MemberProfileResponse(
         Double weight,
         Double bmi
 ) {
-    public static MemberProfileResponse from(MemberProfile profile) {
+    public static MemberProfileResponse from(Member profile) {
         return new MemberProfileResponse(
                 profile.getId(),
-                profile.getUser().getPhone(),
-                profile.getUser().getEmail(),
+                profile.getPhone(),
+                profile.getEmail(),
                 profile.getFullName(),
                 profile.getGender(),
                 profile.getBirthDate(),
                 profile.getAddress(),
                 profile.getAvatarUrl(),
-                "MEM-" + profile.getId().toString().substring(0, 8).toUpperCase(),
+                profile.getMemberCode(),
                 profile.getCreatedAt() != null ? java.time.LocalDate.ofInstant(profile.getCreatedAt(), java.time.ZoneId.systemDefault()) : null,
-                profile.getHeight(),
-                profile.getWeight(),
-                profile.getBmi()
+                null,
+                null,
+                null
         );
     }
 }

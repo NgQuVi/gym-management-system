@@ -9,6 +9,5 @@
     <name>Gym Management System</name>
     <modules>
         <module>backend/gym-api</module>
-        <module>admin-web</module>
     </modules>
 </project>

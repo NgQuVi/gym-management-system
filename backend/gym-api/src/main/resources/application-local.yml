@@ -1,3 +1,9 @@
 auth:
   demo-seed:
-    enabled: true
+    enabled: false
+    password: Temp@12345
+  bootstrap-admin:
+    enabled: false
+    phone: ""
+    email: ""
+    temporary-password: ""

@@ -1,12 +1,10 @@
 package com.gymmanagement.api.auth.service;
 
-import com.gymmanagement.api.auth.domain.AppUser;
-import com.gymmanagement.api.auth.domain.UserRole;
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.entity.UserRole;
 import com.gymmanagement.api.auth.repository.AppUserRepository;
-import com.gymmanagement.api.auth.service.email.EmailService;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,43 +17,53 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile({"local", "dev"})
 @ConditionalOnProperty(name = "auth.demo-seed.enabled", havingValue = "true")
 public class DemoUserSeeder implements ApplicationRunner {
-    private static final Logger log = LoggerFactory.getLogger(DemoUserSeeder.class);
-    private static final String TEMPORARY_PASSWORD = "Temp@12345";
-
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final EmailService emailService;
+    private final String password;
 
-    public DemoUserSeeder(AppUserRepository userRepository, PasswordEncoder passwordEncoder, EmailService emailService) {
+    public DemoUserSeeder(
+            AppUserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${auth.demo-seed.password}") String password) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.emailService = emailService;
+        this.password = password;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        List<DemoAccount> accounts = List.of(
-                new DemoAccount("0900000001", "member.demo@gym.local", UserRole.MEMBER),
-                new DemoAccount("0900000002", "trainer.demo@gym.local", UserRole.TRAINER),
-                new DemoAccount("0900000003", "receptionist.demo@gym.local", UserRole.RECEPTIONIST),
-                new DemoAccount("0900000004", "admin.demo@gym.local", UserRole.ADMIN));
+        if (password == null || password.length() < 8 || password.length() > 72) {
+            throw new IllegalStateException("DEMO_ACCOUNT_PASSWORD must contain between 8 and 72 characters");
+        }
 
-        accounts.forEach(this::createIfMissing);
-        log.info("Demo auth accounts ready: {}", accounts.stream()
-                .map(account -> account.role() + "=" + account.phone()).toList());
+        List.of(
+                new DemoAccount("0900000001", "member.demo@gym.local", "Hội viên Demo", UserRole.MEMBER),
+                new DemoAccount("0900000002", "trainer.demo@gym.local", "Huấn luyện viên Demo", UserRole.TRAINER),
+                new DemoAccount("0900000003", "reception.demo@gym.local", "Lễ tân Demo", UserRole.RECEPTIONIST))
+                .forEach(account -> createIfMissing(account, password));
+
+        // Tài khoản admin đặc biệt: đăng nhập bằng admin / admin
+        createIfMissing(
+                new DemoAccount("admin", "admin@gym.local", "Quản trị viên", UserRole.ADMIN),
+                "admin");
     }
 
-    private void createIfMissing(DemoAccount account) {
-        if (userRepository.findByPhone(account.phone()).isPresent()) {
+    private void createIfMissing(DemoAccount account, String rawPassword) {
+        if (userRepository.existsByPhone(account.phone()) || userRepository.existsByEmail(account.email())) {
             return;
         }
-        AppUser user = new AppUser(account.phone(), account.email(),
-                passwordEncoder.encode(TEMPORARY_PASSWORD), account.role(), true);
+
+        AppUser user = new AppUser(
+                account.phone(),
+                account.email(),
+                passwordEncoder.encode(rawPassword),
+                account.role(),
+                false);
+        user.setDisplayName(account.displayName());
         userRepository.save(user);
-        emailService.sendTemporaryPassword(account.email(), TEMPORARY_PASSWORD);
     }
 
-    private record DemoAccount(String phone, String email, UserRole role) {
+    private record DemoAccount(String phone, String email, String displayName, UserRole role) {
     }
 }

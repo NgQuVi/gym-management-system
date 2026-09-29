@@ -4,6 +4,21 @@ server:
 spring:
   application:
     name: gym-api
+
+  profiles:
+    active: dev
+
+  config:
+    import: optional:classpath:application-local-secrets.yml
+
+  thymeleaf:
+    cache: false
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:gym-management-mysql-vinguyenkg123-d208.l.aivencloud.com}:${MYSQL_PORT:28593}/${GYM_DB_NAME:defaultdb}?useSSL=true&requireSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${MYSQL_USER:avnadmin}
@@ -12,8 +27,25 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -30,11 +62,18 @@ springdoc:
     path: /swagger-ui.html
 
 gym:
+  api-base-url: http://localhost:8080
   cors:
-    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*}
+    allowed-origin-patterns: http://localhost:*
+
+member:
+  avatar-directory: ./data/member-avatars
+  avatar-public-prefix: /uploads/member-avatars
 
 auth:
   jwt:
-    secret: ${JWT_SECRET:local-development-jwt-secret-change-me-32-bytes}
-    access-expiration-ms: ${JWT_ACCESS_EXPIRATION:900000}
-    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION:604800000}
+    access-expiration-ms: 900000
+    refresh-expiration-ms: 604800000
+
+mail:
+  delivery: smtp

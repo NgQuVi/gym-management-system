@@ -12,6 +12,10 @@
 *.ipr
 *.iws
 out/
+.classpath
+.project
+.settings/
+.factorypath
 
 # Flutter / Dart / Android
 **/.dart_tool/
@@ -28,15 +32,34 @@ out/
 **/android/app/release/
 **/ios/Flutter/ephemeral/
 **/ios/Pods/
+**/ios/Runner.xcworkspace/xcuserdata/
+**/ios/Runner.xcodeproj/xcuserdata/
+**/*.xcuserstate
 **/.pub-cache/
 
 # Environment and secrets
 .env
 .env.*
 !.env.example
+secrets/
+credentials/
+**/application-secrets.yml
+**/application-secrets.yaml
+**/application-*-secrets.yml
+**/application-*-secrets.yaml
+**/smtp.properties
+**/mail.properties
+**/google-services.json
+**/GoogleService-Info.plist
+*.pem
+*.key
+*.crt
+*.cer
+*.der
 *.jks
 *.keystore
 *.p12
+*.pfx
 
 # Docker overrides
 docker-compose.override.yml
@@ -45,6 +68,11 @@ docker-compose.override.yml
 *.log
 logs/
 *.pid
+/data/
+**/data/member-avatars/
+/uploads/
+*.hprof
+hs_err_pid*
 
 # Operating systems
 .DS_Store

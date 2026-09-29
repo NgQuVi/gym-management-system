@@ -4,6 +4,7 @@ import com.gymmanagement.api.auth.dto.AuthUserResponse;
 import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import com.gymmanagement.api.auth.dto.LoginRequest;
 import com.gymmanagement.api.auth.dto.LoginResponse;
+import com.gymmanagement.api.auth.dto.LogoutRequest;
 import com.gymmanagement.api.auth.dto.RefreshTokenRequest;
 import com.gymmanagement.api.auth.dto.RefreshTokenResponse;
 import com.gymmanagement.api.auth.service.AuthService;
@@ -41,6 +42,14 @@ public class AuthController {
         return authService.refresh(request);
     }
 
+    @PostMapping("/logout")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Đăng xuất – hủy refresh token")
+    public ResponseEntity<Void> logout(@Valid @RequestBody LogoutRequest request) {
+        authService.logout(request);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/change-password")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Đổi mật khẩu, bao gồm lần đăng nhập đầu tiên")
@@ -58,3 +67,4 @@ public class AuthController {
         return authService.me(UUID.fromString(authentication.getName()));
     }
 }
+

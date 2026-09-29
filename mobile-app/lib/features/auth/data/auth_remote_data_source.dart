@@ -41,17 +41,17 @@ class AuthRemoteDataSource {
   }
 
   Future<void> changePassword({
-    required String currentPassword,
     required String newPassword,
     required String confirmPassword,
-  }) => _dio.post<void>(
-    '/api/v1/auth/change-password',
-    data: {
-      'currentPassword': currentPassword,
-      'newPassword': newPassword,
-      'confirmPassword': confirmPassword,
-    },
-  );
+  }) async {
+    // The API intentionally returns 204 No Content. Using a dynamic response
+    // prevents platform-specific Dio transformers from trying to decode an
+    // empty response as `void`.
+    await _dio.post<dynamic>(
+      '/api/v1/auth/change-password',
+      data: {'newPassword': newPassword, 'confirmPassword': confirmPassword},
+    );
+  }
 
   Future<void> _authorize(
     RequestOptions options,

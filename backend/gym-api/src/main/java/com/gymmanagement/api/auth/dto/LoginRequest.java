@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Pattern;
 
 public record LoginRequest(
         @NotBlank(message = "Số điện thoại không được để trống")
-        @Pattern(regexp = "^[0-9+]{9,15}$", message = "Số điện thoại không hợp lệ")
+        @Pattern(regexp = "^[a-zA-Z0-9+_]{3,20}$", message = "Tài khoản không hợp lệ")
         String phone,
         @NotBlank(message = "Mật khẩu không được để trống") String password) {
 }

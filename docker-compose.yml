@@ -38,6 +38,19 @@ services:
       JWT_SECRET: ${JWT_SECRET:-local-docker-jwt-secret-change-me-32-bytes}
       JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-900000}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
+      AUTH_DEMO_SEED_ENABLED: ${AUTH_DEMO_SEED_ENABLED:-true}
+      DEMO_ACCOUNT_PASSWORD: ${DEMO_ACCOUNT_PASSWORD:-Temp@12345}
+      AUTH_BOOTSTRAP_ADMIN_ENABLED: ${AUTH_BOOTSTRAP_ADMIN_ENABLED:-false}
+      BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      MAIL_DELIVERY: ${MAIL_DELIVERY:-console}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
     depends_on: { mysql: { condition: service_healthy } }
 
   admin-web:
@@ -46,8 +59,9 @@ services:
     ports: ["8090:8090"]
     environment:
       API_BASE_URL: http://gym-api:8080
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      MEMBER_AVATAR_DIRECTORY: /app/data/member-avatars
+    volumes:
+      - member-avatars:/app/data/member-avatars
     depends_on: [gym-api]
 
 networks:
@@ -57,3 +71,5 @@ networks:
 volumes:
   mysql-data:
     name: gym-management-mysql-data
+  member-avatars:
+    name: gym-management-member-avatars
