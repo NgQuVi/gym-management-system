@@ -27,6 +27,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gymmanagement.api.measurement.repository.BodyMeasurementRepository;
+import com.gymmanagement.api.measurement.entity.BodyMeasurement;
+
 @Service
 public class MemberService {
     private final MemberRepository memberRepository;
@@ -34,25 +37,30 @@ public class MemberService {
     private final PasswordEncoder passwordEncoder;
     private final TemporaryPasswordGenerator passwordGenerator;
     private final EmailService emailService;
+    private final BodyMeasurementRepository measurementRepository;
 
     public MemberService(
             MemberRepository memberRepository,
             AppUserRepository userRepository,
             PasswordEncoder passwordEncoder,
             TemporaryPasswordGenerator passwordGenerator,
-            EmailService emailService) {
+            EmailService emailService,
+            BodyMeasurementRepository measurementRepository) {
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.passwordGenerator = passwordGenerator;
         this.emailService = emailService;
+        this.measurementRepository = measurementRepository;
     }
 
     @Transactional(readOnly = true)
     public MemberProfileResponse getMyProfile(UUID userId) {
         Member member = memberRepository.findByAccountId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found or is not a member"));
-        return MemberProfileResponse.from(member);
+        var measurements = measurementRepository.findByMemberIdOrderByMeasuredAtDesc(member.getId());
+        BodyMeasurement latestMeasurement = measurements.isEmpty() ? null : measurements.get(0);
+        return MemberProfileResponse.from(member, latestMeasurement);
     }
 
     @Transactional

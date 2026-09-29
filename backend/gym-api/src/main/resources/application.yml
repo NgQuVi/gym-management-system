@@ -62,7 +62,7 @@ springdoc:
     path: /swagger-ui.html
 
 gym:
-  api-base-url: http://localhost:8080
+  api-base-url: http://localhost:8081
   cors:
     allowed-origin-patterns: http://localhost:*
 
