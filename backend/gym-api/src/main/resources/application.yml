@@ -20,9 +20,8 @@ spring:
       max-request-size: 6MB
 
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:gym-management-mysql-vinguyenkg123-d208.l.aivencloud.com}:${MYSQL_PORT:28593}/${GYM_DB_NAME:defaultdb}?useSSL=true&requireSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: ${MYSQL_USER:avnadmin}
-    password: ${MYSQL_PASSWORD:AVNS_zuRInOOnB_6zrSVExoq}
+    url: jdbc:mysql://gym-management-mysql-vinguyenkg123-d208.l.aivencloud.com:28593/defaultdb?sslMode=REQUIRED&serverTimezone=UTC
+    username: avnadmin
   jpa:
     hibernate:
       ddl-auto: update
