@@ -1,13 +1,13 @@
 server:
-  port: 8080
+  port: 8081
 
 spring:
   application:
     name: gym-api
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${GYM_DB_NAME:gym_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: ${MYSQL_USER:gym_user}
-    password: ${MYSQL_PASSWORD:gym_password}
+    url: jdbc:mysql://${MYSQL_HOST:gym-management-mysql-vinguyenkg123-d208.l.aivencloud.com}:${MYSQL_PORT:28593}/${GYM_DB_NAME:defaultdb}?useSSL=true&requireSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${MYSQL_USER:avnadmin}
+    password: ${MYSQL_PASSWORD:AVNS_zuRInOOnB_6zrSVExoq}
   jpa:
     hibernate:
       ddl-auto: update

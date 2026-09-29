@@ -38,6 +38,7 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new AuthenticationFailedException("Số điện thoại hoặc mật khẩu không đúng");
         }
+
         return new LoginResponse(
                 jwtService.generateAccessToken(user),
                 jwtService.generateRefreshToken(user),
