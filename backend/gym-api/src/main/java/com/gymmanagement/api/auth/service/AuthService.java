@@ -59,6 +59,7 @@ public class AuthService {
         String rawRefreshToken = jwtService.generateRefreshToken(user);
         persistRefreshToken(user, rawRefreshToken);
 
+
         return new LoginResponse(
                 accessToken,
                 rawRefreshToken,

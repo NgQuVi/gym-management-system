@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/domain/auth_user.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -32,7 +33,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         (Icons.sports_gymnastics_outlined, 'Quản lý học viên'),
     ];
     return Scaffold(
-      body: SafeArea(
+      body: _selectedIndex == 4 ? const ProfilePage() : SafeArea(
         bottom: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),

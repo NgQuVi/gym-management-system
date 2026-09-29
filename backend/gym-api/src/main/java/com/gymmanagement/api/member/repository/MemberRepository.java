@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface MemberRepository extends JpaRepository<Member, UUID>, JpaSpecificationExecutor<Member> {
     Optional<Member> findByMemberCode(String memberCode);
+    Optional<Member> findByAccountId(UUID accountId);
     boolean existsByCitizenId(String citizenId);
     boolean existsByCitizenIdAndIdNot(String citizenId, UUID id);
 }

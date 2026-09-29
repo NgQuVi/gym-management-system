@@ -24,6 +24,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.gymmanagement.api.member.dto.MemberProfileResponse;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,10 +39,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/members")
 public class MemberController {
-    private final MemberService memberService;
     private final MemberSubscriptionService subscriptionService;
     private final CheckInService checkInService;
     private final BodyMeasurementService measurementService;
+    private final MemberService memberService;
+
+    @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Lấy thông tin hồ sơ cá nhân hội viên")
+    public MemberProfileResponse getMyProfile(Authentication authentication) {
+        return memberService.getMyProfile(UUID.fromString(authentication.getName()));
+    }
 
     public MemberController(
             MemberService memberService,
@@ -138,5 +148,6 @@ public class MemberController {
     @Operation(summary = "Chỉ số cơ thể của hội viên")
     public List<BodyMeasurementResponse> findMeasurements(@PathVariable UUID memberId) {
         return measurementService.findByMember(memberId);
+
     }
 }

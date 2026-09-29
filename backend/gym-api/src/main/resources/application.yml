@@ -22,7 +22,6 @@ spring:
   datasource:
     url: jdbc:mysql://gym-management-mysql-vinguyenkg123-d208.l.aivencloud.com:28593/defaultdb?sslMode=REQUIRED&serverTimezone=UTC
     username: avnadmin
-
   jpa:
     hibernate:
       ddl-auto: update

@@ -59,6 +59,9 @@ public class Member {
     @Column(name = "membership_end_date")
     private LocalDate membershipEndDate;
 
+    @Column
+    private Double height;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -121,6 +124,8 @@ public class Member {
     public String getAddress() { return address; }
     public String getAvatarUrl() { return avatarUrl; }
     public String getNotes() { return notes; }
+    public Double getHeight() { return height; }
+    public void setHeight(Double height) { this.height = height; }
     public LocalDate getMembershipEndDate() { return membershipEndDate; }
     public boolean isActive() { return active; }
     public AppUser getAccount() { return account; }
