@@ -1,7 +1,7 @@
 package com.gymmanagement.api.auth.repository;
 
-import com.gymmanagement.api.auth.domain.AppUser;
-import com.gymmanagement.api.auth.domain.UserDevice;
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.entity.UserDevice;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

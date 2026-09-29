@@ -1,4 +1,4 @@
-package com.gymmanagement.api.auth.domain;
+package com.gymmanagement.api.auth.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
