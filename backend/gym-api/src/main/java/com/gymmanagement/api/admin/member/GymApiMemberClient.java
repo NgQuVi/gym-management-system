@@ -5,6 +5,7 @@ import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.function.Function;
 import org.springframework.core.ParameterizedTypeReference;
@@ -117,6 +118,16 @@ public class GymApiMemberClient {
                 .body(new ParameterizedTypeReference<>() {}));
     }
 
+    public PackageView createPackage(GymApiPrincipal principal, PackagePayload payload) {
+        return authorized(principal, token -> restClient.post()
+                .uri("/api/v1/packages")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(PackageView.class));
+    }
+
     public List<TrainerView> findTrainers(GymApiPrincipal principal) {
         return authorized(principal, token -> restClient.get()
                 .uri("/api/v1/trainers")
@@ -161,6 +172,32 @@ public class GymApiMemberClient {
                 .body(new ActiveStatusPayload(active))
                 .retrieve()
                 .body(TrainerView.class));
+    }
+
+    public ScheduleView weeklySchedule(GymApiPrincipal principal, String date, String trainerId, String status) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/schedule/weekly");
+        if (date != null && !date.isBlank()) builder.queryParam("date", date);
+        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
+        if (status != null && !status.isBlank()) builder.queryParam("status", status);
+        String uri = builder.toUriString();
+        return authorized(principal, token -> restClient.get()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(ScheduleView.class));
+    }
+
+    public ScheduleView dailySchedule(GymApiPrincipal principal, String date, String trainerId, String status) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/schedule/daily");
+        if (date != null && !date.isBlank()) builder.queryParam("date", date);
+        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
+        if (status != null && !status.isBlank()) builder.queryParam("status", status);
+        String uri = builder.toUriString();
+        return authorized(principal, token -> restClient.get()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(ScheduleView.class));
     }
 
     private <T> T authorized(GymApiPrincipal principal, Function<String, T> request) {
@@ -340,5 +377,54 @@ public class GymApiMemberClient {
             String certificate,
             String biography,
             String avatarUrl) {
+    }
+
+    public record PackagePayload(
+            String packageCode,
+            String name,
+            String description,
+            Integer durationDays,
+            BigDecimal price,
+            Integer ptSessionsIncluded) {
+    }
+
+    public record SlotEntry(
+            String bookingId,
+            String memberId,
+            String memberName,
+            String memberPhone,
+            String memberAvatarUrl,
+            String trainerName,
+            LocalTime startTime,
+            LocalTime endTime,
+            String status,
+            String statusLabel,
+            String statusCss) {
+    }
+
+    public record TrainerRow(
+            String trainerId,
+            String trainerName,
+            String trainerAvatarUrl,
+            List<SlotEntry> slots) {
+    }
+
+    public record DayColumn(
+            LocalDate date,
+            String dayLabel,
+            String dateLabel,
+            boolean isToday,
+            List<TrainerRow> trainerRows) {
+    }
+
+    public record ScheduleView(
+            LocalDate weekStart,
+            LocalDate weekEnd,
+            List<LocalDate> days,
+            List<DayColumn> columns,
+            int totalBookings,
+            int totalConfirmed,
+            int totalPending,
+            int totalCompleted) {
     }
 }

@@ -18,7 +18,9 @@
     <a th:href="${basePath + '/packages'}" th:classappend="${active == 'packages'} ? ' is-active'">
       <span class="nav-icon">▣</span><span>Gói tập</span>
     </a>
-    <span class="sidebar-nav__disabled"><span class="nav-icon">◷</span><span>Lịch tập</span></span>
+    <a th:href="${basePath + '/schedule'}" th:classappend="${active == 'schedule'} ? ' is-active'">
+      <span class="nav-icon">◷</span><span>Lịch PT</span>
+    </a>
     <span class="sidebar-nav__disabled"><span class="nav-icon">▤</span><span>Báo cáo</span></span>
   </nav>
   <div class="sidebar-account">
