@@ -14,7 +14,20 @@ class AuthRepository {
     return session;
   }
 
-  Future<AuthSession?> restoreSession() => _storage.read();
+  Future<AuthSession?> restoreSession() async {
+    try {
+      return await _storage.read().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // A stale/corrupt browser storage entry must never keep the splash
+      // screen spinning indefinitely. Fall back to a clean login quickly.
+      try {
+        await _storage.clear().timeout(const Duration(seconds: 1));
+      } catch (_) {
+        // The login screen can still be shown when browser storage is blocked.
+      }
+      return null;
+    }
+  }
 
   Future<void> changePassword({
     required String newPassword,
@@ -41,5 +54,15 @@ class AuthRepository {
     }
   }
 
-  Future<void> logout() => _storage.clear();
+  Future<void> logout() async {
+    final refreshToken = await _storage.readRefreshToken();
+    if (refreshToken != null) {
+      try {
+        await _remote.logout(refreshToken);
+      } catch (_) {
+        // Đăng xuất cục bộ vẫn phải thành công khi máy chủ tạm thời không phản hồi.
+      }
+    }
+    await _storage.clear();
+  }
 }

@@ -23,6 +23,10 @@
         <span class="overview-card__icon">▣</span>
         <div><small>Gói tập</small><strong>Quản lý đăng ký</strong><p>Theo dõi gói tập và thời hạn sử dụng.</p></div>
       </a>
+      <a class="overview-card" th:if="${isAdmin}" th:href="${basePath + '/trainers'}">
+        <span class="overview-card__icon">♜</span>
+        <div><small>Huấn luyện viên</small><strong>Quản lý tài khoản PT</strong><p>Tạo tài khoản và hồ sơ chuyên môn cho huấn luyện viên.</p></div>
+      </a>
       <article class="overview-card is-muted"><span class="overview-card__icon">◷</span><div><small>Vận hành</small><strong>Hoạt động hằng ngày</strong><p>Theo dõi nghiệp vụ tại phòng tập.</p></div></article>
     </section>
   </main>

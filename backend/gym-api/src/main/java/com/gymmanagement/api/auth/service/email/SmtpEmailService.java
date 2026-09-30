@@ -44,4 +44,28 @@ public class SmtpEmailService implements EmailService {
             throw new IllegalStateException("Không thể gửi email mật khẩu khởi tạo.", exception);
         }
     }
+
+    @Override
+    public void sendTrainerTemporaryPassword(
+            String email, String fullName, String phone, String temporaryPassword) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(sender);
+            helper.setTo(email);
+            helper.setSubject("Tài khoản huấn luyện viên PulseFit");
+            helper.setText("""
+                    Xin chào %s,
+
+                    Tài khoản huấn luyện viên PulseFit của bạn đã được tạo thành công.
+                    Số điện thoại đăng nhập: %s
+                    Mật khẩu tạm thời: %s
+
+                    Vui lòng đăng nhập và đổi mật khẩu ngay trong lần sử dụng đầu tiên.
+                    """.formatted(fullName, phone, temporaryPassword), false);
+            mailSender.send(message);
+        } catch (MessagingException exception) {
+            throw new IllegalStateException("Không thể gửi email mật khẩu khởi tạo.", exception);
+        }
+    }
 }

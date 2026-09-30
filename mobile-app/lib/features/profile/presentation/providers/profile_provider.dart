@@ -5,7 +5,7 @@ import '../../data/repositories/profile_repository.dart';
 import '../../data/models/member_profile_model.dart';
 
 final profileRemoteDataSourceProvider = Provider<ProfileRemoteDataSource>((ref) {
-  return ProfileRemoteDataSource(ref.watch(authTokenStorageProvider));
+  return ProfileRemoteDataSource(ref.watch(authRemoteDataSourceProvider));
 });
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
@@ -13,6 +13,7 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
 });
 
 final profileProvider = FutureProvider<MemberProfileModel>((ref) {
+  ref.watch(authProvider).value?.session?.user.id;
   final repository = ref.watch(profileRepositoryProvider);
   return repository.getMyProfile();
 });

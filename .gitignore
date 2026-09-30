@@ -40,7 +40,6 @@ out/
 # Environment and secrets
 .env
 .env.*
-!.env.example
 secrets/
 credentials/
 **/application-secrets.yml
@@ -61,8 +60,6 @@ credentials/
 *.p12
 *.pfx
 
-# Docker overrides
-docker-compose.override.yml
 
 # Logs and runtime files
 *.log

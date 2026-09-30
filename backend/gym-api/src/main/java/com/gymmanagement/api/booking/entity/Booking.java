@@ -115,17 +115,30 @@ public class Booking extends BaseEntity {
         if (instant.isAfter(scheduledStartAt.minus(MEMBER_CANCELLATION_CUTOFF))) {
             throw new IllegalStateException("A booking must be cancelled at least 60 minutes before it starts");
         }
-        cancel(memberAccount, reason, instant);
-    }
-
-    public void cancel(AppUser actor, String reason, Instant instant) {
-        if (status != BookingStatus.PENDING && status != BookingStatus.CONFIRMED) {
-            throw new IllegalStateException("Only a pending or confirmed booking can be cancelled");
-        }
-        status = BookingStatus.CANCELLED;
-        cancelledBy = actor;
+        requireCancellable();
+        status = BookingStatus.CANCELLED_BY_MEMBER;
+        cancelledBy = memberAccount;
         cancelledAt = instant;
         cancelReason = reason;
+    }
+
+    public void cancelByTrainer(AppUser trainerAccount, String reason, Instant instant) {
+        if (!instant.isBefore(scheduledStartAt)) {
+            throw new IllegalStateException("A trainer can only cancel before the session starts");
+        }
+        requireCancellable();
+        status = BookingStatus.CANCELLED_BY_TRAINER;
+        cancelledBy = trainerAccount;
+        cancelledAt = instant;
+        cancelReason = reason;
+    }
+
+    public void expire(Instant instant) {
+        requireStatus(BookingStatus.PENDING);
+        if (instant.isBefore(scheduledStartAt)) {
+            throw new IllegalStateException("A future booking cannot expire");
+        }
+        status = BookingStatus.EXPIRED;
     }
 
     public void complete(Instant instant) {
@@ -138,6 +151,12 @@ public class Booking extends BaseEntity {
     private void requireStatus(BookingStatus expected) {
         if (status != expected) {
             throw new IllegalStateException("Booking must be " + expected);
+        }
+    }
+
+    private void requireCancellable() {
+        if (status != BookingStatus.PENDING && status != BookingStatus.CONFIRMED) {
+            throw new IllegalStateException("Only a pending or confirmed booking can be cancelled");
         }
     }
 }

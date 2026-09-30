@@ -14,4 +14,9 @@ public class ConsoleEmailService implements EmailService {
     public void sendTemporaryPassword(String email, String fullName, String phone, String temporaryPassword) {
         log.info("[MOCK EMAIL] Temporary-password notification prepared for {}", email);
     }
+
+    @Override
+    public void sendTrainerTemporaryPassword(String email, String fullName, String phone, String temporaryPassword) {
+        log.info("[MOCK EMAIL] Trainer temporary-password notification prepared for {}", email);
+    }
 }

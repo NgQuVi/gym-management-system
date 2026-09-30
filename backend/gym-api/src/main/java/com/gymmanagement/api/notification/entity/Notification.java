@@ -35,6 +35,12 @@ public class Notification extends BaseEntity {
     @Column(name = "read_at")
     private Instant readAt;
 
+    @Column(name = "reference_type", length = 30)
+    private String referenceType;
+
+    @Column(name = "reference_id")
+    private java.util.UUID referenceId;
+
     protected Notification() {
     }
 
@@ -46,12 +52,21 @@ public class Notification extends BaseEntity {
         this.read = false;
     }
 
+    public Notification(AppUser recipient, NotificationType type, String title, String content,
+                        String referenceType, java.util.UUID referenceId) {
+        this(recipient, type, title, content);
+        this.referenceType = referenceType;
+        this.referenceId = referenceId;
+    }
+
     public AppUser getRecipient() { return recipient; }
     public NotificationType getType() { return type; }
     public String getTitle() { return title; }
     public String getContent() { return content; }
     public boolean isRead() { return read; }
     public Instant getReadAt() { return readAt; }
+    public String getReferenceType() { return referenceType; }
+    public java.util.UUID getReferenceId() { return referenceId; }
 
     public void markAsRead(Instant instant) {
         read = true;

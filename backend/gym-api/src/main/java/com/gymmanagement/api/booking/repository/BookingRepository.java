@@ -7,11 +7,23 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
+            "subscription", "availability"})
     List<Booking> findByMemberIdOrderByScheduledStartAtDesc(UUID memberId);
+
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
+            "subscription", "availability"})
     List<Booking> findByTrainerIdOrderByScheduledStartAtDesc(UUID trainerId);
+
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
+            "subscription", "availability"})
     List<Booking> findByTrainerIdAndStatusOrderByScheduledStartAtAsc(UUID trainerId, BookingStatus status);
+    List<Booking> findByStatusAndScheduledStartAtLessThan(BookingStatus status, Instant instant);
+    boolean existsByAvailabilityIdAndStatusIn(UUID availabilityId, Collection<BookingStatus> statuses);
+    long countBySubscriptionIdAndStatusIn(UUID subscriptionId, Collection<BookingStatus> statuses);
 
     boolean existsByTrainerIdAndStatusInAndScheduledStartAtLessThanAndScheduledEndAtGreaterThan(
             UUID trainerId,

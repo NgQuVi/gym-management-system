@@ -47,4 +47,9 @@ public class PTAvailability extends BaseEntity {
     public Instant getEndAt() { return endAt; }
     public AvailabilityStatus getStatus() { return status; }
     public void setStatus(AvailabilityStatus status) { this.status = status; }
+
+    public void updateStartAt(Instant startAt) {
+        this.startAt = startAt;
+        this.endAt = startAt.plus(SLOT_DURATION);
+    }
 }

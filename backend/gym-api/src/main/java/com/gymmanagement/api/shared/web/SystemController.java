@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SystemController {
 
     private static final List<String> MODULES = List.of(
-            "auth", "member", "membership", "trainer", "booking", "notification", "reporting");
+            "auth", "member", "membership", "trainer", "booking", "notification");
 
     @GetMapping("/health")
     public Map<String, String> health() {

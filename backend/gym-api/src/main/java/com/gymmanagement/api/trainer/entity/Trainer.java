@@ -22,6 +22,9 @@ public class Trainer extends Staff {
     @Column(columnDefinition = "TEXT")
     private String biography;
 
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
     protected Trainer() {
     }
 
@@ -44,6 +47,8 @@ public class Trainer extends Staff {
     public int getExperienceYears() { return experienceYears; }
     public String getCertificate() { return certificate; }
     public String getBiography() { return biography; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
 
     public void updateProfile(String specialization, int experienceYears, String certificate, String biography) {
         this.specialization = specialization;

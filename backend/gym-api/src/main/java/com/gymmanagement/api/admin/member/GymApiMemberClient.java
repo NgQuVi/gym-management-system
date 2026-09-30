@@ -117,6 +117,52 @@ public class GymApiMemberClient {
                 .body(new ParameterizedTypeReference<>() {}));
     }
 
+    public List<TrainerView> findTrainers(GymApiPrincipal principal) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/trainers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {}));
+    }
+
+    public TrainerView findTrainer(GymApiPrincipal principal, String trainerId) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/trainers/{trainerId}", trainerId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(TrainerView.class));
+    }
+
+    public TrainerView createTrainer(GymApiPrincipal principal, TrainerPayload payload) {
+        return authorized(principal, token -> restClient.post()
+                .uri("/api/v1/trainers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(TrainerView.class));
+    }
+
+    public TrainerView updateTrainer(GymApiPrincipal principal, String trainerId, TrainerPayload payload) {
+        return authorized(principal, token -> restClient.put()
+                .uri("/api/v1/trainers/{trainerId}", trainerId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(TrainerView.class));
+    }
+
+    public TrainerView updateTrainerActiveStatus(GymApiPrincipal principal, String trainerId, boolean active) {
+        return authorized(principal, token -> restClient.patch()
+                .uri("/api/v1/trainers/{trainerId}/active-status", trainerId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new ActiveStatusPayload(active))
+                .retrieve()
+                .body(TrainerView.class));
+    }
+
     private <T> T authorized(GymApiPrincipal principal, Function<String, T> request) {
         try {
             return request.apply(principal.accessToken());
@@ -157,7 +203,7 @@ public class GymApiMemberClient {
             }
         } catch (Exception ignored) {
         }
-        return new MemberClientException("Không thể xử lý yêu cầu hội viên.", exception);
+        return new MemberClientException("Không thể xử lý yêu cầu.", exception);
     }
 
     private java.util.Optional<String> optional(String value) {
@@ -264,5 +310,35 @@ public class GymApiMemberClient {
             int ptSessionsIncluded,
             String status,
             Instant createdAt) {
+    }
+
+    public record TrainerView(
+            String id,
+            String fullName,
+            String phone,
+            String email,
+            String employeeCode,
+            LocalDate hireDate,
+            String specialization,
+            int experienceYears,
+            String certificate,
+            String biography,
+            String avatarUrl,
+            double averageRating,
+            long reviewCount,
+            boolean active) {
+    }
+
+    public record TrainerPayload(
+            String fullName,
+            String phone,
+            String email,
+            String employeeCode,
+            LocalDate hireDate,
+            String specialization,
+            int experienceYears,
+            String certificate,
+            String biography,
+            String avatarUrl) {
     }
 }

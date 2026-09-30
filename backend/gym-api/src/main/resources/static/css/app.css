@@ -145,6 +145,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .overview-card p { margin: 0; color: var(--muted); line-height: 1.5; }
 
 .member-filters { display: grid; grid-template-columns: minmax(240px, 1.6fr) minmax(190px, .8fr) minmax(190px, .8fr) auto auto; gap: 10px; margin-bottom: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 13px; background: #fff; }
+.trainer-filters { grid-template-columns: minmax(300px, 1.6fr) minmax(220px, .8fr) auto auto; }
 .member-filters input, .member-filters select, .form-field input, .form-field select, .form-field textarea { width: 100%; border: 1px solid #dfe2ec; border-radius: 10px; color: #252b3c; background: #fff; outline: 0; }
 .member-filters input, .member-filters select { height: 44px; padding: 0 13px; }
 .member-filters input:focus, .member-filters select:focus, .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(23,104,247,.1); }
@@ -174,6 +175,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .membership-no_package { color: #655f73; background: #f0eff4; }
 .membership-expiring_soon { color: #8a6111; background: #fff6db; }
 .table-action { color: var(--primary); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.member-table .action-buttons { flex-wrap: nowrap; align-items: center; min-width: 250px; }
+.member-table .action-buttons form { margin: 0; }
 .empty-state { padding: 50px !important; color: var(--muted) !important; text-align: center; }
 .pagination { display: flex; align-items: center; justify-content: flex-end; gap: 20px; padding: 15px 20px; border-top: 1px solid var(--border); font-size: 13px; }
 .pagination a { color: var(--primary); font-weight: 700; text-decoration: none; }
