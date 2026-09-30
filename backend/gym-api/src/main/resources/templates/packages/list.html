@@ -8,51 +8,34 @@
 <div class="app-shell">
   <aside th:replace="~{fragments/sidebar :: sidebar('packages')}"></aside>
   <main class="app-main">
-    <header class="content-header compact">
-      <div>
-        <span class="eyebrow">PulseFit Management</span>
-        <h1>Danh sách gói tập</h1>
-        <p>Quản lý các gói tập và dịch vụ phòng gym hiện có trên hệ thống.</p>
-      </div>
+    <header class="content-header">
+      <div><span class="eyebrow">Gói tập</span><h1>Danh sách gói tập</h1><p>Quản lý các gói tập và dịch vụ phòng gym hiện có trên hệ thống.</p></div>
+      <a class="primary-button content-header__action" th:if="${isAdmin}" th:href="@{/{portal}/packages/create(portal=${portal})}">+ Thêm gói mới</a>
     </header>
+
+    <div th:if="${successMessage}" class="alert alert--success" th:text="${successMessage}"></div>
     <div th:if="${errorMessage}" class="alert alert--error" th:text="${errorMessage}"></div>
 
-    <div class="table-card">
+    <section class="table-card" th:if="${packages != null}">
+      <div class="table-summary"><strong th:text="${#lists.size(packages)}">0</strong> gói tập</div>
       <div class="table-scroll">
         <table class="member-table">
-          <thead>
-            <tr>
-              <th>Mã gói</th>
-              <th>Tên gói tập</th>
-              <th>Thời hạn</th>
-              <th>Giá gói (VNĐ)</th>
-              <th>Buổi PT đi kèm</th>
-              <th>Trạng thái</th>
-              <th>Mô tả</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Mã gói</th><th>Tên gói tập</th><th>Thời hạn</th><th>Giá gói (VNĐ)</th><th>Buổi PT đi kèm</th><th>Trạng thái</th><th>Mô tả</th></tr></thead>
           <tbody>
-            <tr th:if="${packages == null or #lists.isEmpty(packages)}">
-              <td colspan="7" class="empty-state">Chưa có gói tập nào trên hệ thống.</td>
-            </tr>
-            <tr th:each="pkg : ${packages}">
-              <td><strong th:text="${pkg.packageCode()}">BASIC01</strong></td>
-              <td><strong th:text="${pkg.name()}">Gói Cơ Bản</strong></td>
-              <td th:text="${pkg.durationDays() + ' ngày'}">30 ngày</td>
-              <td><strong th:text="${#numbers.formatDecimal(pkg.price(), 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">500,000 VNĐ</strong></td>
-              <td th:text="${pkg.ptSessionsIncluded() + ' buổi'}">0 buổi</td>
-              <td>
-                <span class="status-badge" 
-                      th:classappend="${pkg.status() == 'ACTIVE' ? ' status-active' : ' status-inactive'}" 
-                      th:text="${packageStatusLabels[pkg.status()] != null ? packageStatusLabels[pkg.status()] : pkg.status()}">
-                </span>
-              </td>
-              <td th:text="${pkg.description()}">Mô tả gói tập...</td>
-            </tr>
+          <tr th:each="pkg : ${packages}">
+            <td><strong th:text="${pkg.packageCode()}">BASIC01</strong></td>
+            <td><strong th:text="${pkg.name()}">Gói Cơ Bản</strong></td>
+            <td th:text="${pkg.durationDays() + ' ngày'}">30 ngày</td>
+            <td><strong th:text="${#numbers.formatDecimal(pkg.price(), 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">500,000 VNĐ</strong></td>
+            <td th:text="${pkg.ptSessionsIncluded() + ' buổi'}">0 buổi</td>
+            <td><span class="status-badge" th:classappend="${pkg.status() == 'ACTIVE' ? ' status-active' : ' status-inactive'}" th:text="${packageStatusLabels[pkg.status()] != null ? packageStatusLabels[pkg.status()] : pkg.status()}">Trạng thái</span></td>
+            <td th:text="${pkg.description()}">Mô tả gói tập...</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(packages)}"><td colspan="7" class="empty-state">Chưa có gói tập nào trên hệ thống.</td></tr>
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   </main>
 </div>
 </body>
