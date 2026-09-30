@@ -22,22 +22,32 @@ Web Admin không phải một service riêng. Giao diện, controller và tài n
 - Trừ lượt PT khi hoàn thành, giữ slot khi đặt và kiểm soát xung đột lịch.
 - Thông báo trong ứng dụng cho các thay đổi liên quan đến lịch tập.
 
-## Chạy trực tiếp
+## Clone và chạy lần đầu
 
-Backend cần JDK 21 và MySQL 8-compatible (MySQL local hoặc Aiven). Cấu hình kết nối bằng biến môi trường:
+Yêu cầu: Git, JDK 21 và quyền truy cập một MySQL 8-compatible (MySQL local hoặc Aiven). Clone nhánh `develop`:
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3306/gym_db?serverTimezone=UTC"
-$env:SPRING_DATASOURCE_USERNAME = "gym_user"
-$env:SPRING_DATASOURCE_PASSWORD = "your_password"
-$env:AUTH_JWT_SECRET = "replace_with_a_long_random_secret"
+git clone --branch develop https://github.com/NgQuVi/gym-management-system.git
+cd gym-management-system
 ```
+
+Tạo file cấu hình cá nhân từ file mẫu:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Điền `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` và `GYM_DB_NAME` trong `.env` bằng thông tin ở trang **Aiven > MySQL service > Connection information**. Với Aiven, giữ `MYSQL_SSL_MODE=REQUIRED`. Ứng dụng tự nạp file này khi chạy từ thư mục gốc hoặc từ `backend/gym-api`.
+
+`JWT_SECRET` trong file mẫu là khóa development công khai để mọi người clone về có thể chạy ngay. Không dùng khóa này khi deploy production; production phải ghi đè bằng `AUTH_JWT_SECRET` riêng.
 
 Sau đó chạy backend từ thư mục gốc:
 
 ```powershell
 .\mvnw.cmd -pl backend/gym-api spring-boot:run
 ```
+
+Khi log có dòng `Started GymApiApplication`, kiểm tra `http://localhost:8080/actuator/health`; kết quả hợp lệ là `{"status":"UP"}`.
 
 Web Admin và REST API dùng chung backend:
 
@@ -87,7 +97,8 @@ flutter test
 
 ## Cấu hình và bảo mật
 
-- Không commit `.env` hoặc thông tin kết nối MySQL/Aiven lên Git.
-- File `application-local-secrets.yml` chỉ dùng trên máy phát triển và bị Git bỏ qua.
+- Chỉ commit `.env.example`; không commit `.env` hoặc thông tin kết nối MySQL/Aiven lên Git.
+- Có thể dùng các biến chuẩn `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` để ghi đè cấu hình `.env` trong CI/production.
+- `application-local-secrets.yml` cũ không còn được nạp; chuyển các giá trị của file đó sang `.env`.
 - Tắt demo seeder, thay toàn bộ mật khẩu mặc định và cấu hình JWT/SMTP riêng trước khi triển khai thật.
 - Dùng `MAIL_DELIVERY=console` nếu không cần gửi email SMTP thật.
