@@ -1,177 +1,234 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../gym/presentation/widgets/gym_widgets.dart';
+import '../../data/models/member_profile_model.dart';
 import '../providers/profile_provider.dart';
 
 class ProfilePage extends ConsumerWidget {
-  const ProfilePage({Key? key}) : super(key: key);
+  const ProfilePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profileAsync = ref.watch(profileProvider);
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      appBar: AppBar(
-        title: const Text('Thông tin cá nhân', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
+    final profile = ref.watch(profileProvider);
+    return profile.when(
+      loading: () => const LoadingOrError(),
+      error: (error, _) => LoadingOrError(
+        error: error,
+        onRetry: () => ref.invalidate(profileProvider),
       ),
-      body: profileAsync.when(
-        data: (profile) => SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: 20),
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.blueAccent, width: 3),
+      data: (value) => RefreshIndicator(
+        onRefresh: () => ref.refresh(profileProvider.future),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 100),
+          children: [
+            const SectionTitle('Tài khoản'),
+            const SizedBox(height: 16),
+            _Header(profile: value),
+            const SizedBox(height: 16),
+            _InfoCard(
+              children: [
+                _ProfileRow(Icons.phone_outlined, 'Số điện thoại', value.phone),
+                _ProfileRow(Icons.email_outlined, 'Email', value.email),
+                _ProfileRow(
+                  Icons.person_outline,
+                  'Giới tính',
+                  _genderLabel(value.gender),
                 ),
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundColor: Colors.white,
-                  backgroundImage: profile.avatarUrl != null 
-                      ? NetworkImage(profile.avatarUrl!) 
-                      : null,
-                  child: profile.avatarUrl == null 
-                      ? const Icon(Icons.person, size: 50, color: Colors.grey) 
-                      : null,
+                _ProfileRow(
+                  Icons.cake_outlined,
+                  'Ngày sinh',
+                  value.birthDate ?? 'Chưa cập nhật',
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                profile.fullName,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                profile.memberCode ?? 'Chưa cập nhật mã',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.blueAccent),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                profile.phone,
-                style: const TextStyle(fontSize: 16, color: Color(0xFF64748B)),
-              ),
-              const SizedBox(height: 30),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                _ProfileRow(
+                  Icons.location_on_outlined,
+                  'Địa chỉ',
+                  value.address ?? 'Chưa cập nhật',
                 ),
-                child: Column(
-                  children: [
-                    _buildInfoRow(Icons.email_outlined, 'Email', profile.email),
-                    const Divider(height: 1),
-                    _buildInfoRow(Icons.person_outline, 'Giới tính', _translateGender(profile.gender)),
-                    const Divider(height: 1),
-                    _buildInfoRow(Icons.cake_outlined, 'Ngày sinh', profile.birthDate ?? 'Chưa cập nhật'),
-                    const Divider(height: 1),
-                    _buildInfoRow(Icons.location_on_outlined, 'Địa chỉ', profile.address ?? 'Chưa cập nhật'),
-                    const Divider(height: 1),
-                    _buildInfoRow(Icons.calendar_today_outlined, 'Ngày tham gia', profile.joinDate ?? 'Chưa cập nhật'),
-                  ],
+                _ProfileRow(
+                  Icons.calendar_today_outlined,
+                  'Ngày tham gia',
+                  value.joinDate ?? 'Chưa cập nhật',
                 ),
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Chỉ số cơ thể',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 9),
+            _InfoCard(
+              children: [
+                _ProfileRow(
+                  Icons.height,
+                  'Chiều cao',
+                  value.height == null ? 'Chưa cập nhật' : '${value.height} cm',
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12.0),
-                      child: Text(
-                        'Chỉ số cơ thể',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    _buildInfoRow(Icons.height, 'Chiều cao', profile.height != null ? '${profile.height} cm' : 'Chưa cập nhật'),
-                    const Divider(height: 1),
-                    _buildInfoRow(Icons.monitor_weight_outlined, 'Cân nặng', profile.weight != null ? '${profile.weight} kg' : 'Chưa cập nhật'),
-                    const Divider(height: 1),
-                    _buildInfoRow(Icons.fitness_center_outlined, 'Chỉ số BMI', profile.bmi != null ? '${profile.bmi}' : 'Chưa cập nhật'),
-                  ],
+                _ProfileRow(
+                  Icons.monitor_weight_outlined,
+                  'Cân nặng',
+                  value.weight == null ? 'Chưa cập nhật' : '${value.weight} kg',
+                ),
+                _ProfileRow(
+                  Icons.fitness_center_outlined,
+                  'Chỉ số BMI',
+                  value.bmi == null ? 'Chưa cập nhật' : '${value.bmi}',
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _logout(context, ref),
+                icon: const Icon(Icons.logout),
+                label: const Text('Đăng xuất'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFD74848),
+                  side: const BorderSide(color: Color(0xFFF0B8B8)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
               ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('Không thể tải thông tin'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.blueAccent),
-                onPressed: () => ref.refresh(profileProvider),
-                child: const Text('Thử lại', style: TextStyle(color: Colors.white)),
-              )
-            ],
-          ),
+            ),
+            const SizedBox(height: 9),
+            const Center(
+              child: Text(
+                'Thông tin hồ sơ do quản trị viên cập nhật',
+                style: TextStyle(fontSize: 10, color: Color(0xFF8D94A5)),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16.0),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.blueAccent, size: 24),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)),
-                ),
-              ],
-            ),
+  static String _genderLabel(String gender) => switch (gender) {
+    'MALE' => 'Nam',
+    'FEMALE' => 'Nữ',
+    _ => 'Khác',
+  };
+
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Đăng xuất'),
+        content: const Text('Bạn có chắc muốn kết thúc phiên đăng nhập?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Đăng xuất'),
           ),
         ],
       ),
     );
+    if (accepted == true) await ref.read(authProvider.notifier).logout();
   }
-  
-  String _translateGender(String gender) {
-    switch (gender) {
-      case 'MALE': return 'Nam';
-      case 'FEMALE': return 'Nữ';
-      default: return 'Khác';
-    }
-  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.profile});
+  final MemberProfileModel profile;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: const LinearGradient(
+        colors: [Color(0xFF0878FF), Color(0xFF284ED8)],
+      ),
+    ),
+    child: Row(
+      children: [
+        AvatarImage(
+          name: profile.fullName,
+          url: profile.avatarUrl,
+          radius: 39,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                profile.fullName,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                profile.memberCode ?? 'HỘI VIÊN',
+                style: const TextStyle(
+                  color: Color(0xFFDCE8FF),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 15),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 8)],
+    ),
+    child: Column(children: children),
+  );
+}
+
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow(this.icon, this.label, this.value);
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 13),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: AppTheme.primary),
+        const SizedBox(width: 11),
+        SizedBox(
+          width: 96,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF73798B)),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    ),
+  );
 }

@@ -1,6 +1,6 @@
 # Database Architecture
 
-The modular monolith uses one MySQL database named `gym_db`. Docker exposes MySQL on host port `3307`, while `gym-api` connects through `mysql:3306` inside the Compose network.
+The modular monolith uses one MySQL database named `gym_db`. `gym-api` connects directly to a local or Aiven MySQL instance configured through Spring datasource environment variables or the ignored local secrets file.
 
 Every business module uses the same datasource. Table and repository ownership still follows module boundaries: a module should access another module's data through that module's application API rather than taking ownership of its repositories.
 

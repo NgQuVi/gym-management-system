@@ -11,11 +11,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.core.annotation.Order;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @Profile({"local", "dev"})
 @ConditionalOnProperty(name = "auth.demo-seed.enabled", havingValue = "true")
+@Order(1)
 public class DemoUserSeeder implements ApplicationRunner {
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;

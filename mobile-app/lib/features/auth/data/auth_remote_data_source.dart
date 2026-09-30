@@ -20,16 +20,41 @@ class AuthRemoteDataSource {
   late final Dio _dio = Dio(
     BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
+      connectTimeout: const Duration(seconds: 5),
+      sendTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 10),
       headers: {'Content-Type': 'application/json'},
     ),
   );
-  late final Dio _refreshDio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
+  late final Dio _refreshDio = Dio(
+    BaseOptions(
+      baseUrl: AppConfig.apiBaseUrl,
+      connectTimeout: const Duration(seconds: 5),
+      sendTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 10),
+    ),
+  );
   Completer<String?>? _refreshCompleter;
   final _sessionExpiredController = StreamController<void>.broadcast();
 
   Stream<void> get sessionExpired => _sessionExpiredController.stream;
+
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async =>
+      (await _dio.get<dynamic>(path, queryParameters: queryParameters)).data;
+
+  Future<dynamic> post(String path, {Object? data}) async =>
+      (await _dio.post<dynamic>(path, data: data)).data;
+
+  Future<dynamic> put(String path, {Object? data}) async =>
+      (await _dio.put<dynamic>(path, data: data)).data;
+
+  Future<dynamic> patch(String path, {Object? data}) async =>
+      (await _dio.patch<dynamic>(path, data: data)).data;
+
+  Future<void> delete(String path) async => _dio.delete<dynamic>(path);
 
   Future<AuthSession> login(String phone, String password) async {
     final response = await _dio.post<Map<String, dynamic>>(
@@ -50,6 +75,13 @@ class AuthRemoteDataSource {
     await _dio.post<dynamic>(
       '/api/v1/auth/change-password',
       data: {'newPassword': newPassword, 'confirmPassword': confirmPassword},
+    );
+  }
+
+  Future<void> logout(String refreshToken) async {
+    await _dio.post<dynamic>(
+      '/api/v1/auth/logout',
+      data: {'refreshToken': refreshToken},
     );
   }
 

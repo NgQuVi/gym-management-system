@@ -39,4 +39,12 @@ public class Review extends BaseEntity {
     public Booking getBooking() { return booking; }
     public int getRatingStars() { return ratingStars; }
     public String getComment() { return comment; }
+
+    public void update(int ratingStars, String comment) {
+        if (ratingStars < 1 || ratingStars > 5) {
+            throw new IllegalArgumentException("Rating must be between 1 and 5");
+        }
+        this.ratingStars = ratingStars;
+        this.comment = comment;
+    }
 }

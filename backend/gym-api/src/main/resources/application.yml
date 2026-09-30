@@ -20,8 +20,9 @@ spring:
       max-request-size: 6MB
 
   datasource:
-    url: jdbc:mysql://gym-management-mysql-vinguyenkg123-d208.l.aivencloud.com:28593/defaultdb?sslMode=REQUIRED&serverTimezone=UTC
-    username: avnadmin
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/gym_db?serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:gym_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: update
@@ -32,8 +33,10 @@ spring:
           time_zone: UTC
 
   mail:
-    host: smtp.gmail.com
-    port: 587
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -61,18 +64,18 @@ springdoc:
     path: /swagger-ui.html
 
 gym:
-  api-base-url: http://localhost:8080
+  api-base-url: ${GYM_API_BASE_URL:http://localhost:8080}
   cors:
     allowed-origin-patterns: http://localhost:*
 
 member:
-  avatar-directory: ./data/member-avatars
-  avatar-public-prefix: /uploads/member-avatars
+  avatar-directory: ${MEMBER_AVATAR_DIRECTORY:./data/member-avatars}
+  avatar-public-prefix: ${MEMBER_AVATAR_PUBLIC_PREFIX:/uploads/member-avatars}
 
 auth:
   jwt:
-    access-expiration-ms: 900000
-    refresh-expiration-ms: 604800000
+    access-expiration-ms: ${AUTH_JWT_ACCESS_EXPIRATION_MS:900000}
+    refresh-expiration-ms: ${AUTH_JWT_REFRESH_EXPIRATION_MS:604800000}
 
 mail:
-  delivery: smtp
+  delivery: ${MAIL_DELIVERY:console}

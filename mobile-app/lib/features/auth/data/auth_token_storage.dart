@@ -28,17 +28,22 @@ class AuthTokenStorage {
   }
 
   Future<AuthSession?> read() async {
-    final values = await _storage.readAll();
-    final accessToken = values[accessTokenKey];
-    final refreshToken = values[refreshTokenKey];
-    final userJson = values[userKey];
+    final values = await Future.wait([
+      _storage.read(key: accessTokenKey),
+      _storage.read(key: refreshTokenKey),
+      _storage.read(key: userKey),
+      _storage.read(key: mustChangePasswordKey),
+    ]);
+    final accessToken = values[0];
+    final refreshToken = values[1];
+    final userJson = values[2];
     if (accessToken == null || refreshToken == null || userJson == null) {
       return null;
     }
     return AuthSession(
       accessToken: accessToken,
       refreshToken: refreshToken,
-      mustChangePassword: values[mustChangePasswordKey] == 'true',
+      mustChangePassword: values[3] == 'true',
       user: AuthUser.fromJson(jsonDecode(userJson) as Map<String, dynamic>),
     );
   }
