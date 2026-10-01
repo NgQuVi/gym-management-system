@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/domain/auth_user.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../data/models/member_profile_model.dart';
 import '../providers/profile_provider.dart';
+import '../../../membership/presentation/pages/membership_hold_request_page.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -13,6 +15,9 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
+    final auth = ref.watch(authProvider).value;
+    final isMember = auth?.session?.user.role == UserRole.member;
+    
     return profile.when(
       loading: () => const LoadingOrError(),
       error: (error, _) => LoadingOrError(
@@ -81,6 +86,28 @@ class ProfilePage extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
+            if (isMember) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MembershipHoldRequestPage()),
+                  ),
+                  icon: const Icon(Icons.pause_circle_outline),
+                  label: const Text('Bảo lưu gói tập'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFF0C2),
+                    foregroundColor: const Color(0xFFD48806),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(

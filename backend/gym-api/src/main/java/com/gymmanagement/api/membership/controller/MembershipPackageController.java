@@ -26,7 +26,7 @@ public class MembershipPackageController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','MEMBER')")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Danh sách gói tập phòng gym")
     public List<MembershipPackageResponse> findAll() {
