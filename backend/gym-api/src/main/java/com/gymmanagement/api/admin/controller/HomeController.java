@@ -1,6 +1,10 @@
 package com.gymmanagement.api.admin.controller;
 
+import com.gymmanagement.api.admin.member.GymApiMemberClient;
+import com.gymmanagement.api.admin.member.GymApiMemberClient.OperationsDashboardView;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -10,6 +14,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 public class HomeController {
+
+    private final GymApiMemberClient client;
+
+    public HomeController(GymApiMemberClient client) {
+        this.client = client;
+    }
+
     @GetMapping("/")
     public String home(Authentication authentication) {
         boolean isAdmin = authentication.getAuthorities().stream()
@@ -20,6 +31,13 @@ public class HomeController {
     @GetMapping("/admin")
     public String admin(@AuthenticationPrincipal GymApiPrincipal principal, Model model) {
         addDashboardModel(model, principal, "Quản trị viên", "Khu vực quản trị hệ thống");
+        try {
+            OperationsDashboardView ops = client.getOperationsDashboard(
+                    principal, DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.now()), null, null, null);
+            model.addAttribute("opsStats", ops.stats());
+        } catch (Exception ignored) {
+            // Dashboard can still render even if operations service has error
+        }
         return "index";
     }
 

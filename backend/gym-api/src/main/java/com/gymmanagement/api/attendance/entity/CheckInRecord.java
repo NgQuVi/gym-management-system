@@ -47,6 +47,12 @@ public class CheckInRecord extends BaseEntity {
     @Column(name = "manual_reason", columnDefinition = "TEXT")
     private String manualReason;
 
+    @Column(name = "gate", length = 50)
+    private String gate;
+
+    @Column(name = "area", length = 100)
+    private String area;
+
     protected CheckInRecord() {
     }
 
@@ -55,9 +61,21 @@ public class CheckInRecord extends BaseEntity {
             MemberSubscription subscription,
             QRCodeToken qrToken,
             Instant checkInTime) {
+        this(member, subscription, qrToken, "Cổng chính", "Khu tập chung", checkInTime);
+    }
+
+    public CheckInRecord(
+            Member member,
+            MemberSubscription subscription,
+            QRCodeToken qrToken,
+            String gate,
+            String area,
+            Instant checkInTime) {
         this.member = member;
         this.subscription = subscription;
         this.qrToken = qrToken;
+        this.gate = gate != null && !gate.isBlank() ? gate : "Cổng chính";
+        this.area = area != null && !area.isBlank() ? area : "Khu tập chung";
         this.checkInTime = checkInTime;
         this.method = CheckInMethod.QR;
     }
@@ -68,10 +86,23 @@ public class CheckInRecord extends BaseEntity {
             Receptionist performedBy,
             String manualReason,
             Instant checkInTime) {
+        this(member, subscription, performedBy, manualReason, "Cổng chính", "Khu tập chung", checkInTime);
+    }
+
+    public CheckInRecord(
+            Member member,
+            MemberSubscription subscription,
+            Receptionist performedBy,
+            String manualReason,
+            String gate,
+            String area,
+            Instant checkInTime) {
         this.member = member;
         this.subscription = subscription;
         this.performedBy = performedBy;
         this.manualReason = manualReason;
+        this.gate = gate != null && !gate.isBlank() ? gate : "Cổng chính";
+        this.area = area != null && !area.isBlank() ? area : "Khu tập chung";
         this.checkInTime = checkInTime;
         this.method = CheckInMethod.MANUAL;
     }
@@ -84,6 +115,10 @@ public class CheckInRecord extends BaseEntity {
     public Instant getCheckOutTime() { return checkOutTime; }
     public CheckInMethod getMethod() { return method; }
     public String getManualReason() { return manualReason; }
+    public String getGate() { return gate != null && !gate.isBlank() ? gate : "Cổng chính"; }
+    public String getArea() { return area != null && !area.isBlank() ? area : "Khu tập chung"; }
+    public void setGate(String gate) { this.gate = gate; }
+    public void setArea(String area) { this.area = area; }
 
     public void checkOut(Instant instant) {
         if (checkOutTime != null) {

@@ -27,7 +27,26 @@
         <span class="overview-card__icon">♜</span>
         <div><small>Huấn luyện viên</small><strong>Quản lý tài khoản PT</strong><p>Tạo tài khoản và hồ sơ chuyên môn cho huấn luyện viên.</p></div>
       </a>
-      <article class="overview-card is-muted"><span class="overview-card__icon">◷</span><div><small>Vận hành</small><strong>Hoạt động hằng ngày</strong><p>Theo dõi nghiệp vụ tại phòng tập.</p></div></article>
+      <a class="overview-card" th:href="${basePath + '/schedule'}">
+        <span class="overview-card__icon">◷</span>
+        <div><small>Lịch tập</small><strong>Lịch dạy PT toàn cơ sở</strong><p>Xem tổng hợp lịch dạy PT theo ngày và theo tuần.</p></div>
+      </a>
+      <a class="overview-card" th:if="${isAdmin}" th:href="${basePath + '/operations'}">
+        <span class="overview-card__icon" style="background:#eaf8f0; color:#1d6a43;">⚡</span>
+        <div>
+          <small style="color:#1d6a43;">Vận hành trực tiếp</small>
+          <strong>Giám sát Check-in/Out</strong>
+          <p th:if="${opsStats != null}">
+            Đang tập: <strong style="color:var(--primary); font-size:14px;" th:text="${opsStats.currentlyInGym()} + ' người'">0 người</strong> &bull;
+            Hôm nay: <strong th:text="${opsStats.todayCheckIns()} + ' lượt'">0 lượt</strong>
+          </p>
+          <p th:unless="${opsStats != null}">Theo dõi lưu lượng hội viên tại các cửa/khu vực theo thời gian thực.</p>
+        </div>
+      </a>
+      <article class="overview-card is-muted" th:unless="${isAdmin}">
+        <span class="overview-card__icon">◷</span>
+        <div><small>Vận hành</small><strong>Hoạt động hằng ngày</strong><p>Theo dõi nghiệp vụ tại phòng tập.</p></div>
+      </article>
     </section>
   </main>
 </div>

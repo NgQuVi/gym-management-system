@@ -200,6 +200,43 @@ public class GymApiMemberClient {
                 .body(ScheduleView.class));
     }
 
+    public OperationsDashboardView getOperationsDashboard(
+            GymApiPrincipal principal,
+            String date,
+            String gate,
+            String status,
+            String query) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/operations/dashboard");
+        if (date != null && !date.isBlank()) builder.queryParam("date", date);
+        if (gate != null && !gate.isBlank()) builder.queryParam("gate", gate);
+        if (status != null && !status.isBlank()) builder.queryParam("status", status);
+        if (query != null && !query.isBlank()) builder.queryParam("query", query);
+        String uri = builder.toUriString();
+        return authorized(principal, token -> restClient.get()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(OperationsDashboardView.class));
+    }
+
+    public LiveCheckInView checkOutRecord(GymApiPrincipal principal, String recordId) {
+        return authorized(principal, token -> restClient.post()
+                .uri("/api/v1/operations/check-out/{id}", recordId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(LiveCheckInView.class));
+    }
+
+    public LiveCheckInView manualCheckIn(GymApiPrincipal principal, ManualCheckInPayload payload) {
+        return authorized(principal, token -> restClient.post()
+                .uri("/api/v1/operations/check-in")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(LiveCheckInView.class));
+    }
+
     private <T> T authorized(GymApiPrincipal principal, Function<String, T> request) {
         try {
             return request.apply(principal.accessToken());
@@ -426,5 +463,68 @@ public class GymApiMemberClient {
             int totalConfirmed,
             int totalPending,
             int totalCompleted) {
+    }
+
+    public record OperationalStatsView(
+            long currentlyInGym,
+            long todayCheckIns,
+            long todayCheckOuts,
+            int capacityLimit,
+            int occupancyPercent,
+            String occupancyStatus,
+            String occupancyStatusCss,
+            String peakHourRange,
+            long peakHourCount) {
+    }
+
+    public record GateTrafficView(
+            String gateName,
+            String areaName,
+            long currentInside,
+            long todayTotal,
+            int percentage) {
+    }
+
+    public record HourlyTrafficView(
+            String timeSlot,
+            long checkIns,
+            long checkOuts) {
+    }
+
+    public record LiveCheckInView(
+            String id,
+            String memberId,
+            String memberCode,
+            String memberName,
+            String memberPhone,
+            String memberAvatarUrl,
+            String packageName,
+            String gate,
+            String area,
+            Instant checkInTime,
+            Instant checkOutTime,
+            String durationText,
+            String method,
+            boolean isInside,
+            String statusLabel,
+            String statusCss,
+            String manualReason,
+            String performedByName) {
+    }
+
+    public record OperationsDashboardView(
+            LocalDate date,
+            OperationalStatsView stats,
+            List<GateTrafficView> gateTraffic,
+            List<HourlyTrafficView> hourlyTraffic,
+            List<LiveCheckInView> logs,
+            Instant timestamp) {
+    }
+
+    public record ManualCheckInPayload(
+            String memberIdentifier,
+            String gate,
+            String area,
+            String manualReason) {
     }
 }
