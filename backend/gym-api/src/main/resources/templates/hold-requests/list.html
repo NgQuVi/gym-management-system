@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duyệt bảo lưu - PulseFit</title><link rel="stylesheet" th:href="@{/css/app.css}">
+  <style>
+    .action-group { display: flex; gap: 8px; }
+    .btn-approve { background: #10b981; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; }
+    .btn-reject { background: #ef4444; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body class="app-page">
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('hold-requests')}"></aside>
+  <main class="app-main">
+    <header class="content-header">
+      <div><span class="eyebrow">Hội viên</span><h1>Duyệt bảo lưu</h1><p>Xem và xử lý các yêu cầu bảo lưu gói tập từ hội viên.</p></div>
+    </header>
+
+    <section class="table-card" th:if="${requestPage != null}">
+      <div class="table-summary"><strong th:text="${requestPage.totalElements}">0</strong> yêu cầu chờ xử lý</div>
+      <div class="table-scroll">
+        <table class="member-table">
+          <thead><tr><th>Hội viên</th><th>Thời gian xin bảo lưu</th><th>Lý do</th><th>Ngày nộp đơn</th><th>Hành động</th></tr></thead>
+          <tbody>
+          <tr th:each="req : ${requestPage.content}">
+            <td><strong th:text="${req.memberName}">Họ tên</strong></td>
+            <td>Từ <strong th:text="${#temporals.format(req.startDate, 'dd/MM/yyyy')}"></strong><br/>Đến <strong th:text="${#temporals.format(req.endDate, 'dd/MM/yyyy')}"></strong></td>
+            <td th:text="${req.reason}">Lý do</td>
+            <td th:text="${#temporals.format(req.submittedAt, 'dd/MM/yyyy HH:mm')}">Ngày</td>
+            <td>
+              <div class="action-group">
+                <button class="btn-approve" th:attr="onclick=|approveRequest('${req.id}')|">Duyệt</button>
+                <button class="btn-reject" th:attr="onclick=|rejectRequest('${req.id}')|">Từ chối</button>
+              </div>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(requestPage.content)}"><td colspan="5" class="empty-state">Không có yêu cầu bảo lưu nào đang chờ xử lý.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <nav class="pagination" th:if="${requestPage.totalPages > 1}">
+        <a th:classappend="${requestPage.first} ? ' is-disabled'" th:href="@{${basePath + '/hold-requests'}(page=${requestPage.number - 1})}">← Trước</a>
+        <span>Trang <strong th:text="${requestPage.number + 1}">1</strong>/<span th:text="${requestPage.totalPages}">1</span></span>
+        <a th:classappend="${requestPage.last} ? ' is-disabled'" th:href="@{${basePath + '/hold-requests'}(page=${requestPage.number + 1})}">Sau →</a>
+      </nav>
+    </section>
+  </main>
+</div>
+<script>
+  async function approveRequest(id) {
+    if (!confirm('Bạn có chắc chắn muốn duyệt yêu cầu này?')) return;
+    try {
+      const res = await fetch(`/api/v1/admin/hold-requests/${id}/approve`, { method: 'PUT' });
+      if (res.ok) window.location.reload();
+      else alert('Có lỗi xảy ra khi duyệt.');
+    } catch (e) { alert('Lỗi mạng!'); }
+  }
+
+  async function rejectRequest(id) {
+    const reason = prompt('Nhập lý do từ chối:');
+    if (!reason) return;
+    try {
+      const res = await fetch(`/api/v1/admin/hold-requests/${id}/reject`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason })
+      });
+      if (res.ok) window.location.reload();
+      else alert('Có lỗi xảy ra khi từ chối.');
+    } catch (e) { alert('Lỗi mạng!'); }
+  }
+</script>
+</body>
+</html>

@@ -12,6 +12,9 @@
     <a th:href="${basePath + '/members'}" th:classappend="${active == 'members'} ? ' is-active'">
       <span class="nav-icon">♙</span><span>Quản lý hội viên</span>
     </a>
+    <a th:href="${basePath + '/hold-requests'}" th:classappend="${active == 'hold-requests'} ? ' is-active'">
+      <span class="nav-icon">⏸</span><span>Xử lý bảo lưu</span>
+    </a>
     <a th:if="${isAdmin}" th:href="${basePath + '/trainers'}" th:classappend="${active == 'trainers'} ? ' is-active'">
       <span class="nav-icon">♜</span><span>Quản lý PT</span>
     </a>

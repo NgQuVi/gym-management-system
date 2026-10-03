@@ -92,8 +92,7 @@ public class HoldRequest extends BaseEntity {
         adminNote = note;
         processedAt = instant;
         status = HoldRequestStatus.APPROVED;
-        subscription.applyApprovedHold(
-                java.time.temporal.ChronoUnit.DAYS.between(requestedStartDate, requestedEndDate) + 1);
+        subscription.applyApprovedHold(requestedStartDate, requestedEndDate);
     }
 
     public void reject(Admin admin, String rejectionReason, Instant instant) {
