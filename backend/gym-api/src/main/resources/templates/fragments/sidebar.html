@@ -27,7 +27,15 @@
     <a th:if="${isAdmin}" th:href="${basePath + '/operations'}" th:classappend="${active == 'operations'} ? ' is-active'">
       <span class="nav-icon">⚡</span><span>Giám sát vận hành</span>
     </a>
-    <span class="sidebar-nav__disabled"><span class="nav-icon">▤</span><span>Báo cáo</span></span>
+    <a th:if="${isAdmin}" th:href="${basePath + '/operations/training-history'}" th:classappend="${active == 'training-history'} ? ' is-active'">
+      <span class="nav-icon">☷</span><span>Lịch sử buổi PT</span>
+    </a>
+    <a th:if="${isAdmin}" th:href="${basePath + '/trainer-reviews'}" th:classappend="${active == 'trainer-reviews'} ? ' is-active'">
+      <span class="nav-icon">☆</span><span>Đánh giá chất lượng PT</span>
+    </a>
+    <a th:if="${isAdmin}" th:href="${basePath + '/reports/training'}" th:classappend="${active == 'reports'} ? ' is-active'">
+      <span class="nav-icon">▤</span><span>Báo cáo thống kê</span>
+    </a>
   </nav>
   <div class="sidebar-account">
     <span class="sidebar-account__avatar" th:text="${#strings.substring(phone, #strings.length(phone) - 2)}">01</span>
