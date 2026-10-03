@@ -39,6 +39,8 @@ Copy-Item .env.example .env
 
 Điền `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` và `GYM_DB_NAME` trong `.env` bằng thông tin ở trang **Aiven > MySQL service > Connection information**. Với Aiven, giữ `MYSQL_SSL_MODE=REQUIRED`. Ứng dụng tự nạp file này khi chạy từ thư mục gốc hoặc từ `backend/gym-api`.
 
+File mẫu bật `AUTH_DEMO_SEED_ENABLED=true` cho profile development. Seeder chạy idempotent và tạo tài khoản Web Admin `admin` / `admin` nếu tài khoản chưa tồn tại. Hãy tắt tùy chọn này ở môi trường production.
+
 `JWT_SECRET` trong file mẫu là khóa development công khai để mọi người clone về có thể chạy ngay. Không dùng khóa này khi deploy production; production phải ghi đè bằng `AUTH_JWT_SECRET` riêng.
 
 Sau đó chạy backend từ thư mục gốc:
@@ -84,6 +86,24 @@ Seeder chỉ chạy với profile `local`/`dev` khi `AUTH_DEMO_SEED_ENABLED=true
 | Admin | `admin` | `admin` |
 
 Chỉ dùng các tài khoản trên cho phát triển và kiểm thử.
+
+## Tạo hội viên và nhận mật khẩu tạm
+
+Sau khi đăng nhập Web Admin bằng `admin` / `admin`, mở mục **Hội viên** và chọn **Thêm hội viên**.
+
+Mặc định `.env.example` dùng `MAIL_DELIVERY=console`. Chế độ này không gửi email thật; số điện thoại đăng nhập và mật khẩu tạm được in trong log backend với tiền tố `[MOCK EMAIL]`. Cách này giúp mọi developer tạo và đăng nhập tài khoản hội viên mà không cần dùng chung bí mật SMTP.
+
+Để gửi email thật, cấu hình riêng trong `.env` và khởi động lại backend:
+
+```properties
+MAIL_DELIVERY=smtp
+SPRING_MAIL_HOST=smtp.gmail.com
+SPRING_MAIL_PORT=587
+SPRING_MAIL_USERNAME=your-account@gmail.com
+SPRING_MAIL_PASSWORD=your-app-password
+```
+
+Với Gmail, dùng mật khẩu ứng dụng thay cho mật khẩu đăng nhập thông thường. Không commit `.env` hoặc mật khẩu ứng dụng lên Git.
 
 ## Build và kiểm tra
 

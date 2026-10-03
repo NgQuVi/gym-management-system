@@ -12,11 +12,21 @@ public class ConsoleEmailService implements EmailService {
 
     @Override
     public void sendTemporaryPassword(String email, String fullName, String phone, String temporaryPassword) {
-        log.info("[MOCK EMAIL] Temporary-password notification prepared for {}", email);
+        log.info(
+                "[MOCK EMAIL] Member account for {}: recipient={}, loginPhone={}, temporaryPassword={}",
+                fullName,
+                email,
+                phone,
+                temporaryPassword);
     }
 
     @Override
     public void sendTrainerTemporaryPassword(String email, String fullName, String phone, String temporaryPassword) {
-        log.info("[MOCK EMAIL] Trainer temporary-password notification prepared for {}", email);
+        log.info(
+                "[MOCK EMAIL] Trainer account for {}: recipient={}, loginPhone={}, temporaryPassword={}",
+                fullName,
+                email,
+                phone,
+                temporaryPassword);
     }
 }
