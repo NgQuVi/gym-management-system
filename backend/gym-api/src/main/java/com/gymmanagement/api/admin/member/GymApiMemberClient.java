@@ -219,6 +219,50 @@ public class GymApiMemberClient {
                 .body(OperationsDashboardView.class));
     }
 
+    public TrainingHistoryView getTrainingHistory(
+            GymApiPrincipal principal,
+            String query,
+            String trainerId,
+            String status,
+            String fromDate,
+            String toDate) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/operations/training-history");
+        if (query != null && !query.isBlank()) builder.queryParam("query", query);
+        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
+        if (status != null && !status.isBlank()) builder.queryParam("status", status);
+        if (fromDate != null && !fromDate.isBlank()) builder.queryParam("fromDate", fromDate);
+        if (toDate != null && !toDate.isBlank()) builder.queryParam("toDate", toDate);
+        return authorized(principal, token -> restClient.get()
+                .uri(builder.toUriString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(TrainingHistoryView.class));
+    }
+
+    public MonthlyTrainingReportView getMonthlyTrainingReport(GymApiPrincipal principal, String month) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/operations/training-report");
+        if (month != null && !month.isBlank()) builder.queryParam("month", month);
+        return authorized(principal, token -> restClient.get()
+                .uri(builder.toUriString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(MonthlyTrainingReportView.class));
+    }
+
+    public TrainerReviewListView getTrainerReviews(GymApiPrincipal principal, String query, String trainerId, String rating) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/operations/trainer-reviews");
+        if (query != null && !query.isBlank()) builder.queryParam("query", query);
+        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
+        if (rating != null && !rating.isBlank()) builder.queryParam("rating", rating);
+        return authorized(principal, token -> restClient.get().uri(builder.toUriString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(TrainerReviewListView.class));
+    }
+
+    public TrainerReviewView getTrainerReview(GymApiPrincipal principal, String reviewId) {
+        return authorized(principal, token -> restClient.get().uri("/api/v1/operations/trainer-reviews/{id}", reviewId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(TrainerReviewView.class));
+    }
+
     public LiveCheckInView checkOutRecord(GymApiPrincipal principal, String recordId) {
         return authorized(principal, token -> restClient.post()
                 .uri("/api/v1/operations/check-out/{id}", recordId)
@@ -520,6 +564,59 @@ public class GymApiMemberClient {
             List<LiveCheckInView> logs,
             Instant timestamp) {
     }
+
+    public record TrainingSessionHistoryView(
+            String bookingId,
+            Instant scheduledStartAt,
+            Instant scheduledEndAt,
+            String memberId,
+            String memberName,
+            String memberPhone,
+            String memberAvatarUrl,
+            String trainerId,
+            String trainerName,
+            String trainerAvatarUrl,
+            String packageName,
+            int remainingPtSessions,
+            String status,
+            String statusLabel,
+            String statusCss,
+            Instant confirmedAt,
+            Instant completedAt,
+            String note) {
+    }
+
+    public record TrainingHistoryStatsView(
+            long total,
+            long confirmed,
+            long completed,
+            long cancelledOrRejected) {
+    }
+
+    public record TrainingHistoryView(
+            List<TrainingSessionHistoryView> sessions,
+            TrainingHistoryStatsView stats) {
+    }
+
+    public record DailyTrainingFrequencyView(LocalDate date, String label, long checkIns) {}
+
+    public record HourlyTrainingFrequencyView(String timeSlot, long checkIns, int percentage) {}
+
+    public record MonthlyTrainingReportView(
+            LocalDate monthStart,
+            long totalCheckIns,
+            long activeMembers,
+            double averageVisitsPerMember,
+            String peakHourRange,
+            long peakHourCheckIns,
+            List<DailyTrainingFrequencyView> dailyFrequency,
+            List<HourlyTrainingFrequencyView> hourlyFrequency) {}
+
+    public record TrainerReviewView(String id, String trainerId, String trainerName, String trainerAvatarUrl,
+            String memberName, String memberPhone, int ratingStars, String comment, Instant createdAt) {}
+    public record TrainerReviewStatsView(long totalReviews, double averageRating, long fiveStarReviews,
+            long reviewsWithComment) {}
+    public record TrainerReviewListView(List<TrainerReviewView> reviews, TrainerReviewStatsView stats) {}
 
     public record ManualCheckInPayload(
             String memberIdentifier,

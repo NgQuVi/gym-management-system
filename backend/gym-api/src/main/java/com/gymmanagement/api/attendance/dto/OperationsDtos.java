@@ -70,4 +70,18 @@ public class OperationsDtos {
             String area,
             String manualReason
     ) {}
+
+    public record DailyTrainingFrequencyItem(LocalDate date, String label, long checkIns) {}
+
+    public record HourlyTrainingFrequencyItem(String timeSlot, long checkIns, int percentage) {}
+
+    public record MonthlyTrainingReportResponse(
+            LocalDate monthStart,
+            long totalCheckIns,
+            long activeMembers,
+            double averageVisitsPerMember,
+            String peakHourRange,
+            long peakHourCheckIns,
+            List<DailyTrainingFrequencyItem> dailyFrequency,
+            List<HourlyTrainingFrequencyItem> hourlyFrequency) {}
 }

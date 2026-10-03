@@ -3,6 +3,7 @@ package com.gymmanagement.api.admin.controller;
 import com.gymmanagement.api.admin.member.GymApiMemberClient;
 import com.gymmanagement.api.admin.member.GymApiMemberClient.ManualCheckInPayload;
 import com.gymmanagement.api.admin.member.GymApiMemberClient.OperationsDashboardView;
+import com.gymmanagement.api.admin.member.GymApiMemberClient.TrainingHistoryView;
 import com.gymmanagement.api.admin.member.MemberClientException;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import java.time.LocalDate;
@@ -88,6 +89,34 @@ public class OperationsManagementController {
             @AuthenticationPrincipal GymApiPrincipal principal) {
         LocalDate target = (date != null) ? date : LocalDate.now();
         return client.getOperationsDashboard(principal, ISO.format(target), gate, status, query);
+    }
+
+    @GetMapping("/training-history")
+    public String trainingHistory(
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) String trainerId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @AuthenticationPrincipal GymApiPrincipal principal,
+            Model model) {
+        addShell(model, principal);
+        model.addAttribute("query", query == null ? "" : query);
+        model.addAttribute("selectedTrainerId", trainerId == null ? "" : trainerId);
+        model.addAttribute("selectedStatus", status == null ? "" : status);
+        model.addAttribute("fromDate", fromDate == null ? "" : ISO.format(fromDate));
+        model.addAttribute("toDate", toDate == null ? "" : ISO.format(toDate));
+        try {
+            model.addAttribute("trainers", client.findTrainers(principal));
+            TrainingHistoryView history = client.getTrainingHistory(principal, query, trainerId, status,
+                    fromDate == null ? null : ISO.format(fromDate),
+                    toDate == null ? null : ISO.format(toDate));
+            model.addAttribute("history", history);
+            model.addAttribute("stats", history.stats());
+        } catch (MemberClientException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+        }
+        return "operations/training-history";
     }
 
     @PostMapping("/check-out/{id}")
