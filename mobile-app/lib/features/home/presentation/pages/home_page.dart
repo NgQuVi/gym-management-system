@@ -14,6 +14,7 @@ import '../../../gym/presentation/pages/trainer_bookings_page.dart';
 import '../../../gym/presentation/providers/gym_providers.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../membership/presentation/pages/membership_packages_page.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -54,7 +55,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             const NotificationsPage(),
             const ProfilePage(),
           ]
-        : <Widget>[_OtherRoleDashboard(user: user), AccountPage(user: user)];
+        : <Widget>[_OtherRoleDashboard(user: user, onNavigate: _navigate), AccountPage(user: user)];
     if (selectedIndex >= pages.length) selectedIndex = 0;
     return Scaffold(
       body: SafeArea(
@@ -146,14 +147,15 @@ class _HomePageState extends ConsumerState<HomePage> {
 }
 
 class _OtherRoleDashboard extends StatelessWidget {
-  const _OtherRoleDashboard({required this.user});
+  const _OtherRoleDashboard({required this.user, required this.onNavigate});
   final AuthUser user;
+  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
     children: [
-      _Greeting(user: user),
+      _Greeting(user: user, onTap: () => onNavigate(1)),
       const SizedBox(height: 18),
       Container(
         padding: const EdgeInsets.all(18),
@@ -203,7 +205,7 @@ class _Dashboard extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
         children: [
-          _Greeting(user: user),
+          _Greeting(user: user, onTap: () => onNavigate(4)),
           const SizedBox(height: 15),
           _HeroCard(trainer: trainer, bookings: bookings.value ?? const []),
           const SizedBox(height: 25),
@@ -241,9 +243,9 @@ class _Dashboard extends ConsumerWidget {
                       onTap: () => onNavigate(1),
                     ),
                     _Utility(
-                      icon: Icons.event_available_outlined,
-                      label: 'Đặt lịch',
-                      onTap: () => onNavigate(1),
+                      icon: Icons.card_membership_outlined,
+                      label: 'Gói tập',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MembershipPackagesPage())),
                     ),
                     _Utility(
                       icon: Icons.calendar_month_outlined,
@@ -296,32 +298,47 @@ class _Dashboard extends ConsumerWidget {
 }
 
 class _Greeting extends StatelessWidget {
-  const _Greeting({required this.user});
+  const _Greeting({required this.user, this.onTap});
   final AuthUser user;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      AvatarImage(name: user.fullName, radius: 22),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(30),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Xin chào,',
-              style: TextStyle(fontSize: 12, color: Color(0xFF676E80)),
+            AvatarImage(name: user.fullName, radius: 22),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Xin chào,',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF676E80)),
+                ),
+                Text(
+                  user.fullName,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF202638),
+                  ),
+                ),
+              ],
             ),
-            Text(
-              user.fullName,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF202638),
-              ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: Color(0xFF9DA5B8),
             ),
           ],
         ),
       ),
+      const Spacer(),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(

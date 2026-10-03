@@ -1,0 +1,295 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../gym/presentation/widgets/gym_widgets.dart';
+
+import 'package:intl/intl.dart';
+
+class MembershipHoldRequestPage extends StatefulWidget {
+  const MembershipHoldRequestPage({super.key});
+
+  @override
+  State<MembershipHoldRequestPage> createState() => _MembershipHoldRequestPageState();
+}
+
+class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _reasonController = TextEditingController();
+  
+  DateTime? _startDate;
+  DateTime? _endDate;
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate({required bool isStart}) async {
+    final now = DateTime.now();
+    final initialDate = isStart 
+        ? (_startDate ?? now) 
+        : (_endDate ?? _startDate ?? now);
+    final firstDate = isStart ? now : (_startDate ?? now);
+    
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+
+    if (picked != null) {
+      setState(() {
+        if (isStart) {
+          _startDate = picked;
+          // Reset end date if it is before new start date
+          if (_endDate != null && _endDate!.isBefore(_startDate!)) {
+            _endDate = null;
+          }
+        } else {
+          _endDate = picked;
+        }
+      });
+    }
+  }
+
+  void _submitRequest() {
+    if (_startDate == null || _endDate == null) {
+      showMessage(context, 'Vui lòng chọn đầy đủ thời gian bắt đầu và kết thúc', error: true);
+      return;
+    }
+
+    if (_endDate!.isBefore(_startDate!)) {
+      showMessage(context, 'Ngày kết thúc không hợp lệ. Vui lòng chọn lại.', error: true);
+      return;
+    }
+
+    if (_formKey.currentState!.validate()) {
+      FocusScope.of(context).unfocus();
+      showMessage(context, 'Gửi yêu cầu bảo lưu thành công, vui lòng chờ hệ thống xét duyệt');
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dateFormat = DateFormat('dd/MM/yyyy');
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Yêu cầu bảo lưu'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF9E6),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFFD54F)),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, color: Color(0xFFF57F17)),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Lưu ý: Thời gian bảo lưu tối đa là 90 ngày (3 tháng). Bạn chỉ có thể bảo lưu khi gói tập đang còn hạn sử dụng.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF825A00),
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Từ ngày',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF4D5365),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        InkWell(
+                          onTap: () => _pickDate(isStart: true),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF4F5F7),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFE3E9FF)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _startDate != null ? dateFormat.format(_startDate!) : 'Chọn ngày',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    color: _startDate != null ? const Color(0xFF202638) : const Color(0xFF9DA5B8),
+                                  ),
+                                ),
+                                const Icon(Icons.calendar_today, size: 18, color: AppTheme.primary),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Đến ngày',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF4D5365),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        InkWell(
+                          onTap: () => _pickDate(isStart: false),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF4F5F7),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFE3E9FF)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _endDate != null ? dateFormat.format(_endDate!) : 'Chọn ngày',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    color: _endDate != null ? const Color(0xFF202638) : const Color(0xFF9DA5B8),
+                                  ),
+                                ),
+                                const Icon(Icons.calendar_today, size: 18, color: AppTheme.primary),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              
+              const Text(
+                'Lý do bảo lưu',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF4D5365),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _reasonController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  hintText: 'Nhập lý do chi tiết (VD: Đi công tác dài ngày, vấn đề sức khỏe...)',
+                  hintStyle: const TextStyle(color: Color(0xFF9DA5B8), fontSize: 14),
+                  filled: true,
+                  fillColor: const Color(0xFFF4F5F7),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: Color(0xFFE3E9FF)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: Color(0xFFE3E9FF)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Vui lòng nhập lý do bảo lưu';
+                  }
+                  if (value.trim().length < 5) {
+                    return 'Lý do quá ngắn';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 32),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        // Đóng biểu mẫu không lưu (Alternate Flow 3.a)
+                        Navigator.pop(context);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        side: const BorderSide(color: Color(0xFFD74848)),
+                        foregroundColor: const Color(0xFFD74848),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'HỦY BỎ',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton(
+                      onPressed: _submitRequest,
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'GỬI YÊU CẦU',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
