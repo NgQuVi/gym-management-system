@@ -12,4 +12,9 @@ class ProfileRemoteDataSource {
       Map<String, dynamic>.from(data as Map),
     );
   }
+
+  Future<Map<String, dynamic>> generateQRCode() async {
+    final data = await _api.get('/api/v1/members/me/qr-code');
+    return Map<String, dynamic>.from(data as Map);
+  }
 }

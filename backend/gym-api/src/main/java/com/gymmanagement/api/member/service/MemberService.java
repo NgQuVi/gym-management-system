@@ -29,6 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gymmanagement.api.measurement.repository.BodyMeasurementRepository;
 import com.gymmanagement.api.measurement.entity.BodyMeasurement;
+import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
+import com.gymmanagement.api.membership.entity.SubscriptionStatus;
+import com.gymmanagement.api.membership.entity.MemberSubscription;
 
 @Service
 public class MemberService {
@@ -38,6 +41,7 @@ public class MemberService {
     private final TemporaryPasswordGenerator passwordGenerator;
     private final EmailService emailService;
     private final BodyMeasurementRepository measurementRepository;
+    private final MemberSubscriptionRepository subscriptionRepository;
 
     public MemberService(
             MemberRepository memberRepository,
@@ -45,13 +49,15 @@ public class MemberService {
             PasswordEncoder passwordEncoder,
             TemporaryPasswordGenerator passwordGenerator,
             EmailService emailService,
-            BodyMeasurementRepository measurementRepository) {
+            BodyMeasurementRepository measurementRepository,
+            MemberSubscriptionRepository subscriptionRepository) {
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.passwordGenerator = passwordGenerator;
         this.emailService = emailService;
         this.measurementRepository = measurementRepository;
+        this.subscriptionRepository = subscriptionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +66,11 @@ public class MemberService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found or is not a member"));
         var measurements = measurementRepository.findByMemberIdOrderByMeasuredAtDesc(member.getId());
         BodyMeasurement latestMeasurement = measurements.isEmpty() ? null : measurements.get(0);
-        return MemberProfileResponse.from(member, latestMeasurement);
+        
+        MemberSubscription activeSub = subscriptionRepository.findFirstByMemberIdAndStatusOrderByEndDateDesc(member.getId(), SubscriptionStatus.ACTIVE)
+                .orElse(null);
+                
+        return MemberProfileResponse.from(member, latestMeasurement, activeSub);
     }
 
     @Transactional

@@ -40,6 +40,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/v1/health", "/api/v1/system/modules").permitAll()
+                        .requestMatchers("/api/v1/turnstile/**").permitAll()
+                        .requestMatchers("/api/v1/payments/vnpay/return").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) -> {

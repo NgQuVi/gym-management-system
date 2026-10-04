@@ -16,6 +16,8 @@ import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../membership/presentation/pages/membership_packages_page.dart';
 
+import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
+
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
   @override
@@ -70,6 +72,17 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ),
       ),
+      floatingActionButton: user.role == UserRole.member && selectedIndex == 0 ? FloatingActionButton.extended(
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (_) => const CheckInQRDialog(),
+          );
+        },
+        backgroundColor: AppTheme.primary,
+        icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+        label: const Text('Check-in', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      ) : null,
       bottomNavigationBar: NavigationBar(
         height: 68,
         selectedIndex: selectedIndex,

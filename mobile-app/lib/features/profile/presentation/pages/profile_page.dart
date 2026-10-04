@@ -60,6 +60,28 @@ class ProfilePage extends ConsumerWidget {
                 ),
               ],
             ),
+            if (isMember && value.activePackageName != null) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'Gói tập hiện tại',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 9),
+              _InfoCard(
+                children: [
+                  _ProfileRow(
+                    Icons.card_membership,
+                    'Tên gói',
+                    value.activePackageName!,
+                  ),
+                  _ProfileRow(
+                    Icons.date_range,
+                    'Ngày hết hạn',
+                    value.membershipEndDate ?? 'Không có',
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             const Text(
               'Chỉ số cơ thể',

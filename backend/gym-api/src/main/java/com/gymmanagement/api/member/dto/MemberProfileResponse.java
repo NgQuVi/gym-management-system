@@ -25,9 +25,16 @@ public record MemberProfileResponse(
         LocalDate joinDate,
         Double height,
         Double weight,
-        Double bmi
+        Double bmi,
+        String activePackageName,
+        @JsonFormat(pattern = "dd/MM/yyyy")
+        LocalDate membershipEndDate
 ) {
     public static MemberProfileResponse from(Member profile, BodyMeasurement latestMeasurement) {
+        return from(profile, latestMeasurement, null);
+    }
+
+    public static MemberProfileResponse from(Member profile, BodyMeasurement latestMeasurement, com.gymmanagement.api.membership.entity.MemberSubscription activeSub) {
         Double height = profile.getHeight();
         Double weight = latestMeasurement != null ? latestMeasurement.getWeightKg().doubleValue() : null;
         Double bmi = null;
@@ -37,6 +44,9 @@ public record MemberProfileResponse(
             double rawBmi = weight / (heightInMeters * heightInMeters);
             bmi = BigDecimal.valueOf(rawBmi).setScale(1, RoundingMode.HALF_UP).doubleValue();
         }
+
+        String packageName = activeSub != null ? activeSub.getMembershipPackage().getName() : null;
+        LocalDate endDate = activeSub != null ? activeSub.getEndDate() : null;
 
         return new MemberProfileResponse(
                 profile.getId(),
@@ -51,7 +61,9 @@ public record MemberProfileResponse(
                 profile.getCreatedAt() != null ? java.time.LocalDate.ofInstant(profile.getCreatedAt(), java.time.ZoneId.systemDefault()) : null,
                 height,
                 weight,
-                bmi
+                bmi,
+                packageName,
+                endDate
         );
     }
 }

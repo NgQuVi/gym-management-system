@@ -4,6 +4,7 @@ import com.gymmanagement.api.attendance.dto.CheckInRecordResponse;
 import com.gymmanagement.api.attendance.service.CheckInService;
 import com.gymmanagement.api.measurement.dto.BodyMeasurementResponse;
 import com.gymmanagement.api.measurement.service.BodyMeasurementService;
+import com.gymmanagement.api.attendance.service.QRCodeService;
 import com.gymmanagement.api.member.dto.CreateMemberRequest;
 import com.gymmanagement.api.member.dto.MemberResponse;
 import com.gymmanagement.api.member.dto.UpdateMemberRequest;
@@ -43,6 +44,7 @@ public class MemberController {
     private final CheckInService checkInService;
     private final BodyMeasurementService measurementService;
     private final MemberService memberService;
+    private final QRCodeService qrCodeService;
 
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('MEMBER')")
@@ -52,15 +54,25 @@ public class MemberController {
         return memberService.getMyProfile(UUID.fromString(authentication.getName()));
     }
 
+    @GetMapping("/me/qr-code")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Tạo mã QR động check-in")
+    public QRCodeService.QRCodeResponse generateMyQRCode(Authentication authentication) {
+        return qrCodeService.generateQRCode(UUID.fromString(authentication.getName()));
+    }
+
     public MemberController(
             MemberService memberService,
             MemberSubscriptionService subscriptionService,
             CheckInService checkInService,
-            BodyMeasurementService measurementService) {
+            BodyMeasurementService measurementService,
+            QRCodeService qrCodeService) {
         this.memberService = memberService;
         this.subscriptionService = subscriptionService;
         this.checkInService = checkInService;
         this.measurementService = measurementService;
+        this.qrCodeService = qrCodeService;
     }
 
     @GetMapping
