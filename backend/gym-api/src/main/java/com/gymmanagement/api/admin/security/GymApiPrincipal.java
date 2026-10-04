@@ -15,6 +15,7 @@ public final class GymApiPrincipal implements AuthenticatedPrincipal, Serializab
     private final String role;
     private String accessToken;
     private String refreshToken;
+    private long credentialVersion;
 
     public GymApiPrincipal(
             String id,
@@ -40,6 +41,8 @@ public final class GymApiPrincipal implements AuthenticatedPrincipal, Serializab
     public String phone() { return phone; }
     public String email() { return email; }
     public String role() { return role; }
+    public long credentialVersion() { return credentialVersion; }
+    public void setCredentialVersion(long version) { this.credentialVersion = version; }
     public synchronized String accessToken() { return accessToken; }
     public synchronized String refreshToken() { return refreshToken; }
 

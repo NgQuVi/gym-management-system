@@ -63,6 +63,11 @@ public class JwtService {
         return refreshExpirationMs;
     }
 
+    public long getCredentialVersion(Claims claims) {
+        Number version = claims.get("credentialVersion", Number.class);
+        return version == null ? 0 : version.longValue();
+    }
+
     private String generate(AppUser user, String tokenType, long expirationMs) {
         Instant now = Instant.now();
         return Jwts.builder()
@@ -70,6 +75,7 @@ public class JwtService {
                 .claim("phone", user.getPhone())
                 .claim("role", user.getRole().name())
                 .claim("tokenType", tokenType)
+                .claim("credentialVersion", user.getCredentialVersion())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expirationMs)))
                 .signWith(signingKey)

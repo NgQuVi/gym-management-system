@@ -45,6 +45,9 @@ public class AppUser {
     @Column(nullable = false)
     private boolean locked = false;
 
+    @Column(name = "credential_version", nullable = false, columnDefinition = "bigint default 0")
+    private long credentialVersion;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -84,6 +87,8 @@ public class AppUser {
     public boolean isMustChangePassword() { return mustChangePassword; }
     public boolean isEnabled() { return enabled; }
     public boolean isLocked() { return locked; }
+    public long getCredentialVersion() { return credentialVersion; }
+    public void invalidateCredentials() { credentialVersion++; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setPhone(String phone) { this.phone = phone; }

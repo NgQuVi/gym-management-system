@@ -2,6 +2,8 @@ package com.gymmanagement.api.admin.member;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
+import com.gymmanagement.api.staff.dto.ReceptionistDtos.*;
+import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -291,12 +293,61 @@ public class GymApiMemberClient {
                 .body(LiveCheckInView.class));
     }
 
+    public ReceptionistPage findReceptionists(GymApiPrincipal principal, String query, String status, String shift, int page) {
+        String uri = UriComponentsBuilder.fromPath("/api/v1/receptionists")
+                .queryParamIfPresent("query", optional(query)).queryParamIfPresent("accountStatus", optional(status))
+                .queryParamIfPresent("shift", optional(shift)).queryParam("page", page).queryParam("size", 15)
+                .build().encode().toUriString();
+        return authorized(principal, token -> restClient.get().uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(ReceptionistPage.class));
+    }
+
+    public ReceptionistResponse findReceptionist(GymApiPrincipal principal, String id) {
+        return authorized(principal, token -> restClient.get().uri("/api/v1/receptionists/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(ReceptionistResponse.class));
+    }
+
+    public AccountOperationResponse createReceptionist(GymApiPrincipal principal, ProfileRequest payload) {
+        return authorized(principal, token -> restClient.post().uri("/api/v1/receptionists")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(payload).retrieve().body(AccountOperationResponse.class));
+    }
+
+    public ReceptionistResponse updateReceptionist(GymApiPrincipal principal, String id, ProfileRequest payload) {
+        return authorized(principal, token -> restClient.put().uri("/api/v1/receptionists/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(payload).retrieve().body(ReceptionistResponse.class));
+    }
+
+    public ReceptionistResponse updateReceptionistStatus(GymApiPrincipal principal, String id, boolean active) {
+        return authorized(principal, token -> restClient.patch().uri("/api/v1/receptionists/{id}/active-status", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(new StatusRequest(active)).retrieve().body(ReceptionistResponse.class));
+    }
+
+    public AccountOperationResponse resetReceptionistPassword(GymApiPrincipal principal, String id) {
+        return authorized(principal, token -> restClient.post().uri("/api/v1/receptionists/{id}/reset-password", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(AccountOperationResponse.class));
+    }
+
+    public void changePassword(GymApiPrincipal principal, ChangePasswordRequest payload) {
+        authorized(principal, token -> restClient.post().uri("/api/v1/auth/change-password")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(payload).retrieve().toBodilessEntity());
+    }
+
     private <T> T authorized(GymApiPrincipal principal, Function<String, T> request) {
         try {
             return request.apply(principal.accessToken());
         } catch (RestClientResponseException exception) {
             if (exception.getStatusCode().value() == 401 && refresh(principal)) {
-                return request.apply(principal.accessToken());
+                try {
+                    return request.apply(principal.accessToken());
+                } catch (RestClientResponseException retryException) {
+                    throw apiException(retryException);
+                } catch (RestClientException retryException) {
+                    throw new MemberClientException("Không thể kết nối máy chủ. Vui lòng thử lại.", retryException);
+                }
             }
             throw apiException(exception);
         } catch (RestClientException exception) {

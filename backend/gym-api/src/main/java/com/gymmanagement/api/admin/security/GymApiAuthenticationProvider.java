@@ -23,10 +23,13 @@ public class GymApiAuthenticationProvider implements AuthenticationProvider {
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
+    private final com.gymmanagement.api.shared.security.JwtService jwtService;
 
-    public GymApiAuthenticationProvider(RestClient gymApiRestClient, ObjectMapper objectMapper) {
+    public GymApiAuthenticationProvider(RestClient gymApiRestClient, ObjectMapper objectMapper,
+            com.gymmanagement.api.shared.security.JwtService jwtService) {
         this.restClient = gymApiRestClient;
         this.objectMapper = objectMapper;
+        this.jwtService = jwtService;
     }
 
     @Override
@@ -64,6 +67,8 @@ public class GymApiAuthenticationProvider implements AuthenticationProvider {
                 response.user().role(),
                 response.accessToken(),
                 response.refreshToken());
+        principal.setCredentialVersion(jwtService.getCredentialVersion(
+                jwtService.parseAndValidate(response.accessToken(), com.gymmanagement.api.shared.security.JwtService.ACCESS_TOKEN)));
         return new UsernamePasswordAuthenticationToken(
                 principal,
                 null,
