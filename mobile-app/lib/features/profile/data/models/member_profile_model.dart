@@ -12,6 +12,9 @@ class MemberProfileModel {
   final double? height;
   final double? weight;
   final double? bmi;
+  final String? activePackageName;
+  final String? activePackageStatus;
+  final String? membershipEndDate;
 
   MemberProfileModel({
     required this.id,
@@ -27,6 +30,9 @@ class MemberProfileModel {
     this.height,
     this.weight,
     this.bmi,
+    this.activePackageName,
+    this.activePackageStatus,
+    this.membershipEndDate,
   });
 
   factory MemberProfileModel.fromJson(Map<String, dynamic> json) {
@@ -46,6 +52,11 @@ class MemberProfileModel {
       height: (json['height'] as num?)?.toDouble(),
       weight: (json['weight'] as num?)?.toDouble(),
       bmi: (json['bmi'] as num?)?.toDouble(),
+      activePackageName: json['activePackageName'],
+      activePackageStatus: json['activePackageStatus'],
+      membershipEndDate: json['membershipEndDate'] is List 
+          ? '${json['membershipEndDate'][2]}/${json['membershipEndDate'][1]}/${json['membershipEndDate'][0]}' 
+          : json['membershipEndDate']?.toString(),
     );
   }
 }

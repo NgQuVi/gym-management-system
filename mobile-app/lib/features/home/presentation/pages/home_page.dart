@@ -15,6 +15,10 @@ import '../../../gym/presentation/providers/gym_providers.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../membership/presentation/pages/membership_packages_page.dart';
+import '../../../profile/presentation/pages/workout_history_page.dart';
+import '../../../membership/presentation/pages/membership_hold_request_page.dart';
+
+import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -70,6 +74,17 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ),
       ),
+      floatingActionButton: user.role == UserRole.member && selectedIndex == 0 ? FloatingActionButton.extended(
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (_) => const CheckInQRDialog(),
+          );
+        },
+        backgroundColor: AppTheme.primary,
+        icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+        label: const Text('Check-in / Out', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      ) : null,
       bottomNavigationBar: NavigationBar(
         height: 68,
         selectedIndex: selectedIndex,
@@ -211,53 +226,74 @@ class _Dashboard extends ConsumerWidget {
           const SizedBox(height: 25),
           const SectionTitle('Tiện ích'),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: trainer
-                ? [
-                    _Utility(
-                      icon: Icons.event_available_outlined,
-                      label: 'Khả dụng',
-                      onTap: () => onNavigate(1),
-                    ),
-                    _Utility(
-                      icon: Icons.inbox_outlined,
-                      label: 'Yêu cầu',
-                      onTap: () => onNavigate(2),
-                    ),
-                    _Utility(
-                      icon: Icons.calendar_month_outlined,
-                      label: 'Lịch dạy',
-                      onTap: () => onNavigate(2),
-                    ),
-                    _Utility(
-                      icon: Icons.notifications_none_rounded,
-                      label: 'Thông báo',
-                      onTap: () => onNavigate(3),
-                    ),
-                  ]
-                : [
-                    _Utility(
-                      icon: Icons.sports_gymnastics_outlined,
-                      label: 'Chọn PT',
-                      onTap: () => onNavigate(1),
-                    ),
-                    _Utility(
-                      icon: Icons.card_membership_outlined,
-                      label: 'Gói tập',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MembershipPackagesPage())),
-                    ),
-                    _Utility(
-                      icon: Icons.calendar_month_outlined,
-                      label: 'Lịch hẹn',
-                      onTap: () => onNavigate(2),
-                    ),
-                    _Utility(
-                      icon: Icons.notifications_none_rounded,
-                      label: 'Thông báo',
-                      onTap: () => onNavigate(3),
-                    ),
-                  ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: trainer
+                  ? [
+                      _Utility(
+                        icon: Icons.event_available_outlined,
+                        label: 'Khả dụng',
+                        onTap: () => onNavigate(1),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.inbox_outlined,
+                        label: 'Yêu cầu',
+                        onTap: () => onNavigate(2),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.calendar_month_outlined,
+                        label: 'Lịch dạy',
+                        onTap: () => onNavigate(2),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.notifications_none_rounded,
+                        label: 'Thông báo',
+                        onTap: () => onNavigate(3),
+                      ),
+                    ]
+                  : [
+                      _Utility(
+                        icon: Icons.sports_gymnastics_outlined,
+                        label: 'Chọn PT',
+                        onTap: () => onNavigate(1),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.card_membership_outlined,
+                        label: 'Gói tập',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MembershipPackagesPage())),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.history,
+                        label: 'Lịch sử tập',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutHistoryPage())),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.pause_circle_outline,
+                        label: 'Bảo lưu',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MembershipHoldRequestPage())),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.calendar_month_outlined,
+                        label: 'Lịch hẹn',
+                        onTap: () => onNavigate(2),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.notifications_none_rounded,
+                        label: 'Thông báo',
+                        onTap: () => onNavigate(3),
+                      ),
+                    ],
+            ),
           ),
           const SizedBox(height: 25),
           SectionTitle(trainer ? 'Lịch dạy sắp tới' : 'Lịch hẹn sắp tới'),

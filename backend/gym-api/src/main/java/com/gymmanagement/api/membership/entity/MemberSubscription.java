@@ -57,6 +57,16 @@ public class MemberSubscription extends BaseEntity {
             AppUser createdBy,
             LocalDate startDate,
             LocalDate endDate) {
+        this(member, membershipPackage, createdBy, startDate, endDate, SubscriptionStatus.ACTIVE);
+    }
+
+    public MemberSubscription(
+            Member member,
+            MembershipPackage membershipPackage,
+            AppUser createdBy,
+            LocalDate startDate,
+            LocalDate endDate,
+            SubscriptionStatus initialStatus) {
         this.member = member;
         this.membershipPackage = membershipPackage;
         this.createdBy = createdBy;
@@ -65,7 +75,7 @@ public class MemberSubscription extends BaseEntity {
         this.endDate = endDate;
         this.remainingPtSessions = membershipPackage.getPtSessionsIncluded();
         this.frozenDaysTotal = 0;
-        this.status = SubscriptionStatus.ACTIVE;
+        this.status = initialStatus;
     }
 
     public Member getMember() { return member; }

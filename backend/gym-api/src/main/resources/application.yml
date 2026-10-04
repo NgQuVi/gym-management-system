@@ -24,7 +24,7 @@ spring:
       max-request-size: 6MB
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${GYM_DB_NAME:gym_db}?sslMode=${MYSQL_SSL_MODE:PREFERRED}&serverTimezone=UTC}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${GYM_DB_NAME:gym_db}?sslMode=${MYSQL_SSL_MODE:PREFERRED}&serverTimezone=UTC&characterEncoding=UTF-8}
     username: ${SPRING_DATASOURCE_USERNAME:${MYSQL_USER:gym_user}}
     password: ${SPRING_DATASOURCE_PASSWORD:${MYSQL_PASSWORD:}}
   jpa:
@@ -70,7 +70,7 @@ springdoc:
 gym:
   api-base-url: ${GYM_API_BASE_URL:http://localhost:8080}
   cors:
-    allowed-origin-patterns: http://localhost:*
+    allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*
 
 member:
   avatar-directory: ${MEMBER_AVATAR_DIRECTORY:./data/member-avatars}
@@ -85,3 +85,9 @@ auth:
 
 mail:
   delivery: ${MAIL_DELIVERY:console}
+
+vnpay:
+  tmn-code: ${VNPAY_TMN_CODE:PGKT4W95}
+  hash-secret: ${VNPAY_HASH_SECRET:IWMSWGYRQSJWSPXZMBKNMWYZMZTPQVRK}
+  pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  return-url: ${VNPAY_RETURN_URL:http://10.0.2.2:8080/api/v1/payments/vnpay/return}

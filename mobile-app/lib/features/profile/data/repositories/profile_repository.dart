@@ -9,4 +9,12 @@ class ProfileRepository {
   Future<MemberProfileModel> getMyProfile() {
     return _remoteDataSource.getMyProfile();
   }
+
+  Future<Map<String, dynamic>> generateQRCode() {
+    return _remoteDataSource.generateQRCode();
+  }
+
+  Future<List<Map<String, dynamic>>> getWorkoutHistory() {
+    return _remoteDataSource.getWorkoutHistory();
+  }
 }

@@ -4,6 +4,7 @@ import com.gymmanagement.api.attendance.dto.CheckInRecordResponse;
 import com.gymmanagement.api.attendance.service.CheckInService;
 import com.gymmanagement.api.measurement.dto.BodyMeasurementResponse;
 import com.gymmanagement.api.measurement.service.BodyMeasurementService;
+import com.gymmanagement.api.attendance.service.QRCodeService;
 import com.gymmanagement.api.member.dto.CreateMemberRequest;
 import com.gymmanagement.api.member.dto.MemberResponse;
 import com.gymmanagement.api.member.dto.UpdateMemberRequest;
@@ -48,6 +49,7 @@ public class MemberController {
     private final CheckInService checkInService;
     private final BodyMeasurementService measurementService;
     private final MemberService memberService;
+    private final QRCodeService qrCodeService;
     private final AppUserRepository appUserRepository;
 
     @GetMapping("/me")
@@ -58,17 +60,36 @@ public class MemberController {
         return memberService.getMyProfile(UUID.fromString(authentication.getName()));
     }
 
+    @GetMapping("/me/check-ins")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Lấy lịch sử check-in của chính hội viên")
+    public List<CheckInRecordResponse> getMyCheckIns(Authentication authentication) {
+        com.gymmanagement.api.member.entity.Member member = memberService.getMemberEntityByAccountId(UUID.fromString(authentication.getName()));
+        return checkInService.findByMember(member.getId());
+    }
+
+    @GetMapping("/me/qr-code")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Tạo mã QR động check-in")
+    public QRCodeService.QRCodeResponse generateMyQRCode(Authentication authentication) {
+        return qrCodeService.generateQRCode(UUID.fromString(authentication.getName()));
+    }
+
     public MemberController(
             MemberService memberService,
             MemberSubscriptionService subscriptionService,
             CheckInService checkInService,
             BodyMeasurementService measurementService,
-            AppUserRepository appUserRepository) {
+            AppUserRepository appUserRepository,
+            QRCodeService qrCodeService) {
         this.memberService = memberService;
         this.subscriptionService = subscriptionService;
         this.checkInService = checkInService;
         this.measurementService = measurementService;
         this.appUserRepository = appUserRepository;
+        this.qrCodeService = qrCodeService;
     }
 
     @GetMapping
