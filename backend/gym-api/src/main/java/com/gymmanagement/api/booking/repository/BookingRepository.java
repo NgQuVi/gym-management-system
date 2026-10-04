@@ -26,6 +26,10 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             "subscription", "availability"})
     List<Booking> findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(Instant from, Instant to);
 
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
+            "subscription", "subscription.membershipPackage", "availability"})
+    List<Booking> findAllByOrderByScheduledStartAtDesc();
+
     List<Booking> findByStatusAndScheduledStartAtLessThan(BookingStatus status, Instant instant);
     boolean existsByAvailabilityIdAndStatusIn(UUID availabilityId, Collection<BookingStatus> statuses);
     long countBySubscriptionIdAndStatusIn(UUID subscriptionId, Collection<BookingStatus> statuses);

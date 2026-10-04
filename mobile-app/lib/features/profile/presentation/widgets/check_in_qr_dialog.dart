@@ -21,7 +21,7 @@ class CheckInQRDialog extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const Text(
-              'Mã Check-in',
+              'Mã Check-in / Check-out',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -30,7 +30,7 @@ class CheckInQRDialog extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Đưa mã QR này vào máy quét tại cửa xoay (Turnstile) để Check-in vào phòng tập.',
+              'Đưa mã QR này vào máy quét tại cửa xoay (Turnstile) để vào hoặc ra khỏi phòng tập.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: Color(0xFF676E80)),
             ),
@@ -79,7 +79,7 @@ class CheckInQRDialog extends ConsumerWidget {
                   height: 200,
                   child: Center(
                     child: Text(
-                      'Không thể tạo mã QR\n${error.toString()}',
+                      'Không thể tạo mã QR\n${error.toString().replaceAll('Exception: ', '')}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.red, fontSize: 12),
                     ),

@@ -75,6 +75,7 @@ public class AuthService {
             var claims = jwtService.parseAndValidate(request.refreshToken(), JwtService.REFRESH_TOKEN);
             AppUser user = userRepository.findById(jwtService.getUserId(claims))
                     .filter(account -> account.isEnabled() && !account.isLocked())
+                    .filter(account -> account.getCredentialVersion() == jwtService.getCredentialVersion(claims))
                     .orElseThrow(() -> new InvalidTokenException("Tài khoản không tồn tại hoặc đã bị khóa"));
 
             // Validate refresh token against DB and revoke the old one (token rotation)

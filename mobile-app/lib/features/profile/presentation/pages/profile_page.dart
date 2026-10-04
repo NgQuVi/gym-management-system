@@ -8,6 +8,7 @@ import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../data/models/member_profile_model.dart';
 import '../providers/profile_provider.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
+import 'workout_history_page.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -109,6 +110,26 @@ class ProfilePage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             if (isMember) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const WorkoutHistoryPage()),
+                  ),
+                  icon: const Icon(Icons.history),
+                  label: const Text('Lịch sử tập luyện'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE7EDFF),
+                    foregroundColor: const Color(0xFF0F3277),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(

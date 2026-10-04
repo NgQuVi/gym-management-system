@@ -27,6 +27,12 @@ public class NotificationService {
                 "BOOKING", bookingId));
     }
 
+    @Transactional
+    public void sendSystemNotification(AppUser recipient, String title, String content) {
+        repository.save(new Notification(recipient, NotificationType.SYSTEM, title, content,
+                "SYSTEM", null));
+    }
+
     @Transactional(readOnly = true)
     public List<NotificationResponse> findMine(UUID accountId) {
         return repository.findByRecipientIdOrderByCreatedAtDesc(accountId).stream()

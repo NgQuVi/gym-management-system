@@ -1,22 +1,26 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
 
 import 'package:intl/intl.dart';
 
-class MembershipHoldRequestPage extends StatefulWidget {
+class MembershipHoldRequestPage extends ConsumerStatefulWidget {
   const MembershipHoldRequestPage({super.key});
 
   @override
-  State<MembershipHoldRequestPage> createState() => _MembershipHoldRequestPageState();
+  ConsumerState<MembershipHoldRequestPage> createState() => _MembershipHoldRequestPageState();
 }
 
-class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
+class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldRequestPage> {
   final _formKey = GlobalKey<FormState>();
   final _reasonController = TextEditingController();
   
   DateTime? _startDate;
   DateTime? _endDate;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -53,7 +57,7 @@ class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
     }
   }
 
-  void _submitRequest() {
+  Future<void> _submitRequest() async {
     if (_startDate == null || _endDate == null) {
       showMessage(context, 'Vui lòng chọn đầy đủ thời gian bắt đầu và kết thúc', error: true);
       return;
@@ -64,10 +68,34 @@ class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
       return;
     }
 
-    if (_formKey.currentState!.validate()) {
-      FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isSubmitting = true);
+    FocusScope.of(context).unfocus();
+
+    try {
+      final api = ref.read(authRemoteDataSourceProvider);
+      final dateFormat = DateFormat('yyyy-MM-dd');
+      await api.post('/api/v1/hold-requests', data: {
+        'startDate': dateFormat.format(_startDate!),
+        'endDate': dateFormat.format(_endDate!),
+        'reason': _reasonController.text.trim(),
+      });
+
+      if (!mounted) return;
       showMessage(context, 'Gửi yêu cầu bảo lưu thành công, vui lòng chờ hệ thống xét duyệt');
       Navigator.pop(context);
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final msg = (e.response?.data is Map)
+          ? (e.response!.data as Map)['message'] as String? ?? 'Có lỗi xảy ra'
+          : 'Có lỗi xảy ra';
+      showMessage(context, msg, error: true);
+    } catch (_) {
+      if (!mounted) return;
+      showMessage(context, 'Có lỗi xảy ra, vui lòng thử lại', error: true);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -238,9 +266,6 @@ class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
                   if (value == null || value.trim().isEmpty) {
                     return 'Vui lòng nhập lý do bảo lưu';
                   }
-                  if (value.trim().length < 5) {
-                    return 'Lý do quá ngắn';
-                  }
                   return null;
                 },
               ),
@@ -249,7 +274,7 @@ class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () {
+                      onPressed: _isSubmitting ? null : () {
                         // Đóng biểu mẫu không lưu (Alternate Flow 3.a)
                         Navigator.pop(context);
                       },
@@ -271,17 +296,26 @@ class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
                   Expanded(
                     flex: 2,
                     child: FilledButton(
-                      onPressed: _submitRequest,
+                      onPressed: _isSubmitting ? null : _submitRequest,
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'GỬI YÊU CẦU',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'GỬI YÊU CẦU',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                            ),
                     ),
                   ),
                 ],
@@ -293,3 +327,4 @@ class _MembershipHoldRequestPageState extends State<MembershipHoldRequestPage> {
     );
   }
 }
+

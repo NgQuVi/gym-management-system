@@ -37,6 +37,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.repository.AppUserRepository;
+import com.gymmanagement.api.membership.dto.CreateSubscriptionRequest;
+import org.springframework.http.HttpStatus;
+
 @RestController
 @RequestMapping("/api/v1/members")
 public class MemberController {
@@ -45,6 +50,7 @@ public class MemberController {
     private final BodyMeasurementService measurementService;
     private final MemberService memberService;
     private final QRCodeService qrCodeService;
+    private final AppUserRepository appUserRepository;
 
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('MEMBER')")
@@ -52,6 +58,15 @@ public class MemberController {
     @Operation(summary = "Lấy thông tin hồ sơ cá nhân hội viên")
     public MemberProfileResponse getMyProfile(Authentication authentication) {
         return memberService.getMyProfile(UUID.fromString(authentication.getName()));
+    }
+
+    @GetMapping("/me/check-ins")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Lấy lịch sử check-in của chính hội viên")
+    public List<CheckInRecordResponse> getMyCheckIns(Authentication authentication) {
+        com.gymmanagement.api.member.entity.Member member = memberService.getMemberEntityByAccountId(UUID.fromString(authentication.getName()));
+        return checkInService.findByMember(member.getId());
     }
 
     @GetMapping("/me/qr-code")
@@ -67,11 +82,13 @@ public class MemberController {
             MemberSubscriptionService subscriptionService,
             CheckInService checkInService,
             BodyMeasurementService measurementService,
+            AppUserRepository appUserRepository,
             QRCodeService qrCodeService) {
         this.memberService = memberService;
         this.subscriptionService = subscriptionService;
         this.checkInService = checkInService;
         this.measurementService = measurementService;
+        this.appUserRepository = appUserRepository;
         this.qrCodeService = qrCodeService;
     }
 
@@ -144,6 +161,21 @@ public class MemberController {
         return subscriptionService.findActiveByMember(memberId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/{memberId}/subscriptions")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Đăng ký gói tập cho hội viên")
+    public ResponseEntity<MemberSubscriptionResponse> createSubscription(
+            @PathVariable UUID memberId,
+            @Valid @RequestBody CreateSubscriptionRequest request,
+            Authentication authentication) {
+        AppUser currentUser = appUserRepository.findById(UUID.fromString(authentication.getName()))
+                .orElse(null);
+        MemberSubscriptionResponse response = subscriptionService.createSubscription(
+                memberId, request.packageId(), request.startDate(), currentUser);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{memberId}/check-ins")

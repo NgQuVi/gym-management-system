@@ -181,6 +181,11 @@ public class MemberService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hội viên."));
     }
 
+    public Member getMemberEntityByAccountId(UUID accountId) {
+        return memberRepository.findByAccountId(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hội viên."));
+    }
+
     private Specification<Member> buildSpecification(
             String query, AccountStatus accountStatus, MembershipStatus membershipStatus) {
         var specifications = new ArrayList<Specification<Member>>();

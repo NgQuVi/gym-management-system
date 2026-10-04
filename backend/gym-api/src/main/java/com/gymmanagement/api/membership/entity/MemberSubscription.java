@@ -97,8 +97,15 @@ public class MemberSubscription extends BaseEntity {
         remainingPtSessions--;
     }
 
-    public void applyApprovedHold(long holdDays) {
-        endDate = endDate.plusDays(holdDays);
-        frozenDaysTotal = Math.addExact(frozenDaysTotal, Math.toIntExact(holdDays));
+    public void applyApprovedHold(LocalDate requestedStartDate, LocalDate requestedEndDate) {
+        LocalDate nextDayOfFreezeStart = requestedStartDate.plusDays(1);
+        long remainingDays = java.time.temporal.ChronoUnit.DAYS.between(nextDayOfFreezeStart, this.endDate);
+        
+        LocalDate newStartAfterFreeze = requestedEndDate.plusDays(1);
+        this.endDate = newStartAfterFreeze.plusDays(remainingDays);
+        
+        long holdDays = java.time.temporal.ChronoUnit.DAYS.between(requestedStartDate, requestedEndDate);
+        this.frozenDaysTotal = Math.addExact(this.frozenDaysTotal, Math.toIntExact(holdDays));
+        this.status = SubscriptionStatus.ON_HOLD;
     }
 }

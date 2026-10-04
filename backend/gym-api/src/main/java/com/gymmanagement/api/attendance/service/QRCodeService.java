@@ -47,33 +47,25 @@ public class QRCodeService {
     }
 
     @Transactional
-    public QRCodeResponse generateQRCode(UUID memberId) {
-        Member member = memberRepository.findById(memberId)
+    public QRCodeResponse generateQRCode(UUID accountId) {
+        Member member = memberRepository.findByAccountId(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
 
         if (!member.isActive()) {
             throw new IllegalStateException("Tài khoản hội viên đang bị khóa");
         }
 
-        List<MemberSubscription> subscriptions = subscriptionRepository.findByMemberIdOrderByStartDateDesc(memberId);
-        if (subscriptions.isEmpty()) {
-            throw new IllegalStateException("Gói tập của bạn đã hết hạn hoặc không còn lượt sử dụng");
-        }
-        
-        MemberSubscription subscription = subscriptions.get(0);
-        if (subscription.getStatus() == SubscriptionStatus.ON_HOLD) {
-            throw new IllegalStateException("Gói tập hiện đang được bảo lưu, vui lòng mở khóa để sử dụng");
-        }
+        MemberSubscription subscription = subscriptionRepository
+                .findFirstByMemberIdAndStatusOrderByEndDateDesc(member.getId(), SubscriptionStatus.ACTIVE)
+                .orElseThrow(() -> new IllegalStateException("Gói tập chưa được kích hoạt, vui lòng hoàn tất thanh toán"));
 
         LocalDate today = LocalDate.now(VIETNAM);
-        if (subscription.getStatus() == SubscriptionStatus.EXPIRED || 
-            today.isBefore(subscription.getStartDate()) || 
-            today.isAfter(subscription.getEndDate())) {
-            throw new IllegalStateException("Gói tập của bạn đã hết hạn hoặc không còn lượt sử dụng");
+        if (today.isBefore(subscription.getStartDate()) || today.isAfter(subscription.getEndDate())) {
+            throw new IllegalStateException("Gói tập của bạn chưa đến ngày sử dụng hoặc đã hết hạn");
         }
 
         // Revoke all previous active tokens
-        List<QRCodeToken> activeTokens = qrCodeTokenRepository.findByMemberIdAndStatus(memberId, QRCodeStatus.ACTIVE);
+        List<QRCodeToken> activeTokens = qrCodeTokenRepository.findByMemberIdAndStatus(member.getId(), QRCodeStatus.ACTIVE);
         for (QRCodeToken token : activeTokens) {
             token.markUsed(Instant.now()); // Or create a revoke method
         }

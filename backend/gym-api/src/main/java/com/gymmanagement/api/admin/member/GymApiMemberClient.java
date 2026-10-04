@@ -2,6 +2,8 @@ package com.gymmanagement.api.admin.member;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
+import com.gymmanagement.api.staff.dto.ReceptionistDtos.*;
+import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -92,6 +94,16 @@ public class GymApiMemberClient {
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {}));
+    }
+
+    public SubscriptionView createSubscription(GymApiPrincipal principal, String memberId, CreateSubscriptionPayload payload) {
+        return authorized(principal, token -> restClient.post()
+                .uri("/api/v1/members/{memberId}/subscriptions", memberId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(SubscriptionView.class));
     }
 
     public List<CheckInView> findCheckIns(GymApiPrincipal principal, String memberId) {
@@ -219,6 +231,50 @@ public class GymApiMemberClient {
                 .body(OperationsDashboardView.class));
     }
 
+    public TrainingHistoryView getTrainingHistory(
+            GymApiPrincipal principal,
+            String query,
+            String trainerId,
+            String status,
+            String fromDate,
+            String toDate) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/operations/training-history");
+        if (query != null && !query.isBlank()) builder.queryParam("query", query);
+        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
+        if (status != null && !status.isBlank()) builder.queryParam("status", status);
+        if (fromDate != null && !fromDate.isBlank()) builder.queryParam("fromDate", fromDate);
+        if (toDate != null && !toDate.isBlank()) builder.queryParam("toDate", toDate);
+        return authorized(principal, token -> restClient.get()
+                .uri(builder.toUriString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(TrainingHistoryView.class));
+    }
+
+    public MonthlyTrainingReportView getMonthlyTrainingReport(GymApiPrincipal principal, String month) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/operations/training-report");
+        if (month != null && !month.isBlank()) builder.queryParam("month", month);
+        return authorized(principal, token -> restClient.get()
+                .uri(builder.toUriString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(MonthlyTrainingReportView.class));
+    }
+
+    public TrainerReviewListView getTrainerReviews(GymApiPrincipal principal, String query, String trainerId, String rating) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/operations/trainer-reviews");
+        if (query != null && !query.isBlank()) builder.queryParam("query", query);
+        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
+        if (rating != null && !rating.isBlank()) builder.queryParam("rating", rating);
+        return authorized(principal, token -> restClient.get().uri(builder.toUriString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(TrainerReviewListView.class));
+    }
+
+    public TrainerReviewView getTrainerReview(GymApiPrincipal principal, String reviewId) {
+        return authorized(principal, token -> restClient.get().uri("/api/v1/operations/trainer-reviews/{id}", reviewId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(TrainerReviewView.class));
+    }
+
     public LiveCheckInView checkOutRecord(GymApiPrincipal principal, String recordId) {
         return authorized(principal, token -> restClient.post()
                 .uri("/api/v1/operations/check-out/{id}", recordId)
@@ -237,12 +293,61 @@ public class GymApiMemberClient {
                 .body(LiveCheckInView.class));
     }
 
+    public ReceptionistPage findReceptionists(GymApiPrincipal principal, String query, String status, String shift, int page) {
+        String uri = UriComponentsBuilder.fromPath("/api/v1/receptionists")
+                .queryParamIfPresent("query", optional(query)).queryParamIfPresent("accountStatus", optional(status))
+                .queryParamIfPresent("shift", optional(shift)).queryParam("page", page).queryParam("size", 15)
+                .build().encode().toUriString();
+        return authorized(principal, token -> restClient.get().uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(ReceptionistPage.class));
+    }
+
+    public ReceptionistResponse findReceptionist(GymApiPrincipal principal, String id) {
+        return authorized(principal, token -> restClient.get().uri("/api/v1/receptionists/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(ReceptionistResponse.class));
+    }
+
+    public AccountOperationResponse createReceptionist(GymApiPrincipal principal, ProfileRequest payload) {
+        return authorized(principal, token -> restClient.post().uri("/api/v1/receptionists")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(payload).retrieve().body(AccountOperationResponse.class));
+    }
+
+    public ReceptionistResponse updateReceptionist(GymApiPrincipal principal, String id, ProfileRequest payload) {
+        return authorized(principal, token -> restClient.put().uri("/api/v1/receptionists/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(payload).retrieve().body(ReceptionistResponse.class));
+    }
+
+    public ReceptionistResponse updateReceptionistStatus(GymApiPrincipal principal, String id, boolean active) {
+        return authorized(principal, token -> restClient.patch().uri("/api/v1/receptionists/{id}/active-status", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(new StatusRequest(active)).retrieve().body(ReceptionistResponse.class));
+    }
+
+    public AccountOperationResponse resetReceptionistPassword(GymApiPrincipal principal, String id) {
+        return authorized(principal, token -> restClient.post().uri("/api/v1/receptionists/{id}/reset-password", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(AccountOperationResponse.class));
+    }
+
+    public void changePassword(GymApiPrincipal principal, ChangePasswordRequest payload) {
+        authorized(principal, token -> restClient.post().uri("/api/v1/auth/change-password")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .body(payload).retrieve().toBodilessEntity());
+    }
+
     private <T> T authorized(GymApiPrincipal principal, Function<String, T> request) {
         try {
             return request.apply(principal.accessToken());
         } catch (RestClientResponseException exception) {
             if (exception.getStatusCode().value() == 401 && refresh(principal)) {
-                return request.apply(principal.accessToken());
+                try {
+                    return request.apply(principal.accessToken());
+                } catch (RestClientResponseException retryException) {
+                    throw apiException(retryException);
+                } catch (RestClientException retryException) {
+                    throw new MemberClientException("Không thể kết nối máy chủ. Vui lòng thử lại.", retryException);
+                }
             }
             throw apiException(exception);
         } catch (RestClientException exception) {
@@ -425,6 +530,11 @@ public class GymApiMemberClient {
             Integer ptSessionsIncluded) {
     }
 
+    public record CreateSubscriptionPayload(
+            String packageId,
+            LocalDate startDate) {
+    }
+
     public record SlotEntry(
             String bookingId,
             String memberId,
@@ -520,6 +630,59 @@ public class GymApiMemberClient {
             List<LiveCheckInView> logs,
             Instant timestamp) {
     }
+
+    public record TrainingSessionHistoryView(
+            String bookingId,
+            Instant scheduledStartAt,
+            Instant scheduledEndAt,
+            String memberId,
+            String memberName,
+            String memberPhone,
+            String memberAvatarUrl,
+            String trainerId,
+            String trainerName,
+            String trainerAvatarUrl,
+            String packageName,
+            int remainingPtSessions,
+            String status,
+            String statusLabel,
+            String statusCss,
+            Instant confirmedAt,
+            Instant completedAt,
+            String note) {
+    }
+
+    public record TrainingHistoryStatsView(
+            long total,
+            long confirmed,
+            long completed,
+            long cancelledOrRejected) {
+    }
+
+    public record TrainingHistoryView(
+            List<TrainingSessionHistoryView> sessions,
+            TrainingHistoryStatsView stats) {
+    }
+
+    public record DailyTrainingFrequencyView(LocalDate date, String label, long checkIns) {}
+
+    public record HourlyTrainingFrequencyView(String timeSlot, long checkIns, int percentage) {}
+
+    public record MonthlyTrainingReportView(
+            LocalDate monthStart,
+            long totalCheckIns,
+            long activeMembers,
+            double averageVisitsPerMember,
+            String peakHourRange,
+            long peakHourCheckIns,
+            List<DailyTrainingFrequencyView> dailyFrequency,
+            List<HourlyTrainingFrequencyView> hourlyFrequency) {}
+
+    public record TrainerReviewView(String id, String trainerId, String trainerName, String trainerAvatarUrl,
+            String memberName, String memberPhone, int ratingStars, String comment, Instant createdAt) {}
+    public record TrainerReviewStatsView(long totalReviews, double averageRating, long fiveStarReviews,
+            long reviewsWithComment) {}
+    public record TrainerReviewListView(List<TrainerReviewView> reviews, TrainerReviewStatsView stats) {}
 
     public record ManualCheckInPayload(
             String memberIdentifier,

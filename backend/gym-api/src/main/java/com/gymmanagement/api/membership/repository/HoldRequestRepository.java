@@ -8,5 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface HoldRequestRepository extends JpaRepository<HoldRequest, UUID> {
     List<HoldRequest> findBySubscriptionMemberIdOrderBySubmittedAtDesc(UUID memberId);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"subscription", "subscription.member"})
     List<HoldRequest> findByStatusOrderBySubmittedAtAsc(HoldRequestStatus status);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"subscription", "subscription.member"})
+    org.springframework.data.domain.Page<HoldRequest> findByStatus(HoldRequestStatus status, org.springframework.data.domain.Pageable pageable);
 }

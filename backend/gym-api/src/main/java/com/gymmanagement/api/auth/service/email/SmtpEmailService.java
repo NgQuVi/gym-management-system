@@ -14,6 +14,30 @@ public class SmtpEmailService implements EmailService {
     private final JavaMailSender mailSender;
     private final String sender;
 
+    @Override
+    public void sendReceptionistTemporaryPassword(String email, String fullName, String phone, String temporaryPassword) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(sender);
+            helper.setTo(email);
+            helper.setSubject("Mật khẩu tạm tài khoản lễ tân PulseFit");
+            helper.setText("""
+                    Xin chào %s,
+
+                    Tài khoản lễ tân PulseFit của bạn đã được cấp mật khẩu tạm.
+                    Số điện thoại đăng nhập: %s
+                    Mật khẩu tạm thời: %s
+
+                    Vui lòng đăng nhập tại trang /login và đổi mật khẩu trước khi sử dụng hệ thống.
+                    Nếu bạn không yêu cầu thay đổi này, hãy liên hệ quản trị viên.
+                    """.formatted(fullName, phone, temporaryPassword), false);
+            mailSender.send(message);
+        } catch (MessagingException exception) {
+            throw new IllegalStateException("Không thể gửi email mật khẩu lễ tân.", exception);
+        }
+    }
+
     public SmtpEmailService(
             JavaMailSender mailSender,
             @Value("${spring.mail.username}") String sender) {
