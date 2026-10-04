@@ -9,4 +9,5 @@ public interface StaffRepository extends JpaRepository<Staff, UUID> {
     Optional<Staff> findByEmployeeCode(String employeeCode);
     Optional<Staff> findByAccountId(UUID accountId);
     boolean existsByEmployeeCode(String employeeCode);
+    boolean existsByEmployeeCodeAndIdNot(String employeeCode, UUID id);
 }

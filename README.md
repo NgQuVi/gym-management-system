@@ -17,6 +17,7 @@ Web Admin không phải một service riêng. Giao diện, controller và tài n
 - Xác thực JWT cho Mobile/API và session cho Web Admin.
 - Phân quyền `ADMIN`, `RECEPTIONIST`, `TRAINER`, `MEMBER`.
 - Admin quản lý hội viên, gói tập và tài khoản PT.
+- Admin quản lý lễ tân tại `/admin/receptionists`: thêm/sửa hồ sơ, tìm kiếm/lọc/phân trang, kích hoạt/ngừng hoạt động và cấp lại mật khẩu. Lễ tân phải đổi mật khẩu tạm trên cổng staff trước khi thao tác.
 - Member xem PT/lịch khả dụng, đặt/hủy lịch, xem lịch hẹn và đánh giá sau buổi tập.
 - PT quản lý lịch khả dụng, xử lý yêu cầu, hủy/hoàn thành buổi tập và xem thông báo.
 - Trừ lượt PT khi hoàn thành, giữ slot khi đặt và kiểm soát xung đột lịch.
@@ -102,3 +103,4 @@ flutter test
 - `application-local-secrets.yml` cũ không còn được nạp; chuyển các giá trị của file đó sang `.env`.
 - Tắt demo seeder, thay toàn bộ mật khẩu mặc định và cấu hình JWT/SMTP riêng trước khi triển khai thật.
 - Dùng `MAIL_DELIVERY=console` nếu không cần gửi email SMTP thật.
+- Với lễ tân mới, cấu hình `MAIL_DELIVERY=smtp` và các biến `SPRING_MAIL_*` để nhận mật khẩu tạm qua email. Chế độ console không gửi hoặc in mật khẩu; màn chi tiết báo rõ và cho phép cấp lại sau khi cấu hình SMTP. Xem [hướng dẫn quản lý lễ tân](docs/api/receptionist-management.md).

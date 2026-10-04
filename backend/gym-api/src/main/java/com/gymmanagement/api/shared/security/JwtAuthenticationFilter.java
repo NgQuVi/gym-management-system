@@ -38,11 +38,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             var claims = jwtService.parseAndValidate(header.substring(7), JwtService.ACCESS_TOKEN);
             var user = userRepository.findById(jwtService.getUserId(claims))
                     .filter(account -> account.isEnabled() && !account.isLocked())
+                    .filter(account -> account.getCredentialVersion() == jwtService.getCredentialVersion(claims))
                     .orElseThrow(() -> new InvalidTokenException("Tài khoản không tồn tại hoặc đã bị khóa"));
             var authentication = new UsernamePasswordAuthenticationToken(
                     user.getId().toString(), null,
                     List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
             SecurityContextHolder.getContext().setAuthentication(authentication);
+            if (user.getRole() == com.gymmanagement.api.auth.entity.UserRole.RECEPTIONIST
+                    && user.isMustChangePassword()
+                    && !java.util.Set.of("/api/v1/auth/me", "/api/v1/auth/change-password", "/api/v1/auth/logout")
+                            .contains(request.getServletPath())) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"code\":\"PASSWORD_CHANGE_REQUIRED\",\"message\":\"Vui lòng đổi mật khẩu tạm trước khi tiếp tục\"}");
+                return;
+            }
             chain.doFilter(request, response);
         } catch (JwtException | InvalidTokenException exception) {
             SecurityContextHolder.clearContext();

@@ -11,6 +11,11 @@ public class ConsoleEmailService implements EmailService {
     private static final Logger log = LoggerFactory.getLogger(ConsoleEmailService.class);
 
     @Override
+    public void sendReceptionistTemporaryPassword(String email, String fullName, String phone, String temporaryPassword) {
+        log.info("[MOCK EMAIL] Receptionist temporary-password notification prepared for {}", email);
+    }
+
+    @Override
     public void sendTemporaryPassword(String email, String fullName, String phone, String temporaryPassword) {
         log.info("[MOCK EMAIL] Temporary-password notification prepared for {}", email);
     }
