@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: 8080
 
 spring:
   application:
@@ -68,7 +68,7 @@ springdoc:
     path: /swagger-ui.html
 
 gym:
-  api-base-url: ${GYM_API_BASE_URL:http://localhost:8081}
+  api-base-url: ${GYM_API_BASE_URL:http://localhost:8080}
   cors:
     allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*
 
@@ -90,4 +90,4 @@ vnpay:
   tmn-code: ${VNPAY_TMN_CODE:PGKT4W95}
   hash-secret: ${VNPAY_HASH_SECRET:IWMSWGYRQSJWSPXZMBKNMWYZMZTPQVRK}
   pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-  return-url: ${VNPAY_RETURN_URL:http://10.0.2.2:8081/api/v1/payments/vnpay/return}
+  return-url: ${VNPAY_RETURN_URL:http://10.0.2.2:8080/api/v1/payments/vnpay/return}
