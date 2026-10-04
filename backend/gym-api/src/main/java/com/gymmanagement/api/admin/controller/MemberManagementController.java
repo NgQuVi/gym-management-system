@@ -110,6 +110,7 @@ public class MemberManagementController {
             addShell(model, portal, principal);
             model.addAttribute("member", memberClient.findById(principal, memberId));
             try { model.addAttribute("subscriptions", memberClient.findSubscriptions(principal, memberId)); } catch (MemberClientException ignored) {}
+            try { model.addAttribute("packages", memberClient.findPackages(principal)); } catch (MemberClientException ignored) {}
             try { model.addAttribute("checkIns", memberClient.findCheckIns(principal, memberId)); } catch (MemberClientException ignored) {}
             try { model.addAttribute("measurements", memberClient.findMeasurements(principal, memberId)); } catch (MemberClientException ignored) {}
             return "members/detail";
@@ -117,6 +118,27 @@ public class MemberManagementController {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
             return "redirect:/" + portal + "/members";
         }
+    }
+
+    @PostMapping("/{memberId}/subscriptions")
+    public String addSubscription(
+            @PathVariable String portal,
+            @PathVariable String memberId,
+            @RequestParam String packageId,
+            @RequestParam(required = false) String startDate,
+            @AuthenticationPrincipal GymApiPrincipal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            java.time.LocalDate parsedStartDate = (startDate != null && !startDate.isBlank())
+                    ? java.time.LocalDate.parse(startDate)
+                    : null;
+            memberClient.createSubscription(principal, memberId,
+                    new GymApiMemberClient.CreateSubscriptionPayload(packageId, parsedStartDate));
+            redirectAttributes.addFlashAttribute("successMessage", "Đã thêm gói tập thành công cho hội viên.");
+        } catch (Exception exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+        }
+        return "redirect:/" + portal + "/members/" + memberId;
     }
 
     @GetMapping("/{memberId}/edit")

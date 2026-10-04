@@ -328,3 +328,18 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .management-actions { display: block; }
   .action-buttons { justify-content: flex-start; margin-top: 18px; }
 }
+
+dialog.modal {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 480px;
+  width: 90%;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(32, 38, 56, 0.2);
+}
+dialog.modal::backdrop {
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+}
+

@@ -127,6 +127,7 @@ public class Member {
     public Double getHeight() { return height; }
     public void setHeight(Double height) { this.height = height; }
     public LocalDate getMembershipEndDate() { return membershipEndDate; }
+    public void setMembershipEndDate(LocalDate membershipEndDate) { this.membershipEndDate = membershipEndDate; }
     public boolean isActive() { return active; }
     public AppUser getAccount() { return account; }
     public Instant getCreatedAt() { return createdAt; }

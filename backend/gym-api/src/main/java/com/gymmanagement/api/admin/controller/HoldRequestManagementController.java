@@ -2,6 +2,7 @@ package com.gymmanagement.api.admin.controller;
 
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import com.gymmanagement.api.membership.dto.HoldRequestResponse;
+import com.gymmanagement.api.membership.dto.RejectHoldRequestRequest;
 import com.gymmanagement.api.membership.service.AdminHoldRequestService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -11,11 +12,16 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.UUID;
 
 @Controller
-@RequestMapping("/admin/hold-requests")
+@RequestMapping("/{portal:admin|staff}/hold-requests")
 public class HoldRequestManagementController {
 
     private final AdminHoldRequestService service;
@@ -25,10 +31,11 @@ public class HoldRequestManagementController {
     }
 
     @GetMapping
-    public String list(@AuthenticationPrincipal GymApiPrincipal principal,
+    public String list(@PathVariable String portal,
+                       @AuthenticationPrincipal GymApiPrincipal principal,
                        @RequestParam(defaultValue = "0") int page,
                        Model model) {
-        addShell(model, principal);
+        addShell(model, portal, principal);
         
         Pageable pageable = PageRequest.of(page, 10, Sort.by("submittedAt").ascending());
         Page<HoldRequestResponse> requestPage = service.getPendingRequests(pageable);
@@ -37,13 +44,44 @@ public class HoldRequestManagementController {
         return "hold-requests/list";
     }
 
-    private void addShell(Model model, GymApiPrincipal principal) {
+    @PostMapping("/{id}/approve")
+    public String approve(@PathVariable String portal,
+                          @PathVariable UUID id,
+                          @AuthenticationPrincipal GymApiPrincipal principal,
+                          RedirectAttributes redirectAttributes) {
+        try {
+            service.approveRequest(id, UUID.fromString(principal.id()));
+            redirectAttributes.addFlashAttribute("successMessage", "Đã duyệt yêu cầu bảo lưu thành công.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage());
+        }
+        return "redirect:/" + portal + "/hold-requests";
+    }
+
+    @PostMapping("/{id}/reject")
+    public String reject(@PathVariable String portal,
+                         @PathVariable UUID id,
+                         @RequestParam String rejectReason,
+                         @AuthenticationPrincipal GymApiPrincipal principal,
+                         RedirectAttributes redirectAttributes) {
+        try {
+            service.rejectRequest(id, new RejectHoldRequestRequest(rejectReason), UUID.fromString(principal.id()));
+            redirectAttributes.addFlashAttribute("successMessage", "Đã từ chối yêu cầu bảo lưu thành công.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage());
+        }
+        return "redirect:/" + portal + "/hold-requests";
+    }
+
+    private void addShell(Model model, String portal, GymApiPrincipal principal) {
         boolean isAdmin = "ADMIN".equals(principal.role());
         model.addAttribute("active", "hold-requests");
         model.addAttribute("phone", principal.phone());
         model.addAttribute("fullName", principal.fullName());
-        model.addAttribute("roleName", "Quản trị viên");
+        model.addAttribute("roleName", isAdmin ? "Quản trị viên" : "Nhân viên lễ tân");
         model.addAttribute("isAdmin", isAdmin);
-        model.addAttribute("basePath", isAdmin ? "/admin" : "/staff");
+        model.addAttribute("basePath", "/" + portal);
     }
 }
+
+

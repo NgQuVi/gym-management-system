@@ -7,6 +7,17 @@
     .action-group { display: flex; gap: 8px; }
     .btn-approve { background: #10b981; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; }
     .btn-reject { background: #ef4444; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; }
+    .flash-success { background: #d1fae5; color: #065f46; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+    .flash-error { background: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1000; align-items:center; justify-content:center; }
+    .modal-overlay.is-open { display:flex; }
+    .modal-box { background:#fff; border-radius:12px; padding:24px; width:100%; max-width:440px; }
+    .modal-box h3 { margin:0 0 12px; }
+    .modal-box textarea { width:100%; min-height:80px; border:1px solid #d1d5db; border-radius:8px; padding:8px; font-size:14px; resize:vertical; box-sizing:border-box; }
+    .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+    .modal-actions button { padding:6px 16px; border-radius:6px; border:none; cursor:pointer; font-size:14px; }
+    .modal-actions .btn-cancel { background:#e5e7eb; color:#374151; }
+    .modal-actions .btn-confirm-reject { background:#ef4444; color:#fff; }
   </style>
 </head>
 <body class="app-page">
@@ -16,6 +27,9 @@
     <header class="content-header">
       <div><span class="eyebrow">Hội viên</span><h1>Duyệt bảo lưu</h1><p>Xem và xử lý các yêu cầu bảo lưu gói tập từ hội viên.</p></div>
     </header>
+
+    <div class="flash-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="flash-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
     <section class="table-card" th:if="${requestPage != null}">
       <div class="table-summary"><strong th:text="${requestPage.totalElements}">0</strong> yêu cầu chờ xử lý</div>
@@ -30,8 +44,11 @@
             <td th:text="${#temporals.format(req.submittedAt, 'dd/MM/yyyy HH:mm')}">Ngày</td>
             <td>
               <div class="action-group">
-                <button class="btn-approve" th:attr="onclick=|approveRequest('${req.id}')|">Duyệt</button>
-                <button class="btn-reject" th:attr="onclick=|rejectRequest('${req.id}')|">Từ chối</button>
+                <form th:action="@{${basePath} + '/hold-requests/' + ${req.id} + '/approve'}" method="post" style="display:inline"
+                      onsubmit="return confirm('Bạn có chắc chắn muốn duyệt yêu cầu này?')">
+                  <button type="submit" class="btn-approve">Duyệt</button>
+                </form>
+                <button class="btn-reject" th:attr="onclick=|openRejectModal('${req.id}')|">Từ chối</button>
               </div>
             </td>
           </tr>
@@ -47,29 +64,37 @@
     </section>
   </main>
 </div>
-<script>
-  async function approveRequest(id) {
-    if (!confirm('Bạn có chắc chắn muốn duyệt yêu cầu này?')) return;
-    try {
-      const res = await fetch(`/api/v1/admin/hold-requests/${id}/approve`, { method: 'PUT' });
-      if (res.ok) window.location.reload();
-      else alert('Có lỗi xảy ra khi duyệt.');
-    } catch (e) { alert('Lỗi mạng!'); }
-  }
 
-  async function rejectRequest(id) {
-    const reason = prompt('Nhập lý do từ chối:');
-    if (!reason) return;
-    try {
-      const res = await fetch(`/api/v1/admin/hold-requests/${id}/reject`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: reason })
-      });
-      if (res.ok) window.location.reload();
-      else alert('Có lỗi xảy ra khi từ chối.');
-    } catch (e) { alert('Lỗi mạng!'); }
+<!-- Reject Modal -->
+<div class="modal-overlay" id="rejectModal">
+  <div class="modal-box">
+    <h3>Từ chối yêu cầu bảo lưu</h3>
+    <form id="rejectForm" th:action="@{${basePath} + '/hold-requests'}" method="post">
+      <textarea name="rejectReason" id="rejectReasonInput" placeholder="Nhập lý do từ chối..." required></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeRejectModal()">Hủy</button>
+        <button type="submit" class="btn-confirm-reject">Xác nhận từ chối</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script th:inline="javascript">
+  const currentBasePath = /*[[${basePath}]]*/ '/admin';
+  function openRejectModal(id) {
+    const modal = document.getElementById('rejectModal');
+    const form = document.getElementById('rejectForm');
+    form.action = currentBasePath + '/hold-requests/' + id + '/reject';
+    document.getElementById('rejectReasonInput').value = '';
+    modal.classList.add('is-open');
   }
+  function closeRejectModal() {
+    document.getElementById('rejectModal').classList.remove('is-open');
+  }
+  document.getElementById('rejectModal').addEventListener('click', function(e) {
+    if (e.target === this) closeRejectModal();
+  });
 </script>
 </body>
 </html>
+

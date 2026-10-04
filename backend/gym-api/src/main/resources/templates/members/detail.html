@@ -33,7 +33,10 @@
     </section>
 
     <section th:if="${subscriptions != null}" class="member-section">
-      <h2>Gói tập</h2>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="margin: 0;">Gói tập</h2>
+        <button type="button" class="primary-button" style="margin-top: 0; min-height: 38px; padding: 0 16px; font-size: 14px;" onclick="document.getElementById('addSubscriptionModal').showModal()">+ Thêm gói tập</button>
+      </div>
       <p th:if="${#lists.isEmpty(subscriptions)}">Hội viên chưa đăng ký gói tập nào.</p>
       <table th:unless="${#lists.isEmpty(subscriptions)}" class="data-table">
         <thead><tr><th>Tên gói</th><th>Thời hạn (ngày)</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Buổi PT còn lại</th><th>Trạng thái</th></tr></thead>
@@ -96,6 +99,33 @@
         </form>
       </div>
     </section>
+
+    <dialog id="addSubscriptionModal" class="modal">
+      <div class="modal-content">
+        <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 18px;">Thêm gói tập cho hội viên</h3>
+        <form th:action="${basePath + '/members/' + member.id + '/subscriptions'}" method="post" style="display: flex; flex-direction: column; gap: 16px;">
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Chọn gói tập <span style="color: #d64242;">*</span></label>
+            <select name="packageId" required style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft);">
+              <option value="" disabled selected>-- Chọn gói tập --</option>
+              <option th:each="pkg : ${packages}" 
+                      th:value="${pkg.id()}" 
+                      th:text="${pkg.name() + ' (' + pkg.durationDays() + ' ngày - ' + #numbers.formatDecimal(pkg.price(), 0, 'COMMA', 0, 'POINT') + 'đ)'}">
+              </option>
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Ngày bắt đầu</label>
+            <input type="date" name="startDate" th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft);">
+            <small style="color: var(--muted); font-size: 12px; margin-top: 4px; display: block;">Mặc định là ngày hôm nay nếu để trống</small>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px;">
+            <button type="button" class="secondary-button" onclick="document.getElementById('addSubscriptionModal').close()">Hủy</button>
+            <button type="submit" class="primary-button" style="margin-top: 0; min-height: 40px;">Xác nhận thêm</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
   </main>
 </div>
 </body>
