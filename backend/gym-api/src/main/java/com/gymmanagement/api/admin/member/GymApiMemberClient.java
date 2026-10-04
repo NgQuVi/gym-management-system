@@ -96,6 +96,16 @@ public class GymApiMemberClient {
                 .body(new ParameterizedTypeReference<>() {}));
     }
 
+    public SubscriptionView createSubscription(GymApiPrincipal principal, String memberId, CreateSubscriptionPayload payload) {
+        return authorized(principal, token -> restClient.post()
+                .uri("/api/v1/members/{memberId}/subscriptions", memberId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(SubscriptionView.class));
+    }
+
     public List<CheckInView> findCheckIns(GymApiPrincipal principal, String memberId) {
         return authorized(principal, token -> restClient.get()
                 .uri("/api/v1/members/{memberId}/check-ins", memberId)
@@ -518,6 +528,11 @@ public class GymApiMemberClient {
             Integer durationDays,
             BigDecimal price,
             Integer ptSessionsIncluded) {
+    }
+
+    public record CreateSubscriptionPayload(
+            String packageId,
+            LocalDate startDate) {
     }
 
     public record SlotEntry(

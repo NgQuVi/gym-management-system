@@ -1,8 +1,16 @@
 package com.gymmanagement.api.membership.service;
 
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.member.entity.Member;
+import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.dto.MemberSubscriptionResponse;
+import com.gymmanagement.api.membership.entity.MemberSubscription;
+import com.gymmanagement.api.membership.entity.MembershipPackage;
+import com.gymmanagement.api.membership.entity.PackageStatus;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
+import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,9 +20,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class MemberSubscriptionService {
     private final MemberSubscriptionRepository subscriptionRepository;
+    private final MemberRepository memberRepository;
+    private final MembershipPackageRepository packageRepository;
 
-    public MemberSubscriptionService(MemberSubscriptionRepository subscriptionRepository) {
+    public MemberSubscriptionService(
+            MemberSubscriptionRepository subscriptionRepository,
+            MemberRepository memberRepository,
+            MembershipPackageRepository packageRepository) {
         this.subscriptionRepository = subscriptionRepository;
+        this.memberRepository = memberRepository;
+        this.packageRepository = packageRepository;
     }
 
     @Transactional(readOnly = true)
@@ -31,5 +46,42 @@ public class MemberSubscriptionService {
         return subscriptionRepository
                 .findFirstByMemberIdAndStatusOrderByEndDateDesc(memberId, SubscriptionStatus.ACTIVE)
                 .map(MemberSubscriptionResponse::from);
+    }
+
+    @Transactional
+    public MemberSubscriptionResponse createSubscription(
+            UUID memberId,
+            UUID packageId,
+            LocalDate startDate,
+            AppUser createdBy) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin hội viên"));
+
+        MembershipPackage pkg = packageRepository.findById(packageId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy gói tập"));
+
+        if (pkg.getStatus() != PackageStatus.ACTIVE) {
+            throw new IllegalStateException("Gói tập này hiện không ở trạng thái hoạt động");
+        }
+
+        LocalDate effectiveStartDate = (startDate != null) ? startDate : LocalDate.now();
+        LocalDate endDate = effectiveStartDate.plusDays(pkg.getDurationDays());
+
+        MemberSubscription subscription = new MemberSubscription(
+                member,
+                pkg,
+                createdBy,
+                effectiveStartDate,
+                endDate
+        );
+
+        subscription = subscriptionRepository.save(subscription);
+
+        if (member.getMembershipEndDate() == null || endDate.isAfter(member.getMembershipEndDate())) {
+            member.setMembershipEndDate(endDate);
+            memberRepository.save(member);
+        }
+
+        return MemberSubscriptionResponse.from(subscription);
     }
 }

@@ -36,6 +36,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.repository.AppUserRepository;
+import com.gymmanagement.api.membership.dto.CreateSubscriptionRequest;
+import org.springframework.http.HttpStatus;
+
 @RestController
 @RequestMapping("/api/v1/members")
 public class MemberController {
@@ -43,6 +48,7 @@ public class MemberController {
     private final CheckInService checkInService;
     private final BodyMeasurementService measurementService;
     private final MemberService memberService;
+    private final AppUserRepository appUserRepository;
 
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('MEMBER')")
@@ -56,11 +62,13 @@ public class MemberController {
             MemberService memberService,
             MemberSubscriptionService subscriptionService,
             CheckInService checkInService,
-            BodyMeasurementService measurementService) {
+            BodyMeasurementService measurementService,
+            AppUserRepository appUserRepository) {
         this.memberService = memberService;
         this.subscriptionService = subscriptionService;
         this.checkInService = checkInService;
         this.measurementService = measurementService;
+        this.appUserRepository = appUserRepository;
     }
 
     @GetMapping
@@ -132,6 +140,21 @@ public class MemberController {
         return subscriptionService.findActiveByMember(memberId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/{memberId}/subscriptions")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Đăng ký gói tập cho hội viên")
+    public ResponseEntity<MemberSubscriptionResponse> createSubscription(
+            @PathVariable UUID memberId,
+            @Valid @RequestBody CreateSubscriptionRequest request,
+            Authentication authentication) {
+        AppUser currentUser = appUserRepository.findById(UUID.fromString(authentication.getName()))
+                .orElse(null);
+        MemberSubscriptionResponse response = subscriptionService.createSubscription(
+                memberId, request.packageId(), request.startDate(), currentUser);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{memberId}/check-ins")
