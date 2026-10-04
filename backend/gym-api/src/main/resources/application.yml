@@ -24,7 +24,7 @@ spring:
       max-request-size: 6MB
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${GYM_DB_NAME:gym_db}?sslMode=${MYSQL_SSL_MODE:PREFERRED}&serverTimezone=UTC}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${GYM_DB_NAME:gym_db}?sslMode=${MYSQL_SSL_MODE:PREFERRED}&serverTimezone=UTC&characterEncoding=UTF-8}
     username: ${SPRING_DATASOURCE_USERNAME:${MYSQL_USER:gym_user}}
     password: ${SPRING_DATASOURCE_PASSWORD:${MYSQL_PASSWORD:}}
   jpa:
@@ -68,7 +68,7 @@ springdoc:
     path: /swagger-ui.html
 
 gym:
-  api-base-url: ${GYM_API_BASE_URL:http://10.0.2.2:8081}
+  api-base-url: ${GYM_API_BASE_URL:http://localhost:8081}
   cors:
     allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*
 

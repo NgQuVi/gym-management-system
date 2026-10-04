@@ -27,6 +27,7 @@ public record MemberProfileResponse(
         Double weight,
         Double bmi,
         String activePackageName,
+        String activePackageStatus,
         @JsonFormat(pattern = "dd/MM/yyyy")
         LocalDate membershipEndDate
 ) {
@@ -47,6 +48,7 @@ public record MemberProfileResponse(
 
         String packageName = activeSub != null ? activeSub.getMembershipPackage().getName() : null;
         LocalDate endDate = activeSub != null ? activeSub.getEndDate() : null;
+        String status = activeSub != null ? activeSub.getStatus().name() : null;
 
         return new MemberProfileResponse(
                 profile.getId(),
@@ -63,6 +65,7 @@ public record MemberProfileResponse(
                 weight,
                 bmi,
                 packageName,
+                status,
                 endDate
         );
     }

@@ -76,6 +76,11 @@ class ProfilePage extends ConsumerWidget {
                     value.activePackageName!,
                   ),
                   _ProfileRow(
+                    Icons.info_outline,
+                    'Trạng thái',
+                    value.activePackageStatus == 'ON_HOLD' ? 'Đang bảo lưu' : (value.activePackageStatus == 'ACTIVE' ? 'Đang kích hoạt' : 'Không xác định'),
+                  ),
+                  _ProfileRow(
                     Icons.date_range,
                     'Ngày hết hạn',
                     value.membershipEndDate ?? 'Không có',

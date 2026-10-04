@@ -13,6 +13,7 @@ class MemberProfileModel {
   final double? weight;
   final double? bmi;
   final String? activePackageName;
+  final String? activePackageStatus;
   final String? membershipEndDate;
 
   MemberProfileModel({
@@ -30,6 +31,7 @@ class MemberProfileModel {
     this.weight,
     this.bmi,
     this.activePackageName,
+    this.activePackageStatus,
     this.membershipEndDate,
   });
 
@@ -51,6 +53,7 @@ class MemberProfileModel {
       weight: (json['weight'] as num?)?.toDouble(),
       bmi: (json['bmi'] as num?)?.toDouble(),
       activePackageName: json['activePackageName'],
+      activePackageStatus: json['activePackageStatus'],
       membershipEndDate: json['membershipEndDate'] is List 
           ? '${json['membershipEndDate'][2]}/${json['membershipEndDate'][1]}/${json['membershipEndDate'][0]}' 
           : json['membershipEndDate']?.toString(),
