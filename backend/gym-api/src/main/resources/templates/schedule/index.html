@@ -55,18 +55,20 @@
     }
     .reset-btn:hover { color: #252b3c; }
 
-    /* Stats bar */
+    /* Schedule summary */
     .schedule-stats {
-      display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 24px; overflow: hidden; border: 1px solid var(--border);
+      border-radius: 13px; background: #fff;
     }
     .stat-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px;
-      border-radius: 20px; font-size: 13px; font-weight: 650; border: 1px solid transparent;
+      display: grid; gap: 5px; padding: 15px 18px; color: var(--muted);
+      font-size: 12px; font-weight: 650; border-right: 1px solid var(--border);
     }
-    .stat-chip.total    { background: #f0f4ff; color: #1768f7; border-color: #c8d9fd; }
-    .stat-chip.confirm  { background: #edfaf4; color: #14804a; border-color: #b3e8ce; }
-    .stat-chip.pending  { background: #fff8ec; color: #b45309; border-color: #fde68a; }
-    .stat-chip.done     { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+    .stat-chip:last-child { border-right: 0; }
+    .stat-chip strong { color: #202638; font-size: 22px; line-height: 1; }
+    .stat-chip.confirm strong { color: #14804a; }
+    .stat-chip.pending strong { color: #b45309; }
 
     /* Weekly grid */
     .schedule-grid {
@@ -172,6 +174,9 @@
       .schedule-toolbar { flex-direction: column; align-items: stretch; }
       .schedule-nav { justify-content: center; }
       .view-toggle { align-self: center; }
+      .schedule-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-chip:nth-child(2) { border-right: 0; }
+      .stat-chip:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
     }
   </style>
 </head>
@@ -258,19 +263,19 @@
       </div>
     </div>
 
-    <!-- Stats chips -->
+    <!-- Schedule summary -->
     <div class="schedule-stats" th:if="${schedule != null}">
       <span class="stat-chip total">
-        📋 Tổng cộng: <strong th:text="${schedule.totalBookings()}">0</strong> buổi dạy
+        Tổng lịch dạy <strong th:text="${schedule.totalBookings()}">0</strong>
       </span>
       <span class="stat-chip confirm">
-        ✅ Đã xác nhận: <strong th:text="${schedule.totalConfirmed()}">0</strong>
+        Đã xác nhận <strong th:text="${schedule.totalConfirmed()}">0</strong>
       </span>
       <span class="stat-chip pending">
-        ⏳ Chờ duyệt: <strong th:text="${schedule.totalPending()}">0</strong>
+        Chờ xác nhận <strong th:text="${schedule.totalPending()}">0</strong>
       </span>
       <span class="stat-chip done">
-        🏁 Đã hoàn thành: <strong th:text="${schedule.totalCompleted()}">0</strong>
+        Đã hoàn thành <strong th:text="${schedule.totalCompleted()}">0</strong>
       </span>
     </div>
 

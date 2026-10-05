@@ -7,34 +7,6 @@
   <link rel="stylesheet" th:href="@{/css/app.css}">
   <style>
     /* ── Operations-specific layout & components (reusing design tokens) ── */
-    .ops-live-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: #ecf8f1;
-      border: 1px solid #c2ebcf;
-      color: #156f3d;
-      font-size: 12px;
-      font-weight: 750;
-      letter-spacing: .04em;
-      text-transform: uppercase;
-    }
-    .ops-live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #1cb35b;
-      box-shadow: 0 0 0 3px rgba(28, 179, 91, .25);
-      animation: opsPulse 1.8s infinite;
-    }
-    @keyframes opsPulse {
-      0% { box-shadow: 0 0 0 0 rgba(28, 179, 91, .45); }
-      70% { box-shadow: 0 0 0 7px rgba(28, 179, 91, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(28, 179, 91, 0); }
-    }
-
     /* KPI Grid */
     .ops-kpi-grid {
       display: grid;
@@ -55,7 +27,6 @@
     .ops-kpi-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       margin-bottom: 12px;
     }
     .ops-kpi-title {
@@ -64,14 +35,6 @@
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: .06em;
-    }
-    .ops-kpi-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      font-size: 18px;
     }
     .ops-kpi-value {
       font-size: clamp(28px, 3.2vw, 38px);
@@ -227,6 +190,7 @@
       align-items: center;
       gap: 12px;
     }
+    .ops-action-bar .primary-button { white-space: nowrap; }
     .ops-modal-backdrop {
       display: none;
       position: fixed;
@@ -312,8 +276,70 @@
       color: var(--muted);
       cursor: pointer;
       user-select: none;
+      white-space: nowrap;
     }
 
+    .operations-filters {
+      display: grid;
+      grid-template-columns: minmax(260px, 2fr) minmax(190px, 1fr) minmax(180px, 1fr) minmax(155px, .8fr) 78px 86px;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      padding: 14px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+    .operations-filters input,
+    .operations-filters select {
+      width: 100%;
+      height: 44px;
+      padding: 0 13px;
+      border: 1px solid #dfe2ec;
+      border-radius: 10px;
+      background: #fff;
+      color: #252b3c;
+      outline: none;
+    }
+    .operations-filters input:focus,
+    .operations-filters select:focus {
+      border-color: #1768f7;
+      box-shadow: 0 0 0 3px rgba(23, 104, 247, .1);
+    }
+    .operations-filters .search-box input {
+      padding-left: 39px;
+    }
+    .operations-filters .filter-button,
+    .operations-filter-reset {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 750;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .operations-filters .filter-button {
+      width: 100%;
+      padding: 0 14px;
+    }
+    .operations-filter-reset {
+      border: 1px solid #d8dbea;
+      background: #fff;
+      color: #4f586d;
+    }
+    .operations-filter-reset:hover {
+      border-color: #b9c7df;
+      background: #f7f9fd;
+      color: #1768f7;
+    }
+
+    @media (max-width: 1280px) {
+      .operations-filters { grid-template-columns: 1fr 1fr; }
+      .operations-filters .search-box,
+      .operations-filters input[type="date"] { grid-column: 1 / -1; }
+    }
     @media (max-width: 1024px) {
       .ops-kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .ops-split-grid { grid-template-columns: 1fr; }
@@ -322,6 +348,9 @@
       .ops-kpi-grid { grid-template-columns: 1fr; }
       .content-header { flex-direction: column; align-items: stretch; gap: 14px; }
       .ops-action-bar { flex-wrap: wrap; }
+      .operations-filters { grid-template-columns: 1fr; }
+      .operations-filters .search-box,
+      .operations-filters input[type="date"] { grid-column: auto; }
     }
   </style>
 </head>
@@ -333,23 +362,15 @@
     <!-- Header -->
     <header class="content-header">
       <div>
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom: 8px;">
-          <span class="eyebrow" style="margin-bottom:0;">Giám sát Vận hành</span>
-          <span class="ops-live-pill">
-            <span class="ops-live-dot"></span> Trực tiếp
-          </span>
-        </div>
+        <span class="eyebrow">Giám sát Vận hành</span>
         <h1>Theo dõi Check-in / Check-out</h1>
         <p>Giám sát tình trạng ra vào và lưu lượng hội viên đang tập luyện tại các cửa/khu vực trên toàn hệ thống.</p>
       </div>
 
       <div class="ops-action-bar">
-        <a th:href="@{/admin/operations/training-history}" class="secondary-button" style="display:inline-flex; align-items:center; gap:6px;">
-          <span>☷ Lịch sử buổi PT</span>
-        </a>
         <label class="auto-refresh-toggle" title="Tự động tải lại số liệu sau mỗi 15 giây">
           <input type="checkbox" id="autoRefreshCheckbox" checked>
-          <span>Tự động cập nhật (15s)</span>
+          <span>Tự động cập nhật</span>
         </label>
 
         <a th:href="@{/admin/operations(date=${currentDateStr}, gate=${selectedGate}, status=${selectedStatus}, query=${query})}"
@@ -373,7 +394,6 @@
       <article class="ops-kpi-card">
         <div class="ops-kpi-header">
           <span class="ops-kpi-title">Đang có mặt tại phòng</span>
-          <span class="ops-kpi-icon" style="background:#edf4ff; color:#1768f7;">🏋</span>
         </div>
         <div class="ops-kpi-value">
           <span th:text="${stats.currentlyInGym()}">0</span>
@@ -390,7 +410,6 @@
       <article class="ops-kpi-card">
         <div class="ops-kpi-header">
           <span class="ops-kpi-title">Tổng Check-in hôm nay</span>
-          <span class="ops-kpi-icon" style="background:#ecf8f1; color:#14804a;">↘</span>
         </div>
         <div class="ops-kpi-value">
           <span th:text="${stats.todayCheckIns()}">0</span>
@@ -405,7 +424,6 @@
       <article class="ops-kpi-card">
         <div class="ops-kpi-header">
           <span class="ops-kpi-title">Tổng Check-out hôm nay</span>
-          <span class="ops-kpi-icon" style="background:#f4f6fb; color:#475569;">↗</span>
         </div>
         <div class="ops-kpi-value">
           <span th:text="${stats.todayCheckOuts()}">0</span>
@@ -420,7 +438,6 @@
       <article class="ops-kpi-card">
         <div class="ops-kpi-header">
           <span class="ops-kpi-title">Khung giờ cao điểm</span>
-          <span class="ops-kpi-icon" style="background:#fff8ec; color:#b45309;">⚡</span>
         </div>
         <div class="ops-kpi-value" style="font-size: clamp(20px, 2.3vw, 28px);" th:text="${stats.peakHourRange()}">
           17:00 - 19:00
@@ -431,73 +448,7 @@
       </article>
     </section>
 
-    <!-- ══ 2. SPLIT SECTION: GATES TRAFFIC & HOURLY BREAKDOWN ══════════════ -->
-    <div class="ops-split-grid">
-
-      <!-- Left: Traffic by Gate & Area -->
-      <section class="ops-panel-card">
-        <div class="ops-panel-head">
-          <h2><span>🚪</span> Lưu lượng theo Cửa & Khu vực</h2>
-          <span style="font-size:12px; font-weight:700; color:var(--muted);">
-            Sức chứa tối đa: <strong th:text="${stats != null ? stats.capacityLimit() : 150}">150</strong>
-          </span>
-        </div>
-
-        <div class="gate-traffic-list" th:if="${gateTraffic != null and !gateTraffic.isEmpty()}">
-          <div class="gate-traffic-item" th:each="gate : ${gateTraffic}">
-            <div class="gate-item-row">
-              <div>
-                <span class="gate-item-name" th:text="${gate.gateName()}">Cổng chính</span>
-                <div class="gate-item-area" th:text="${gate.areaName()}">Tầng 1 - Khu tập</div>
-              </div>
-              <div class="gate-item-stats">
-                <span class="gate-inside-badge" th:text="${gate.currentInside()} + ' đang tập'">0 đang tập</span>
-                <span class="gate-total-count" th:text="'Tổng lượt vào: ' + ${gate.todayTotal()}">Tổng: 0</span>
-              </div>
-            </div>
-            <div class="gate-progress-track">
-              <div class="gate-progress-bar"
-                   th:style="'width: ' + ${gate.percentage()} + '%;'"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right: Hourly distribution -->
-      <section class="ops-panel-card">
-        <div class="ops-panel-head">
-          <h2><span>📊</span> Phân bổ lưu lượng theo giờ</h2>
-          <div style="display:flex; align-items:center; gap:12px; font-size:11px; font-weight:700;">
-            <span style="display:flex; align-items:center; gap:4px; color:#1768f7;">
-              <span style="width:8px; height:8px; border-radius:2px; background:#1768f7;"></span> Vào
-            </span>
-            <span style="display:flex; align-items:center; gap:4px; color:#64748b;">
-              <span style="width:8px; height:8px; border-radius:2px; background:#94a3b8;"></span> Ra
-            </span>
-          </div>
-        </div>
-
-        <div class="hourly-traffic-list" th:if="${hourlyTraffic != null}">
-          <div class="hourly-row" th:each="hour : ${hourlyTraffic}">
-            <span class="hourly-time" th:text="${hour.timeSlot()}">06:00 - 08:00</span>
-            <div class="hourly-bars">
-              <div class="hourly-bar-in"
-                   th:style="'width: ' + ${hour.checkIns() > 0 ? (hour.checkIns() * 7 + 10) : 0} + 'px; max-width: 100%;'"></div>
-              <div class="hourly-bar-out"
-                   th:style="'width: ' + ${hour.checkOuts() > 0 ? (hour.checkOuts() * 7 + 10) : 0} + 'px; max-width: 100%;'"></div>
-            </div>
-            <div class="hourly-counts">
-              <span style="color:#1768f7;" th:text="${hour.checkIns()}">0</span>
-              <span style="color:#94a3b8;">/</span>
-              <span style="color:#64748b;" th:text="${hour.checkOuts()}">0</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </div>
-
-    <!-- ══ 3. REAL-TIME LOG TABLE SECTION ═════════════════════════════════ -->
+    <!-- Real-time log table -->
     <section class="table-card">
       <div class="table-summary" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
         <div>
@@ -510,27 +461,27 @@
       </div>
 
       <!-- Filters Form -->
-      <form class="member-filters" method="get" th:action="@{/admin/operations}" style="border-bottom: 1px solid var(--border); padding: 14px 20px; display:flex; flex-wrap:wrap; gap:10px;">
-        <label class="search-box" style="flex: 1 1 220px;">
+      <form class="operations-filters" method="get" th:action="@{/admin/operations}">
+        <label class="search-box">
           <span>⌕</span>
           <input name="query" th:value="${query}" placeholder="Tìm theo tên, SĐT hoặc mã hội viên...">
         </label>
 
-        <select name="gate" style="flex: 0 0 200px;">
+        <select name="gate">
           <option value="">-- Tất cả cửa / khu vực --</option>
           <option th:each="g : ${gateOptions}" th:value="${g}" th:text="${g}" th:selected="${g == selectedGate}"></option>
         </select>
 
-        <select name="status" style="flex: 0 0 170px;">
+        <select name="status">
           <option value="">-- Tất cả trạng thái --</option>
           <option value="IN_GYM" th:selected="${selectedStatus == 'IN_GYM'}">Đang trong phòng tập</option>
           <option value="CHECKED_OUT" th:selected="${selectedStatus == 'CHECKED_OUT'}">Đã check-out (ra về)</option>
         </select>
 
-        <input type="date" name="date" th:value="${currentDateStr}" style="height:40px; padding:0 12px; border:1px solid #dfe2ec; border-radius:10px; color:#252b3c;">
+        <input type="date" name="date" th:value="${currentDateStr}">
 
         <button class="filter-button" type="submit">Lọc</button>
-        <a class="clear-filter" th:href="@{/admin/operations}">Đặt lại</a>
+        <a class="operations-filter-reset" th:href="@{/admin/operations}">Đặt lại</a>
       </form>
 
       <!-- Table -->

@@ -25,7 +25,7 @@
           <td><strong th:text="${reviewItem.memberName()}">Hội viên</strong><small th:text="${reviewItem.memberPhone()}">090...</small></td>
           <td><span class="review-stars"><span th:each="star : ${#numbers.sequence(1, 5)}" th:text="${star <= reviewItem.ratingStars() ? '★' : '☆'}">★</span></span><small th:text="${reviewItem.ratingStars() + '/5 điểm'}">5/5 điểm</small></td>
           <td><span th:if="${reviewItem.comment() != null and !reviewItem.comment().isBlank()}" th:text="${reviewItem.comment()}">Phản hồi</span><span th:unless="${reviewItem.comment() != null and !reviewItem.comment().isBlank()}" style="color:var(--muted);">Hội viên không để lại phản hồi.</span></td>
-          <td><span th:text="${#temporals.format(reviewItem.createdAt(), 'dd/MM/yyyy HH:mm')}">01/10/2026 08:00</span><a class="table-action review-detail-link" th:href="@{'/admin/trainer-reviews/' + ${reviewItem.id()}}">Xem chi tiết</a></td>
+          <td><span th:text="${#temporals.format(reviewItem.createdAt(), 'dd/MM/yyyy HH:mm')}">01/10/2026 08:00</span></td>
         </tr><tr th:if="${reviews.reviews().isEmpty()}"><td colspan="5" class="empty-state">Chưa có đánh giá phù hợp.</td></tr></tbody>
         <tbody th:unless="${reviews != null}"><tr><td colspan="5" class="empty-state">Chưa thể tải danh sách đánh giá.</td></tr></tbody>
       </table></div>

@@ -3,6 +3,7 @@ package com.gymmanagement.api.membership.repository;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,4 +23,30 @@ public interface MemberSubscriptionRepository extends JpaRepository<MemberSubscr
     Optional<MemberSubscription> findLockedById(@Param("id") UUID id);
 
     List<MemberSubscription> findByStatusAndEndDateBefore(SubscriptionStatus status, LocalDate date);
+
+    @Query("""
+            select s from MemberSubscription s
+            join fetch s.membershipPackage p
+            where s.purchasedAt >= :from and s.purchasedAt < :toExclusive
+              and s.status in :statuses
+            order by s.purchasedAt
+            """)
+    List<MemberSubscription> findRevenueSubscriptions(
+            @Param("from") Instant from,
+            @Param("toExclusive") Instant toExclusive,
+            @Param("statuses") List<SubscriptionStatus> statuses);
+
+    @Query("""
+            select s from MemberSubscription s
+            join fetch s.membershipPackage p
+            where s.purchasedAt >= :from and s.purchasedAt < :toExclusive
+              and s.status in :statuses
+              and p.id = :packageId
+            order by s.purchasedAt
+            """)
+    List<MemberSubscription> findRevenueSubscriptionsByPackage(
+            @Param("from") Instant from,
+            @Param("toExclusive") Instant toExclusive,
+            @Param("statuses") List<SubscriptionStatus> statuses,
+            @Param("packageId") UUID packageId);
 }

@@ -7,49 +7,46 @@
   </a>
   <nav class="sidebar-nav" aria-label="Danh mục quản lý">
     <a th:href="${basePath}" th:classappend="${active == 'dashboard'} ? ' is-active'">
-      <span class="nav-icon">⌂</span><span>Tổng quan</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#dashboard'"></use></svg><span>Tổng quan</span>
+    </a>
+    <a th:if="${isAdmin}" th:href="${basePath + '/reports/revenue'}" th:classappend="${active == 'reports'} ? ' is-active'">
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#report'"></use></svg><span>Báo cáo thống kê</span>
     </a>
     <a th:href="${basePath + '/members'}" th:classappend="${active == 'members'} ? ' is-active'">
-      <span class="nav-icon">♙</span><span>Quản lý hội viên</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#members'"></use></svg><span>Quản lý hội viên</span>
     </a>
     <a th:href="${basePath + '/hold-requests'}" th:classappend="${active == 'hold-requests'} ? ' is-active'">
-      <span class="nav-icon">⏸</span><span>Xử lý bảo lưu</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#hold'"></use></svg><span>Xử lý bảo lưu</span>
     </a>
     <a th:if="${isAdmin}" th:href="${basePath + '/trainers'}" th:classappend="${active == 'trainers'} ? ' is-active'">
-      <span class="nav-icon">♜</span><span>Quản lý PT</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#trainer'"></use></svg><span>Quản lý PT</span>
     </a>
     <a th:if="${isAdmin}" th:href="${basePath + '/receptionists'}" th:classappend="${active == 'receptionists'} ? ' is-active'">
-      <span class="nav-icon">♙</span><span>Quản lý lễ tân</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#receptionist'"></use></svg><span>Quản lý lễ tân</span>
     </a>
     <a th:unless="${isAdmin}" th:href="@{/staff/change-password}" th:classappend="${active == 'password'} ? ' is-active'">
       <span class="nav-icon">⚙</span><span>Đổi mật khẩu</span>
     </a>
     <a th:href="${basePath + '/packages'}" th:classappend="${active == 'packages'} ? ' is-active'">
-      <span class="nav-icon">▣</span><span>Gói tập</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#package'"></use></svg><span>Gói tập</span>
     </a>
     <a th:href="${basePath + '/schedule'}" th:classappend="${active == 'schedule'} ? ' is-active'">
-      <span class="nav-icon">◷</span><span>Lịch PT</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#schedule'"></use></svg><span>Lịch PT</span>
     </a>
     <a th:if="${isAdmin}" th:href="${basePath + '/operations'}" th:classappend="${active == 'operations'} ? ' is-active'">
-      <span class="nav-icon">⚡</span><span>Giám sát vận hành</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#operations'"></use></svg><span>Giám sát vận hành</span>
     </a>
     <a th:if="${isAdmin}" th:href="${basePath + '/operations/training-history'}" th:classappend="${active == 'training-history'} ? ' is-active'">
-      <span class="nav-icon">☷</span><span>Lịch sử buổi PT</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#training-history'"></use></svg><span>Lịch sử buổi PT</span>
     </a>
     <a th:if="${isAdmin}" th:href="${basePath + '/trainer-reviews'}" th:classappend="${active == 'trainer-reviews'} ? ' is-active'">
-      <span class="nav-icon">☆</span><span>Đánh giá chất lượng PT</span>
-    </a>
-    <a th:if="${isAdmin}" th:href="${basePath + '/reports/training'}" th:classappend="${active == 'reports'} ? ' is-active'">
-      <span class="nav-icon">▤</span><span>Báo cáo thống kê</span>
+      <svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/app-icons.svg} + '#review'"></use></svg><span>Đánh giá PT</span>
     </a>
   </nav>
   <div class="sidebar-account">
     <span class="sidebar-account__avatar" th:text="${#strings.substring(phone, #strings.length(phone) - 2)}">01</span>
     <div><strong th:text="${fullName}">Người dùng</strong><small th:text="${roleName}">Vai trò</small></div>
   </div>
-  <form class="sidebar-logout" th:action="@{/logout}" method="post">
-    <button type="submit">Đăng xuất</button>
-  </form>
 </aside>
 </body>
 </html>

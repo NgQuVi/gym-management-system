@@ -58,7 +58,8 @@ class ReceptionistPortalTest {
         when(client.findReceptionists(any(), any(), any(), any(), anyInt()))
                 .thenReturn(new ReceptionistPage(List.of(person()), 0, 1, 1, true, true));
         mvc.perform(get("/admin/receptionists").with(authentication(auth)))
-                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("LT-001")));
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("LT-001")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Trang 1 / 1"))));
         when(client.findReceptionist(any(), any())).thenReturn(person());
         mvc.perform(get("/admin/receptionists/" + profileId).with(authentication(auth)))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Cấp lại mật khẩu")));

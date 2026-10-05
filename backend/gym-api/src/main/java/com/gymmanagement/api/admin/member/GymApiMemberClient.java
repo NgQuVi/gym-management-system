@@ -261,6 +261,19 @@ public class GymApiMemberClient {
                 .body(MonthlyTrainingReportView.class));
     }
 
+    public RevenueReportView getRevenueReport(
+            GymApiPrincipal principal, String fromDate, String toDate, String packageId) {
+        var builder = UriComponentsBuilder.fromPath("/api/v1/reports/revenue");
+        if (fromDate != null && !fromDate.isBlank()) builder.queryParam("fromDate", fromDate);
+        if (toDate != null && !toDate.isBlank()) builder.queryParam("toDate", toDate);
+        if (packageId != null && !packageId.isBlank()) builder.queryParam("packageId", packageId);
+        return authorized(principal, token -> restClient.get()
+                .uri(builder.toUriString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(RevenueReportView.class));
+    }
+
     public TrainerReviewListView getTrainerReviews(GymApiPrincipal principal, String query, String trainerId, String rating) {
         var builder = UriComponentsBuilder.fromPath("/api/v1/operations/trainer-reviews");
         if (query != null && !query.isBlank()) builder.queryParam("query", query);
@@ -677,6 +690,31 @@ public class GymApiMemberClient {
             long peakHourCheckIns,
             List<DailyTrainingFrequencyView> dailyFrequency,
             List<HourlyTrainingFrequencyView> hourlyFrequency) {}
+
+    public record DailyRevenueView(
+            LocalDate date,
+            String label,
+            BigDecimal revenue,
+            long transactionCount,
+            int percentage) {}
+
+    public record PackageRevenueView(
+            String packageId,
+            String packageName,
+            BigDecimal revenue,
+            long transactionCount,
+            int percentage) {}
+
+    public record RevenueReportView(
+            LocalDate fromDate,
+            LocalDate toDate,
+            BigDecimal totalRevenue,
+            long totalTransactions,
+            BigDecimal averageTransaction,
+            String bestSellingPackage,
+            BigDecimal bestSellingPackageRevenue,
+            List<DailyRevenueView> dailyRevenue,
+            List<PackageRevenueView> packageRevenue) {}
 
     public record TrainerReviewView(String id, String trainerId, String trainerName, String trainerAvatarUrl,
             String memberName, String memberPhone, int ratingStars, String comment, Instant createdAt) {}
