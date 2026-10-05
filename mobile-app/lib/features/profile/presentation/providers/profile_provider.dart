@@ -17,3 +17,8 @@ final profileProvider = FutureProvider<MemberProfileModel>((ref) {
   final repository = ref.watch(profileRepositoryProvider);
   return repository.getMyProfile();
 });
+
+final inBodyHistoryProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+  final repository = ref.watch(profileRepositoryProvider);
+  return repository.getInBodyHistory();
+});

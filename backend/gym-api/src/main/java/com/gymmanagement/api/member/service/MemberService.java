@@ -17,6 +17,7 @@ import com.gymmanagement.api.shared.exception.DuplicateResourceException;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -67,8 +68,10 @@ public class MemberService {
         var measurements = measurementRepository.findByMemberIdOrderByMeasuredAtDesc(member.getId());
         BodyMeasurement latestMeasurement = measurements.isEmpty() ? null : measurements.get(0);
         
-        MemberSubscription activeSub = subscriptionRepository.findFirstByMemberIdAndStatusOrderByEndDateDesc(member.getId(), SubscriptionStatus.ACTIVE)
-                .orElse(null);
+        MemberSubscription activeSub = subscriptionRepository.findByMemberIdAndStatusInOrderByEndDateDesc(
+                member.getId(), 
+                List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.ON_HOLD)
+        ).stream().findFirst().orElse(null);
                 
         return MemberProfileResponse.from(member, latestMeasurement, activeSub);
     }

@@ -108,4 +108,12 @@ public class MemberSubscription extends BaseEntity {
         this.frozenDaysTotal = Math.addExact(this.frozenDaysTotal, Math.toIntExact(holdDays));
         this.status = SubscriptionStatus.ON_HOLD;
     }
+
+    public void cancel() {
+        if (this.status == SubscriptionStatus.CANCELLED || this.status == SubscriptionStatus.EXPIRED) {
+            throw new IllegalStateException("Cannot cancel a subscription that is already cancelled or expired");
+        }
+        this.status = SubscriptionStatus.CANCELLED;
+        this.endDate = LocalDate.now();
+    }
 }

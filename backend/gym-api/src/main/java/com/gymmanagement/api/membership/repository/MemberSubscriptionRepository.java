@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 public interface MemberSubscriptionRepository extends JpaRepository<MemberSubscription, UUID> {
     List<MemberSubscription> findByMemberIdOrderByStartDateDesc(UUID memberId);
     Optional<MemberSubscription> findFirstByMemberIdAndStatusOrderByEndDateDesc(UUID memberId, SubscriptionStatus status);
+    List<MemberSubscription> findByMemberIdAndStatusInOrderByEndDateDesc(UUID memberId, List<SubscriptionStatus> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from MemberSubscription s where s.id = :id")

@@ -26,6 +26,6 @@ public record BodyMeasurementResponse(
                 m.getBodyWaterPercent(),
                 m.getProteinPercent(),
                 m.getNote(),
-                m.getEnteredBy().getAccount().getDisplayName());
+                m.getEnteredBy() != null ? m.getEnteredBy().getAccount().getDisplayName() : "Tự nhập");
     }
 }

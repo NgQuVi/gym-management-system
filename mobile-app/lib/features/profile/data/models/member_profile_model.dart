@@ -15,6 +15,8 @@ class MemberProfileModel {
   final String? activePackageName;
   final String? activePackageStatus;
   final String? membershipEndDate;
+  final String? activeSubscriptionId;
+  final String? activePackageId;
 
   MemberProfileModel({
     required this.id,
@@ -33,6 +35,8 @@ class MemberProfileModel {
     this.activePackageName,
     this.activePackageStatus,
     this.membershipEndDate,
+    this.activeSubscriptionId,
+    this.activePackageId,
   });
 
   factory MemberProfileModel.fromJson(Map<String, dynamic> json) {
@@ -57,6 +61,8 @@ class MemberProfileModel {
       membershipEndDate: json['membershipEndDate'] is List 
           ? '${json['membershipEndDate'][2]}/${json['membershipEndDate'][1]}/${json['membershipEndDate'][0]}' 
           : json['membershipEndDate']?.toString(),
+      activeSubscriptionId: json['activeSubscriptionId'],
+      activePackageId: json['activePackageId'],
     );
   }
 }

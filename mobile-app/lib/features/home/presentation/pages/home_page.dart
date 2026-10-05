@@ -19,6 +19,7 @@ import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
 
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
+import '../../../profile/presentation/widgets/add_measurement_dialog.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -273,6 +274,15 @@ class _Dashboard extends ConsumerWidget {
                         icon: Icons.history,
                         label: 'Lịch sử tập',
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutHistoryPage())),
+                      ),
+                      const SizedBox(width: 24),
+                      _Utility(
+                        icon: Icons.monitor_weight_outlined,
+                        label: 'Đo InBody',
+                        onTap: () => showDialog(
+                          context: context,
+                          builder: (_) => const AddMeasurementDialog(),
+                        ),
                       ),
                       const SizedBox(width: 24),
                       _Utility(
