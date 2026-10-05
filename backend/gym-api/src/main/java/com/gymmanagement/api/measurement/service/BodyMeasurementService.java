@@ -23,4 +23,28 @@ public class BodyMeasurementService {
                 .map(BodyMeasurementResponse::from)
                 .toList();
     }
+
+    @Transactional
+    public BodyMeasurementResponse createMeasurement(
+            com.gymmanagement.api.member.entity.Member member,
+            com.gymmanagement.api.measurement.dto.CreateBodyMeasurementRequest request,
+            com.gymmanagement.api.trainer.entity.Trainer enteredBy) {
+        
+        com.gymmanagement.api.measurement.entity.BodyMeasurement measurement = 
+                new com.gymmanagement.api.measurement.entity.BodyMeasurement(
+                        member,
+                        enteredBy,
+                        null,
+                        java.time.Instant.now(),
+                        request.weightKg(),
+                        request.bodyFatPercent(),
+                        request.muscleMassKg(),
+                        request.bodyWaterPercent(),
+                        request.proteinPercent(),
+                        request.note()
+                );
+        
+        measurement = measurementRepository.save(measurement);
+        return BodyMeasurementResponse.from(measurement);
+    }
 }

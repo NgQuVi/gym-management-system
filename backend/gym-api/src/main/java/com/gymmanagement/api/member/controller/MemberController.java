@@ -77,6 +77,38 @@ public class MemberController {
         return qrCodeService.generateQRCode(UUID.fromString(authentication.getName()));
     }
 
+    @GetMapping("/me/measurements")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Lấy lịch sử chỉ số cơ thể của chính hội viên")
+    public List<BodyMeasurementResponse> getMyMeasurements(Authentication authentication) {
+        com.gymmanagement.api.member.entity.Member member = memberService.getMemberEntityByAccountId(UUID.fromString(authentication.getName()));
+        return measurementService.findByMember(member.getId());
+    }
+
+    @PostMapping("/me/measurements")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Hội viên tự nhập chỉ số cơ thể")
+    public ResponseEntity<BodyMeasurementResponse> createMyMeasurement(
+            Authentication authentication,
+            @Valid @RequestBody com.gymmanagement.api.measurement.dto.CreateBodyMeasurementRequest request) {
+        com.gymmanagement.api.member.entity.Member member = memberService.getMemberEntityByAccountId(UUID.fromString(authentication.getName()));
+        BodyMeasurementResponse response = measurementService.createMeasurement(member, request, null);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/me/subscriptions/{subscriptionId}/cancel")
+    @PreAuthorize("hasAnyRole('MEMBER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Hội viên tự hủy gói tập hiện tại")
+    public MemberSubscriptionResponse cancelMySubscription(
+            @PathVariable UUID subscriptionId,
+            Authentication authentication) {
+        com.gymmanagement.api.member.entity.Member member = memberService.getMemberEntityByAccountId(UUID.fromString(authentication.getName()));
+        return subscriptionService.cancelSubscription(member.getId(), subscriptionId);
+    }
+
     public MemberController(
             MemberService memberService,
             MemberSubscriptionService subscriptionService,

@@ -44,7 +44,8 @@ public class MemberSubscriptionService {
     @Transactional(readOnly = true)
     public Optional<MemberSubscriptionResponse> findActiveByMember(UUID memberId) {
         return subscriptionRepository
-                .findFirstByMemberIdAndStatusOrderByEndDateDesc(memberId, SubscriptionStatus.ACTIVE)
+                .findByMemberIdAndStatusInOrderByEndDateDesc(memberId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.ON_HOLD))
+                .stream().findFirst()
                 .map(MemberSubscriptionResponse::from);
     }
 
@@ -79,6 +80,29 @@ public class MemberSubscriptionService {
 
         if (member.getMembershipEndDate() == null || endDate.isAfter(member.getMembershipEndDate())) {
             member.setMembershipEndDate(endDate);
+            memberRepository.save(member);
+        }
+
+        return MemberSubscriptionResponse.from(subscription);
+    }
+
+    @Transactional
+    public MemberSubscriptionResponse cancelSubscription(UUID memberId, UUID subscriptionId) {
+        MemberSubscription subscription = subscriptionRepository.findById(subscriptionId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy gói tập"));
+
+        if (!subscription.getMember().getId().equals(memberId)) {
+            throw new IllegalStateException("Không có quyền hủy gói tập của hội viên khác");
+        }
+
+        subscription.cancel();
+        subscription = subscriptionRepository.save(subscription);
+
+        // Update member's membership end date if the cancelled one was their active one
+        Member member = subscription.getMember();
+        if (member.getMembershipEndDate() != null && (member.getMembershipEndDate().isEqual(subscription.getEndDate()) || member.getMembershipEndDate().isAfter(subscription.getEndDate()))) {
+            // Simply set to now, or let a recalculation handle it. For simplicity, set to now.
+            member.setMembershipEndDate(LocalDate.now());
             memberRepository.save(member);
         }
 

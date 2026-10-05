@@ -29,13 +29,17 @@ public record MemberProfileResponse(
         String activePackageName,
         String activePackageStatus,
         @JsonFormat(pattern = "dd/MM/yyyy")
-        LocalDate membershipEndDate
+        LocalDate membershipEndDate,
+        UUID activeSubscriptionId,
+        UUID activePackageId
 ) {
     public static MemberProfileResponse from(Member profile, BodyMeasurement latestMeasurement) {
         return from(profile, latestMeasurement, null);
     }
-
-    public static MemberProfileResponse from(Member profile, BodyMeasurement latestMeasurement, com.gymmanagement.api.membership.entity.MemberSubscription activeSub) {
+    public static MemberProfileResponse from(
+            Member profile,
+            BodyMeasurement latestMeasurement,
+            com.gymmanagement.api.membership.entity.MemberSubscription activeSub) {
         Double height = profile.getHeight();
         Double weight = latestMeasurement != null ? latestMeasurement.getWeightKg().doubleValue() : null;
         Double bmi = null;
@@ -49,6 +53,8 @@ public record MemberProfileResponse(
         String packageName = activeSub != null ? activeSub.getMembershipPackage().getName() : null;
         LocalDate endDate = activeSub != null ? activeSub.getEndDate() : null;
         String status = activeSub != null ? activeSub.getStatus().name() : null;
+        UUID subId = activeSub != null ? activeSub.getId() : null;
+        UUID packId = activeSub != null ? activeSub.getMembershipPackage().getId() : null;
 
         return new MemberProfileResponse(
                 profile.getId(),
@@ -66,7 +72,9 @@ public record MemberProfileResponse(
                 bmi,
                 packageName,
                 status,
-                endDate
+                endDate,
+                subId,
+                packId
         );
     }
 }

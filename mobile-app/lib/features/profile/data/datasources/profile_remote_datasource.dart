@@ -37,4 +37,41 @@ class ProfileRemoteDataSource {
       throw Exception('Lấy lịch sử tập luyện thất bại');
     }
   }
+
+  Future<List<Map<String, dynamic>>> getInBodyHistory() async {
+    try {
+      final response = await _api.get('/api/v1/members/me/measurements');
+      return (response as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (e) {
+      throw Exception('Lấy lịch sử InBody thất bại');
+    }
+  }
+
+  Future<void> addInBodyMeasurement(Map<String, dynamic> request) async {
+    try {
+      await _api.post('/api/v1/members/me/measurements', data: request);
+    } catch (e) {
+      if (e is DioException && e.response?.data is Map) {
+        final message = e.response!.data['message'];
+        if (message != null) {
+          throw Exception(message);
+        }
+      }
+      throw Exception('Thêm chỉ số InBody thất bại');
+    }
+  }
+
+  Future<void> cancelSubscription(String subscriptionId) async {
+    try {
+      await _api.post('/api/v1/members/me/subscriptions/$subscriptionId/cancel');
+    } catch (e) {
+      if (e is DioException && e.response?.data is Map) {
+        final message = e.response!.data['message'];
+        if (message != null) {
+          throw Exception(message);
+        }
+      }
+      throw Exception('Hủy gói tập thất bại');
+    }
+  }
 }

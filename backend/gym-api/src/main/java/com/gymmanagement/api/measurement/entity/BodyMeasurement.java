@@ -20,8 +20,8 @@ public class BodyMeasurement extends BaseEntity {
     @JoinColumn(name = "member_id", nullable = false)
     private Member member;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "entered_by", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "entered_by")
     private Trainer enteredBy;
 
     @ManyToOne(fetch = FetchType.LAZY)

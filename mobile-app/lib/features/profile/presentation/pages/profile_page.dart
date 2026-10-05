@@ -9,6 +9,7 @@ import '../../data/models/member_profile_model.dart';
 import '../providers/profile_provider.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
 import 'workout_history_page.dart';
+import 'inbody_history_page.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -140,6 +141,26 @@ class ProfilePage extends ConsumerWidget {
                 child: FilledButton.icon(
                   onPressed: () => Navigator.push(
                     context,
+                    MaterialPageRoute(builder: (_) => const InBodyHistoryPage()),
+                  ),
+                  icon: const Icon(Icons.monitor_weight_outlined),
+                  label: const Text('Lịch sử đo InBody'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE8F5E9),
+                    foregroundColor: const Color(0xFF2E7D32),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
                     MaterialPageRoute(builder: (_) => const MembershipHoldRequestPage()),
                   ),
                   icon: const Icon(Icons.pause_circle_outline),
@@ -154,6 +175,25 @@ class ProfilePage extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (value.activeSubscriptionId != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _cancelSubscription(context, ref, value.activeSubscriptionId!),
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('Hủy gói tập'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFEBEE),
+                      foregroundColor: const Color(0xFFD32F2F),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
             ],
             SizedBox(
@@ -207,6 +247,47 @@ class ProfilePage extends ConsumerWidget {
       ),
     );
     if (accepted == true) await ref.read(authProvider.notifier).logout();
+  }
+
+  Future<void> _cancelSubscription(BuildContext context, WidgetRef ref, String subscriptionId) async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hủy gói tập'),
+        content: const Text('Bạn có chắc muốn hủy gói tập hiện tại không? Hành động này không thể hoàn tác.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Không'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hủy gói tập'),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đang xử lý...')),
+      );
+      try {
+        final repository = ref.read(profileRepositoryProvider);
+        await repository.cancelSubscription(subscriptionId);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Hủy gói tập thành công')),
+        );
+        ref.invalidate(profileProvider);
+      } catch (e) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Lỗi: $e')),
+        );
+      }
+    }
   }
 }
 

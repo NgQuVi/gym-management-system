@@ -6,13 +6,18 @@ import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../../payment/presentation/providers/payment_provider.dart';
 import '../../data/models/membership_package_model.dart';
 
-class MembershipPackageDetailPage extends StatelessWidget {
+import '../../../profile/presentation/providers/profile_provider.dart';
+import '../../../profile/data/repositories/profile_repository.dart';
+
+class MembershipPackageDetailPage extends ConsumerWidget {
   const MembershipPackageDetailPage({super.key, required this.pkg});
 
   final MembershipPackageModel pkg;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider).value;
+    final isCurrentPackage = profile?.activePackageId == pkg.id;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chi tiết gói tập'),
@@ -126,6 +131,28 @@ class MembershipPackageDetailPage extends StatelessWidget {
             const SizedBox(height: 32),
               Consumer(
                 builder: (context, ref, child) {
+                  if (isCurrentPackage && profile?.activeSubscriptionId != null) {
+                    return SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _cancelSubscription(context, ref, profile!.activeSubscriptionId!),
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: const Text(
+                          'HỦY GÓI TẬP NÀY',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFFFEBEE),
+                          foregroundColor: const Color(0xFFD32F2F),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
                   final paymentState = ref.watch(paymentProvider).value ?? PaymentState();
                   return SizedBox(
                     width: double.infinity,
@@ -149,9 +176,8 @@ class MembershipPackageDetailPage extends StatelessWidget {
                                         actions: [
                                           TextButton(
                                             onPressed: () {
-                                              // Trở về màn hình chính
                                               Navigator.of(context).popUntil((route) => route.isFirst);
-                                              // Tải lại dữ liệu ở màn hình chính nếu cần
+                                              ref.invalidate(profileProvider);
                                               ScaffoldMessenger.of(context).showSnackBar(
                                                 const SnackBar(content: Text('Vui lòng kiểm tra Tài khoản để xem gói tập đã mua.')),
                                               );
@@ -197,6 +223,47 @@ class MembershipPackageDetailPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _cancelSubscription(BuildContext context, WidgetRef ref, String subscriptionId) async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hủy gói tập'),
+        content: const Text('Bạn có chắc muốn hủy gói tập hiện tại không? Hành động này không thể hoàn tác.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Không'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hủy gói tập'),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đang xử lý...')),
+      );
+      try {
+        final repository = ref.read(profileRepositoryProvider);
+        await repository.cancelSubscription(subscriptionId);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Hủy gói tập thành công')),
+        );
+        ref.invalidate(profileProvider);
+      } catch (e) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Lỗi: $e')),
+        );
+      }
+    }
   }
 }
 
