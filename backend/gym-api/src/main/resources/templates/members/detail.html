@@ -38,56 +38,62 @@
         <button type="button" class="primary-button" style="margin-top: 0; min-height: 38px; padding: 0 16px; font-size: 14px;" onclick="document.getElementById('addSubscriptionModal').showModal()">+ Thêm gói tập</button>
       </div>
       <p th:if="${#lists.isEmpty(subscriptions)}">Hội viên chưa đăng ký gói tập nào.</p>
-      <table th:unless="${#lists.isEmpty(subscriptions)}" class="data-table">
-        <thead><tr><th>Tên gói</th><th>Thời hạn (ngày)</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Buổi PT còn lại</th><th>Trạng thái</th></tr></thead>
-        <tbody>
-          <tr th:each="sub : ${subscriptions}">
-            <td th:text="${sub.packageName()}"></td>
-            <td th:text="${sub.durationDays()}"></td>
-            <td th:text="${#temporals.format(sub.startDate(), 'dd/MM/yyyy')}"></td>
-            <td th:text="${#temporals.format(sub.endDate(), 'dd/MM/yyyy')}"></td>
-            <td th:text="${sub.remainingPtSessions()}"></td>
-            <td><span class="status-badge" th:classappend="${' status-' + #strings.toLowerCase(sub.status())}" th:text="${sub.status()}"></span></td>
-          </tr>
-        </tbody>
-      </table>
+      <div th:unless="${#lists.isEmpty(subscriptions)}" class="table-card table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Tên gói</th><th>Thời hạn (ngày)</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Buổi PT còn lại</th><th>Trạng thái</th></tr></thead>
+          <tbody>
+            <tr th:each="sub : ${subscriptions}">
+              <td th:text="${sub.packageName()}"></td>
+              <td th:text="${sub.durationDays()}"></td>
+              <td th:text="${#temporals.format(sub.startDate(), 'dd/MM/yyyy')}"></td>
+              <td th:text="${#temporals.format(sub.endDate(), 'dd/MM/yyyy')}"></td>
+              <td th:text="${sub.remainingPtSessions()}"></td>
+              <td><span class="status-badge" th:classappend="${' status-' + #strings.toLowerCase(sub.status())}" th:text="${sub.status()}"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section th:if="${checkIns != null}" class="member-section">
       <h2>Lịch sử tập</h2>
       <p th:if="${#lists.isEmpty(checkIns)}">Chưa có lịch sử check-in.</p>
-      <table th:unless="${#lists.isEmpty(checkIns)}" class="data-table">
-        <thead><tr><th>Thời gian vào</th><th>Thời gian ra</th><th>Phương thức</th><th>Gói tập</th><th>Ghi chú</th></tr></thead>
-        <tbody>
-          <tr th:each="ci : ${checkIns}">
-            <td th:text="${#temporals.format(ci.checkInTime(), 'dd/MM/yyyy HH:mm')}"></td>
-            <td th:text="${ci.checkOutTime() != null ? #temporals.format(ci.checkOutTime(), 'dd/MM/yyyy HH:mm') : 'Đang tập'}"></td>
-            <td th:text="${ci.method()}"></td>
-            <td th:text="${ci.packageName()}"></td>
-            <td th:text="${ci.manualReason() != null ? ci.manualReason() : '-'}"></td>
-          </tr>
-        </tbody>
-      </table>
+      <div th:unless="${#lists.isEmpty(checkIns)}" class="table-card table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Thời gian vào</th><th>Thời gian ra</th><th>Phương thức</th><th>Gói tập</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            <tr th:each="ci : ${checkIns}">
+              <td th:text="${#temporals.format(ci.checkInTime(), 'dd/MM/yyyy HH:mm')}"></td>
+              <td th:text="${ci.checkOutTime() != null ? #temporals.format(ci.checkOutTime(), 'dd/MM/yyyy HH:mm') : 'Đang tập'}"></td>
+              <td th:text="${ci.method()}"></td>
+              <td th:text="${ci.packageName()}"></td>
+              <td th:text="${ci.manualReason() != null ? ci.manualReason() : '-'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section th:if="${measurements != null}" class="member-section">
       <h2>Chỉ số cơ thể</h2>
       <p th:if="${#lists.isEmpty(measurements)}">Chưa có dữ liệu chỉ số cơ thể.</p>
-      <table th:unless="${#lists.isEmpty(measurements)}" class="data-table">
-        <thead><tr><th>Ngày đo</th><th>Cân nặng (kg)</th><th>% Mỡ</th><th>Cơ (kg)</th><th>% Nước</th><th>% Protein</th><th>Người đo</th><th>Ghi chú</th></tr></thead>
-        <tbody>
-          <tr th:each="m : ${measurements}">
-            <td th:text="${#temporals.format(m.measuredAt(), 'dd/MM/yyyy')}"></td>
-            <td th:text="${m.weightKg()}"></td>
-            <td th:text="${m.bodyFatPercent()}"></td>
-            <td th:text="${m.muscleMassKg()}"></td>
-            <td th:text="${m.bodyWaterPercent()}"></td>
-            <td th:text="${m.proteinPercent()}"></td>
-            <td th:text="${m.trainerName()}"></td>
-            <td th:text="${m.note() != null ? m.note() : '-'}"></td>
-          </tr>
-        </tbody>
-      </table>
+      <div th:unless="${#lists.isEmpty(measurements)}" class="table-card table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Ngày đo</th><th>Cân nặng (kg)</th><th>% Mỡ</th><th>Cơ (kg)</th><th>% Nước</th><th>% Protein</th><th>Người đo</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            <tr th:each="m : ${measurements}">
+              <td th:text="${#temporals.format(m.measuredAt(), 'dd/MM/yyyy')}"></td>
+              <td th:text="${m.weightKg()}"></td>
+              <td th:text="${m.bodyFatPercent()}"></td>
+              <td th:text="${m.muscleMassKg()}"></td>
+              <td th:text="${m.bodyWaterPercent()}"></td>
+              <td th:text="${m.proteinPercent()}"></td>
+              <td th:text="${m.trainerName()}"></td>
+              <td th:text="${m.note() != null ? m.note() : '-'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="management-actions">

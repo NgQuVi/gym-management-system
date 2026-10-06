@@ -169,9 +169,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .table-summary { padding: 16px 20px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; }
 .table-summary strong { color: #202638; }
 .table-scroll { overflow-x: auto; }
-.member-table { width: 100%; border-collapse: collapse; min-width: 930px; }
-.member-table th { padding: 13px 17px; color: #747b8d; background: #fafbfe; font-size: 11px; letter-spacing: .05em; text-align: left; text-transform: uppercase; }
-.member-table td { padding: 15px 17px; border-top: 1px solid #eef0f5; color: #41485a; font-size: 13px; vertical-align: middle; }
+.member-table, .data-table { width: 100%; border-collapse: collapse; min-width: 930px; }
+.data-table { min-width: 100%; }
+.member-table th, .data-table th { padding: 13px 17px; color: #747b8d; background: #fafbfe; font-size: 11px; letter-spacing: .05em; text-align: left; text-transform: uppercase; }
+.data-table th { text-align: center; }
+.member-table td, .data-table td { padding: 15px 17px; border-top: 1px solid #eef0f5; color: #41485a; font-size: 13px; vertical-align: middle; }
+.data-table td { text-align: center; }
 .member-table td > strong, .member-table td > small { display: block; }
 .member-table td > small { max-width: 230px; margin-top: 4px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; }
 .member-cell { display: flex; align-items: center; gap: 11px; min-width: 210px; }
@@ -292,6 +295,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .secondary-link { padding: 13px 20px; color: #4c5569; font-weight: 700; text-decoration: none; }
 
 .member-profile-card, .management-actions { max-width: 980px; padding: 28px; border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(32,38,56,.04); }
+.member-section { max-width: 980px; margin-top: 32px; }
 .profile-heading { display: flex; align-items: center; gap: 18px; padding-bottom: 25px; border-bottom: 1px solid var(--border); }
 .profile-avatar { width: 82px; height: 82px; display: grid; place-items: center; overflow: hidden; flex: 0 0 auto; border-radius: 50%; color: #1454bd; background: #e7f0ff; font-size: 30px; font-weight: 800; }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
