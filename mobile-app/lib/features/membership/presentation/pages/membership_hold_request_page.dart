@@ -244,6 +244,8 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
               TextFormField(
                 controller: _reasonController,
                 maxLines: 4,
+                keyboardType: TextInputType.multiline,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   hintText: 'Nhập lý do chi tiết (VD: Đi công tác dài ngày, vấn đề sức khỏe...)',
                   hintStyle: const TextStyle(color: Color(0xFF9DA5B8), fontSize: 14),

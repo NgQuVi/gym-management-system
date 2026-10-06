@@ -17,6 +17,7 @@ import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../membership/presentation/pages/membership_packages_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
 
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
 import '../../../profile/presentation/widgets/add_measurement_dialog.dart';
@@ -258,6 +259,12 @@ class _Dashboard extends ConsumerWidget {
                       ),
                     ]
                   : [
+                      _Utility(
+                        icon: Icons.smart_toy_outlined,
+                        label: 'Trợ lý AI',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatPage())),
+                      ),
+                      const SizedBox(width: 24),
                       _Utility(
                         icon: Icons.sports_gymnastics_outlined,
                         label: 'Chọn PT',

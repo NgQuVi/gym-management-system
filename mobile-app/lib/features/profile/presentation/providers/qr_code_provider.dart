@@ -21,22 +21,14 @@ class QRCodeNotifier extends AsyncNotifier<Map<String, dynamic>> {
     final repository = ref.read(profileRepositoryProvider);
     final qrData = await repository.generateQRCode();
 
-    // Auto-refresh logic based on expiresAtTime
+    // Auto-refresh logic (QR code is valid for 30 seconds)
+    // We use a fixed 28-second timer to avoid infinite loops caused by clock skew
+    // between the device and the server.
     _timer?.cancel();
-    final expiresAtTime = qrData['expiresAtTime'] as int?;
-    if (expiresAtTime != null) {
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final timeToExpiry = expiresAtTime - now;
-      // Refresh 2 seconds before it expires
-      final waitTime = timeToExpiry - 2000;
-      if (waitTime > 0) {
-        _timer = Timer(Duration(milliseconds: waitTime), () {
-          _refresh();
-        });
-      } else {
-        _refresh();
-      }
-    }
+    _timer = Timer(const Duration(seconds: 28), () {
+      _refresh();
+    });
+
     return qrData;
   }
 
