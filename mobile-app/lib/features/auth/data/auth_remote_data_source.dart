@@ -54,8 +54,8 @@ class AuthRemoteDataSource {
     options: Options(extra: {'skipAuth': true}),
   )).data;
 
-  Future<dynamic> post(String path, {Object? data}) async =>
-      (await _dio.post<dynamic>(path, data: data)).data;
+  Future<dynamic> post(String path, {Object? data, Options? options}) async =>
+      (await _dio.post<dynamic>(path, data: data, options: options)).data;
 
   Future<dynamic> put(String path, {Object? data}) async =>
       (await _dio.put<dynamic>(path, data: data)).data;
