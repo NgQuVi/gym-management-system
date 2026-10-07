@@ -331,38 +331,10 @@ class _TrainerBookingCard extends ConsumerWidget {
     WidgetRef ref,
     bool cancel,
   ) async {
-    final controller = TextEditingController();
     final reason = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(cancel ? 'Hủy lịch đã xác nhận' : 'Từ chối yêu cầu'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 3,
-          maxLength: 500,
-          decoration: const InputDecoration(
-            labelText: 'Lý do bắt buộc',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Quay lại'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (controller.text.trim().isNotEmpty) {
-                Navigator.pop(context, controller.text.trim());
-              }
-            },
-            child: Text(cancel ? 'Hủy lịch' : 'Từ chối'),
-          ),
-        ],
-      ),
+      builder: (_) => _BookingReasonDialog(cancel: cancel),
     );
-    controller.dispose();
     if (reason == null || !context.mounted) return;
     try {
       final repo = ref.read(gymRepositoryProvider);
@@ -465,5 +437,63 @@ class _TrainerBookingCard extends ConsumerWidget {
         ),
       ),
     ),
+  );
+}
+
+class _BookingReasonDialog extends StatefulWidget {
+  const _BookingReasonDialog({required this.cancel});
+
+  final bool cancel;
+
+  @override
+  State<_BookingReasonDialog> createState() => _BookingReasonDialogState();
+}
+
+class _BookingReasonDialogState extends State<_BookingReasonDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.cancel ? 'Hủy lịch đã xác nhận' : 'Từ chối yêu cầu'),
+    content: Form(
+      key: _formKey,
+      child: TextFormField(
+        controller: _controller,
+        autofocus: true,
+        maxLines: 3,
+        maxLength: 500,
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => _submit(),
+        validator: (value) => value == null || value.trim().isEmpty
+            ? 'Vui lòng nhập lý do'
+            : null,
+        decoration: const InputDecoration(
+          labelText: 'Lý do bắt buộc',
+          border: OutlineInputBorder(),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Quay lại'),
+      ),
+      FilledButton(
+        onPressed: _submit,
+        child: Text(widget.cancel ? 'Hủy lịch' : 'Từ chối'),
+      ),
+    ],
   );
 }
