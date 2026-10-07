@@ -21,6 +21,7 @@ import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../membership/presentation/pages/membership_packages_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
 
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
 
