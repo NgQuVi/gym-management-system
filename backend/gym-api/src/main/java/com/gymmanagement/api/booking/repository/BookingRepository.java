@@ -8,18 +8,24 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
-            "subscription", "availability"})
+            "subscription", "subscription.membershipPackage", "availability"})
     List<Booking> findByMemberIdOrderByScheduledStartAtDesc(UUID memberId);
 
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account"})
+    List<Booking> findByMemberAccountIdAndStatusOrderByScheduledStartAtDesc(
+            UUID accountId, BookingStatus status);
+
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
-            "subscription", "availability"})
+            "subscription", "subscription.membershipPackage", "availability"})
     List<Booking> findByTrainerIdOrderByScheduledStartAtDesc(UUID trainerId);
 
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
-            "subscription", "availability"})
+            "subscription", "subscription.membershipPackage", "availability"})
     List<Booking> findByTrainerIdAndStatusOrderByScheduledStartAtAsc(UUID trainerId, BookingStatus status);
 
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
@@ -33,6 +39,17 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     List<Booking> findByStatusAndScheduledStartAtLessThan(BookingStatus status, Instant instant);
     boolean existsByAvailabilityIdAndStatusIn(UUID availabilityId, Collection<BookingStatus> statuses);
     long countBySubscriptionIdAndStatusIn(UUID subscriptionId, Collection<BookingStatus> statuses);
+
+    @Query("""
+            select b.subscription.id, count(b)
+            from Booking b
+            where b.subscription.id in :subscriptionIds and b.status in :statuses
+            group by b.subscription.id
+            """)
+    List<Object[]> countBySubscriptionIdsAndStatuses(
+            @Param("subscriptionIds") Collection<UUID> subscriptionIds,
+            @Param("statuses") Collection<BookingStatus> statuses);
+    boolean existsByTrainerIdAndMemberId(UUID trainerId, UUID memberId);
 
     boolean existsByTrainerIdAndStatusInAndScheduledStartAtLessThanAndScheduledEndAtGreaterThan(
             UUID trainerId,

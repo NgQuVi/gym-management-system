@@ -2,6 +2,7 @@ package com.gymmanagement.api.attendance.controller;
 
 import com.gymmanagement.api.attendance.service.QRCodeService;
 import com.gymmanagement.api.attendance.service.QRCodeService.CheckInResult;
+import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,21 +23,24 @@ public class TurnstileController {
     }
 
     @PostMapping("/scan")
-    @Operation(summary = "Xác thực mã QR từ cửa xoay (Turnstile)")
+    @Operation(summary = "Lễ tân xác thực mã QR ra vào")
     public ResponseEntity<CheckInResult> scanQRCode(@RequestBody Map<String, String> payload) {
         String tokenHash = payload.get("token");
         String gate = payload.get("gate");
         if (tokenHash == null || tokenHash.isBlank()) {
-            return ResponseEntity.badRequest().body(new CheckInResult(false, "Token không hợp lệ", null, false));
+            return ResponseEntity.badRequest().body(
+                    CheckInResult.denied("Token không hợp lệ", null, null));
         }
 
         try {
             CheckInResult result = qrCodeService.processTurnstileCheckIn(tokenHash, gate);
             return ResponseEntity.ok(result);
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new CheckInResult(false, e.getMessage(), null, false));
+        } catch (IllegalStateException | ResourceNotFoundException e) {
+            return ResponseEntity.badRequest().body(
+                    CheckInResult.denied(e.getMessage(), null, null));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(new CheckInResult(false, "Lỗi hệ thống: " + e.getMessage(), null, false));
+            return ResponseEntity.internalServerError().body(
+                    CheckInResult.denied("Không thể xác thực mã QR", null, null));
         }
     }
 }

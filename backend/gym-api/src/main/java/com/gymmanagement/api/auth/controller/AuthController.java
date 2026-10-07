@@ -3,6 +3,7 @@ package com.gymmanagement.api.auth.controller;
 import com.gymmanagement.api.auth.dto.AuthUserResponse;
 import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import com.gymmanagement.api.auth.dto.LoginRequest;
+import com.gymmanagement.api.auth.dto.ForgotPasswordRequest;
 import com.gymmanagement.api.auth.dto.LoginResponse;
 import com.gymmanagement.api.auth.dto.LogoutRequest;
 import com.gymmanagement.api.auth.dto.RefreshTokenRequest;
@@ -40,6 +41,13 @@ public class AuthController {
     @Operation(summary = "Cấp lại access token bằng refresh token")
     public RefreshTokenResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return authService.refresh(request);
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Cấp lại mật khẩu tạm qua email")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/logout")

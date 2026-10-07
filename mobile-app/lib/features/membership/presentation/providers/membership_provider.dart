@@ -4,14 +4,22 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/datasources/membership_remote_datasource.dart';
 import '../../data/models/membership_package_model.dart';
 
-final membershipRemoteDataSourceProvider =
-    Provider<MembershipRemoteDataSource>((ref) {
-  return MembershipRemoteDataSource(ref.watch(authRemoteDataSourceProvider));
-});
+final membershipRemoteDataSourceProvider = Provider<MembershipRemoteDataSource>(
+  (ref) {
+    return MembershipRemoteDataSource(ref.watch(authRemoteDataSourceProvider));
+  },
+);
 
-final membershipPackagesProvider =
+final membershipPackagesProvider = FutureProvider<List<MembershipPackageModel>>(
+  (ref) {
+    ref.watch(authProvider);
+    final dataSource = ref.watch(membershipRemoteDataSourceProvider);
+    return dataSource.getPackages();
+  },
+);
+
+final guestMembershipPackagesProvider =
     FutureProvider<List<MembershipPackageModel>>((ref) {
-  ref.watch(authProvider);
-  final dataSource = ref.watch(membershipRemoteDataSourceProvider);
-  return dataSource.getPackages();
-});
+      final dataSource = ref.watch(membershipRemoteDataSourceProvider);
+      return dataSource.getPublicPackages();
+    });

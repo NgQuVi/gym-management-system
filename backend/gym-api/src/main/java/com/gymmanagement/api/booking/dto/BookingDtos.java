@@ -45,6 +45,10 @@ public final class BookingDtos {
             return from(booking, review, booking.getSubscription().getRemainingPtSessions());
         }
 
+        public static BookingResponse of(Booking booking, Review review, int availablePtSessions) {
+            return from(booking, review, availablePtSessions);
+        }
+
         public static BookingResponse forTrainer(Booking booking, Review review) {
             return from(booking, review, null);
         }

@@ -9,7 +9,9 @@ import com.gymmanagement.api.attendance.dto.OperationsDtos.OperationalStatsRespo
 import com.gymmanagement.api.attendance.dto.OperationsDtos.OperationsDashboardResponse;
 import com.gymmanagement.api.attendance.entity.CheckInMethod;
 import com.gymmanagement.api.attendance.entity.CheckInRecord;
+import com.gymmanagement.api.attendance.entity.TrainerCheckInRecord;
 import com.gymmanagement.api.attendance.repository.CheckInRecordRepository;
+import com.gymmanagement.api.attendance.repository.TrainerCheckInRecordRepository;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
@@ -31,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Comparator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +43,7 @@ public class CheckInService {
     private static final int DEFAULT_CAPACITY_LIMIT = 150;
 
     private static final List<String[]> STANDARD_GATES = List.of(
+            new String[]{"Quầy lễ tân", "Khu vực lễ tân"},
             new String[]{"Cổng chính (Turnstile A)", "Tầng 1 - Khu Cardio & Máy tập"},
             new String[]{"Cổng phụ (Turnstile B)", "Tầng 1 - Khu Free Weights (Tạ tự do)"},
             new String[]{"Cửa Zone C", "Tầng 2 - Phòng tập Yoga & Group-X"},
@@ -51,16 +55,19 @@ public class CheckInService {
     private final MemberRepository memberRepository;
     private final MemberSubscriptionRepository subscriptionRepository;
     private final ReceptionistRepository receptionistRepository;
+    private final TrainerCheckInRecordRepository trainerCheckInRecordRepository;
 
     public CheckInService(
             CheckInRecordRepository checkInRecordRepository,
             MemberRepository memberRepository,
             MemberSubscriptionRepository subscriptionRepository,
-            ReceptionistRepository receptionistRepository) {
+            ReceptionistRepository receptionistRepository,
+            TrainerCheckInRecordRepository trainerCheckInRecordRepository) {
         this.checkInRecordRepository = checkInRecordRepository;
         this.memberRepository = memberRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.receptionistRepository = receptionistRepository;
+        this.trainerCheckInRecordRepository = trainerCheckInRecordRepository;
     }
 
     @Transactional(readOnly = true)
@@ -86,18 +93,21 @@ public class CheckInService {
         Instant dayStart = targetDate.atStartOfDay(VIETNAM).toInstant();
         Instant dayEnd = targetDate.plusDays(1).atStartOfDay(VIETNAM).toInstant();
 
-        // Ensure we have some realistic test data if today has 0 records
-        seedSampleDataIfEmpty(targetDate, dayStart);
-
         List<CheckInRecord> records = checkInRecordRepository
+                .findByCheckInTimeBetweenOrderByCheckInTimeDesc(dayStart, dayEnd);
+        List<TrainerCheckInRecord> trainerRecords = trainerCheckInRecordRepository
                 .findByCheckInTimeBetweenOrderByCheckInTimeDesc(dayStart, dayEnd);
 
         Instant now = Instant.now();
+        List<LiveCheckInItem> allLogs = new ArrayList<>();
+        records.stream().map(record -> toLiveItem(record, now)).forEach(allLogs::add);
+        trainerRecords.stream().map(record -> toLiveItem(record, now)).forEach(allLogs::add);
+        allLogs.sort(Comparator.comparing(LiveCheckInItem::checkInTime).reversed());
 
         // 1. Calculate overall operational metrics
-        long currentlyInGym = records.stream().filter(r -> r.getCheckOutTime() == null).count();
-        long todayCheckIns = records.size();
-        long todayCheckOuts = records.stream().filter(r -> r.getCheckOutTime() != null).count();
+        long currentlyInGym = allLogs.stream().filter(LiveCheckInItem::isInside).count();
+        long todayCheckIns = allLogs.size();
+        long todayCheckOuts = allLogs.stream().filter(item -> item.checkOutTime() != null).count();
 
         int occupancyPercent = (int) Math.min(100, Math.round((double) currentlyInGym * 100 / DEFAULT_CAPACITY_LIMIT));
         String occupancyStatus;
@@ -117,7 +127,7 @@ public class CheckInService {
         }
 
         // 2. Calculate hourly distribution & peak hour
-        List<HourlyTrafficItem> hourlyTraffic = calculateHourlyTraffic(records);
+        List<HourlyTrafficItem> hourlyTraffic = calculateHourlyTraffic(allLogs);
         String peakHourRange = "17:00 - 19:00";
         long peakHourCount = 0;
         for (HourlyTrafficItem h : hourlyTraffic) {
@@ -140,56 +150,38 @@ public class CheckInService {
         );
 
         // 3. Calculate Gate & Area Traffic
-        List<GateTrafficItem> gateTraffic = calculateGateTraffic(records, currentlyInGym);
+        List<GateTrafficItem> gateTraffic = calculateGateTraffic(allLogs, currentlyInGym);
 
         // 4. Filter records for live table view
         String keyword = (query != null) ? query.trim().toLowerCase(Locale.ROOT) : "";
-        List<LiveCheckInItem> liveLogs = records.stream()
-                .filter(r -> {
+        List<LiveCheckInItem> liveLogs = allLogs.stream()
+                .filter(item -> {
                     if (gateFilter != null && !gateFilter.isBlank() && !gateFilter.equalsIgnoreCase("ALL")) {
-                        if (!r.getGate().equalsIgnoreCase(gateFilter.trim())) {
+                        if (!item.gate().equalsIgnoreCase(gateFilter.trim())) {
                             return false;
                         }
                     }
                     if (statusFilter != null && !statusFilter.isBlank()) {
-                        if ("IN_GYM".equalsIgnoreCase(statusFilter) && r.getCheckOutTime() != null) {
+                        if ("IN_GYM".equalsIgnoreCase(statusFilter) && !item.isInside()) {
                             return false;
                         }
-                        if ("CHECKED_OUT".equalsIgnoreCase(statusFilter) && r.getCheckOutTime() == null) {
+                        if ("CHECKED_OUT".equalsIgnoreCase(statusFilter) && item.isInside()) {
                             return false;
                         }
                     }
                     if (!keyword.isEmpty()) {
-                        Member m = r.getMember();
-                        boolean matchName = m.getFullName() != null && m.getFullName().toLowerCase(Locale.ROOT).contains(keyword);
-                        boolean matchPhone = m.getPhone() != null && m.getPhone().contains(keyword);
-                        boolean matchCode = m.getMemberCode() != null && m.getMemberCode().toLowerCase(Locale.ROOT).contains(keyword);
+                        boolean matchName = item.memberName() != null
+                                && item.memberName().toLowerCase(Locale.ROOT).contains(keyword);
+                        boolean matchPhone = item.memberPhone() != null && item.memberPhone().contains(keyword);
+                        boolean matchCode = item.memberCode() != null
+                                && item.memberCode().toLowerCase(Locale.ROOT).contains(keyword);
                         return matchName || matchPhone || matchCode;
                     }
                     return true;
                 })
-                .map(r -> toLiveItem(r, now))
                 .toList();
 
         return new OperationsDashboardResponse(targetDate, stats, gateTraffic, hourlyTraffic, liveLogs, now);
-    }
-
-    /**
-     * Check out a record.
-     */
-    @Transactional
-    public LiveCheckInItem checkOut(UUID recordId) {
-        CheckInRecord record = checkInRecordRepository.findById(recordId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lượt check-in"));
-
-        if (record.getCheckOutTime() != null) {
-            throw new IllegalStateException("Hội viên này đã check-out trước đó");
-        }
-
-        Instant now = Instant.now();
-        record.checkOut(now);
-        checkInRecordRepository.save(record);
-        return toLiveItem(record, now);
     }
 
     /**
@@ -202,7 +194,7 @@ public class CheckInService {
                 .or(() -> memberRepository.findByMemberCode(identifier))
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hội viên với SĐT hoặc Mã: " + identifier));
 
-        if (!member.isActive()) {
+        if (!member.getAccount().isEnabled() || member.getAccount().isLocked()) {
             throw new IllegalStateException("Tài khoản hội viên đang ở trạng thái ngừng hoạt động hoặc bị khóa");
         }
 
@@ -217,11 +209,11 @@ public class CheckInService {
         }
 
         // Prevent double active check-in
-        Optional<CheckInRecord> activeCheckIn = checkInRecordRepository
-                .findFirstByMemberIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(member.getId());
-        if (activeCheckIn.isPresent()) {
+        List<CheckInRecord> activeCheckIns = checkInRecordRepository
+                .findByMemberIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(member.getId());
+        if (!activeCheckIns.isEmpty()) {
             throw new IllegalStateException("Hội viên hiện đang ở trong phòng tập (chưa check-out lượt trước lúc "
-                    + formatTime(activeCheckIn.get().getCheckInTime()) + ")");
+                    + formatTime(activeCheckIns.get(0).getCheckInTime()) + ")");
         }
 
         Receptionist receptionist = null;
@@ -250,17 +242,17 @@ public class CheckInService {
 
     // ─── Calculation Helpers ────────────────────────────────────────────────
 
-    private List<GateTrafficItem> calculateGateTraffic(List<CheckInRecord> records, long totalInside) {
+    private List<GateTrafficItem> calculateGateTraffic(List<LiveCheckInItem> records, long totalInside) {
         Map<String, long[]> gateMap = new LinkedHashMap<>();
         for (String[] g : STANDARD_GATES) {
             gateMap.put(g[0], new long[]{0, 0}); // [currentInside, todayTotal]
         }
 
-        for (CheckInRecord r : records) {
-            String gate = r.getGate();
+        for (LiveCheckInItem item : records) {
+            String gate = item.gate();
             long[] counts = gateMap.computeIfAbsent(gate, k -> new long[]{0, 0});
             counts[1]++; // today total
-            if (r.getCheckOutTime() == null) {
+            if (item.isInside()) {
                 counts[0]++; // current inside
             }
         }
@@ -286,7 +278,7 @@ public class CheckInService {
         return result;
     }
 
-    private List<HourlyTrafficItem> calculateHourlyTraffic(List<CheckInRecord> records) {
+    private List<HourlyTrafficItem> calculateHourlyTraffic(List<LiveCheckInItem> records) {
         String[] slots = {
                 "06:00 - 08:00",
                 "08:00 - 10:00",
@@ -307,8 +299,8 @@ public class CheckInService {
             counts.put(slot, new long[]{0, 0}); // [ins, outs]
         }
 
-        for (CheckInRecord r : records) {
-            int inHour = r.getCheckInTime().atZone(VIETNAM).getHour();
+        for (LiveCheckInItem item : records) {
+            int inHour = item.checkInTime().atZone(VIETNAM).getHour();
             for (int i = 0; i < hourRanges.length; i++) {
                 if (inHour >= hourRanges[i][0] && inHour < hourRanges[i][1]) {
                     counts.get(slots[i])[0]++;
@@ -316,8 +308,8 @@ public class CheckInService {
                 }
             }
 
-            if (r.getCheckOutTime() != null) {
-                int outHour = r.getCheckOutTime().atZone(VIETNAM).getHour();
+            if (item.checkOutTime() != null) {
+                int outHour = item.checkOutTime().atZone(VIETNAM).getHour();
                 for (int i = 0; i < hourRanges.length; i++) {
                     if (outHour >= hourRanges[i][0] && outHour < hourRanges[i][1]) {
                         counts.get(slots[i])[1]++;
@@ -353,6 +345,7 @@ public class CheckInService {
         return new LiveCheckInItem(
                 r.getId(),
                 m.getId(),
+                "MEMBER",
                 m.getMemberCode(),
                 m.getFullName(),
                 m.getPhone(),
@@ -370,6 +363,32 @@ public class CheckInService {
                 r.getManualReason(),
                 performedByName
         );
+    }
+
+    private LiveCheckInItem toLiveItem(TrainerCheckInRecord record, Instant now) {
+        var trainer = record.getTrainer();
+        var account = trainer.getAccount();
+        boolean isInside = record.getCheckOutTime() == null;
+        return new LiveCheckInItem(
+                record.getId(),
+                trainer.getId(),
+                "TRAINER",
+                trainer.getEmployeeCode(),
+                account.getDisplayName(),
+                account.getPhone(),
+                trainer.getAvatarUrl(),
+                "Huấn luyện viên",
+                record.getGate(),
+                "Khu vực nhân sự / PT",
+                record.getCheckInTime(),
+                record.getCheckOutTime(),
+                formatDuration(record.getCheckInTime(), record.getCheckOutTime(), now),
+                CheckInMethod.QR,
+                isInside,
+                isInside ? "Đang có mặt" : "Đã ra về",
+                isInside ? "status-active" : "status-inactive",
+                null,
+                "Tự quét QR");
     }
 
     private String formatDuration(Instant start, Instant end, Instant now) {
@@ -393,59 +412,4 @@ public class CheckInService {
         return instant.atZone(VIETNAM).toLocalTime().truncatedTo(ChronoUnit.MINUTES).toString();
     }
 
-    /**
-     * Seeds realistic sample check-in/out records for today if none exist yet,
-     * so that the operational dashboard is immediately functional and vivid.
-     */
-    private void seedSampleDataIfEmpty(LocalDate today, Instant dayStart) {
-        Instant dayEnd = today.plusDays(1).atStartOfDay(VIETNAM).toInstant();
-        if (checkInRecordRepository.countByCheckInTimeBetween(dayStart, dayEnd) > 0) {
-            return;
-        }
-
-        List<Member> members = memberRepository.findAll();
-        if (members.isEmpty()) {
-            return;
-        }
-
-        Instant now = Instant.now();
-        int memberCount = members.size();
-
-        for (int i = 0; i < memberCount && i < 15; i++) {
-            Member m = members.get(i);
-            Optional<MemberSubscription> subOpt = subscriptionRepository
-                    .findFirstByMemberIdAndStatusOrderByEndDateDesc(m.getId(), SubscriptionStatus.ACTIVE);
-            if (subOpt.isEmpty()) {
-                continue;
-            }
-
-            MemberSubscription sub = subOpt.get();
-            String[] gateChoice = STANDARD_GATES.get(i % STANDARD_GATES.size());
-
-            // Vary check-in times throughout the day
-            int minutesAgo = 15 + (i * 25);
-            Instant checkInTime = now.minus(minutesAgo, ChronoUnit.MINUTES);
-
-            // Some members have already checked out, some are currently still in gym
-            Instant checkOutTime = null;
-            if (i % 2 == 0 && minutesAgo > 45) {
-                checkOutTime = checkInTime.plus(35 + (i * 5), ChronoUnit.MINUTES);
-            }
-
-            CheckInRecord record = new CheckInRecord(
-                    m,
-                    sub,
-                    null,
-                    (i % 3 == 0) ? "Quên mang điện thoại, lễ tân hỗ trợ" : null,
-                    gateChoice[0],
-                    gateChoice[1],
-                    checkInTime
-            );
-
-            if (checkOutTime != null) {
-                record.checkOut(checkOutTime);
-            }
-            checkInRecordRepository.save(record);
-        }
-    }
 }

@@ -1,216 +1,466 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../gym/domain/gym_models.dart';
+import '../../../gym/presentation/providers/gym_providers.dart';
+import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../providers/workout_history_provider.dart';
 
-class WorkoutHistoryPage extends ConsumerWidget {
+class WorkoutHistoryPage extends ConsumerStatefulWidget {
   const WorkoutHistoryPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final historyAsync = ref.watch(workoutHistoryProvider);
+  ConsumerState<WorkoutHistoryPage> createState() => _WorkoutHistoryPageState();
+}
+
+class _WorkoutHistoryPageState extends ConsumerState<WorkoutHistoryPage> {
+  int tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final workouts = ref.watch(memberWorkoutHistoryProvider);
+    final checkIns = ref.watch(workoutHistoryProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        title: const Text('Lịch sử tập luyện', style: TextStyle(color: Color(0xFF1E293B), fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Lịch sử tập luyện'),
         backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
+        surfaceTintColor: Colors.transparent,
       ),
-      body: historyAsync.when(
-        data: (records) {
-          if (records.isEmpty) {
-            return const Center(child: Text('Chưa có lịch sử tập luyện.'));
-          }
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(
+                    value: 0,
+                    icon: Icon(Icons.fitness_center_rounded, size: 17),
+                    label: Text('Buổi tập PT'),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    icon: Icon(Icons.login_rounded, size: 17),
+                    label: Text('Check-in/Out'),
+                  ),
+                ],
+                selected: {tab},
+                showSelectedIcon: false,
+                onSelectionChanged: (value) =>
+                    setState(() => tab = value.first),
+              ),
+            ),
+          ),
+          Expanded(
+            child: tab == 0
+                ? _WorkoutSessions(
+                    value: workouts,
+                    onRefresh: () =>
+                        ref.refresh(memberWorkoutHistoryProvider.future),
+                  )
+                : _CheckInSessions(
+                    value: checkIns,
+                    onRefresh: () => ref.refresh(workoutHistoryProvider.future),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-          // Sort descending by checkInTime
-          records.sort((a, b) {
-            final tA = DateTime.parse(a['checkInTime'] as String);
-            final tB = DateTime.parse(b['checkInTime'] as String);
-            return tB.compareTo(tA);
-          });
+class _WorkoutSessions extends StatelessWidget {
+  const _WorkoutSessions({required this.value, required this.onRefresh});
 
-          // Compute chart data (last 7 days sessions count)
-          final today = DateTime.now();
-          final last7Days = List.generate(7, (index) => today.subtract(Duration(days: 6 - index)));
-          final dateFormat = DateFormat('dd/MM');
-          final chartLabels = last7Days.map((d) => dateFormat.format(d)).toList();
-          final chartData = List.filled(7, 0);
+  final AsyncValue<List<WorkoutLog>> value;
+  final Future<void> Function() onRefresh;
 
-          for (final record in records) {
-            final date = DateTime.parse(record['checkInTime'] as String).toLocal();
-            for (int i = 0; i < 7; i++) {
-              if (date.year == last7Days[i].year &&
-                  date.month == last7Days[i].month &&
-                  date.day == last7Days[i].day) {
-                chartData[i]++;
-                break;
-              }
-            }
-          }
+  @override
+  Widget build(BuildContext context) => value.when(
+    loading: () => const LoadingOrError(),
+    error: (error, _) => LoadingOrError(error: error),
+    data: (items) => RefreshIndicator(
+      onRefresh: onRefresh,
+      child: items.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 150),
+                EmptyState(
+                  icon: Icons.fitness_center_rounded,
+                  message: 'Chưa có buổi tập PT đã hoàn thành',
+                ),
+              ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              itemCount: items.length,
+              itemBuilder: (context, index) =>
+                  _WorkoutSessionCard(log: items[index]),
+            ),
+    ),
+  );
+}
 
-          final maxData = chartData.reduce((a, b) => a > b ? a : b);
-          final maxChartValue = maxData > 0 ? maxData : 1;
+class _WorkoutSessionCard extends StatelessWidget {
+  const _WorkoutSessionCard({required this.log});
 
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+  final WorkoutLog log;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = log.exercises.map((item) => item.muscleGroup).toSet();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE8ECF4)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A1D2A57),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (_) => _WorkoutDetailSheet(log: log),
+          ),
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                _DateTile(date: log.startAt),
+                const SizedBox(width: 13),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Số buổi tập (7 ngày qua)',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        height: 200,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: const [BoxShadow(color: Color(0x0A000000), blurRadius: 10)],
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: List.generate(7, (index) {
-                            final value = chartData[index];
-                            final heightPercent = value / maxChartValue;
-                            return Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (value > 0)
-                                  Text(
-                                    value.toString(),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F3277)),
-                                  ),
-                                const SizedBox(height: 4),
-                                Container(
-                                  width: 24,
-                                  height: 120 * heightPercent + 4,
-                                  decoration: BoxDecoration(
-                                    color: value > 0 ? const Color(0xFF0F3277) : const Color(0xFFE2E8F0),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  chartLabels[index],
-                                  style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-                                ),
-                              ],
-                            );
-                          }),
+                      Text(
+                        '${formatTime(log.startAt)} – ${formatTime(log.endAt)}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF202638),
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'Nhật ký Check-in / Out',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                      const SizedBox(height: 5),
+                      Text(
+                        'PT ${log.trainerName}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        log.exercises.isEmpty
+                            ? 'Chưa cập nhật nội dung buổi tập'
+                            : '${log.exercises.length} bài · ${groups.join(', ')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: log.exercises.isEmpty
+                              ? const Color(0xFF9AA1B2)
+                              : AppTheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final record = records[index];
-                    final checkInTime = DateTime.parse(record['checkInTime'] as String).toLocal();
-                    final checkOutTime = record['checkOutTime'] != null
-                        ? DateTime.parse(record['checkOutTime'] as String).toLocal()
-                        : null;
-
-                    String durationText = '--';
-                    if (checkOutTime != null) {
-                      final duration = checkOutTime.difference(checkInTime);
-                      final hours = duration.inHours;
-                      final minutes = duration.inMinutes.remainder(60);
-                      if (hours > 0) {
-                        durationText = '${hours}h ${minutes}p';
-                      } else {
-                        durationText = '${minutes}p';
-                      }
-                    }
-
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: const [BoxShadow(color: Color(0x0A000000), blurRadius: 10)],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE7EDFF),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.fitness_center, color: Color(0xFF0F3277)),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  DateFormat('EEEE, dd/MM/yyyy', 'vi').format(checkInTime),
-                                  style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-                                ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.login, size: 14, color: Color(0xFF10B981)),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      DateFormat('HH:mm').format(checkInTime),
-                                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    const Icon(Icons.logout, size: 14, color: Color(0xFFF43F5E)),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      checkOutTime != null ? DateFormat('HH:mm').format(checkOutTime) : '--:--',
-                                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              const Text('Thời gian', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                              const SizedBox(height: 2),
-                              Text(
-                                durationText,
-                                style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F3277), fontSize: 16),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                  childCount: records.length,
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF9AA1B2),
                 ),
-              ),
-              const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text('Lỗi: $error')),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _WorkoutDetailSheet extends StatelessWidget {
+  const _WorkoutDetailSheet({required this.log});
+
+  final WorkoutLog log;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: .72,
+      minChildSize: .45,
+      maxChildSize: .92,
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+        children: [
+          const Text(
+            'Nội dung buổi tập',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF202638),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '${formatDate(log.startAt)} · ${formatTime(log.startAt)} – ${formatTime(log.endAt)} · PT ${log.trainerName}',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          ),
+          const SizedBox(height: 18),
+          if (log.exercises.isEmpty)
+            const EmptyState(
+              icon: Icons.edit_note_rounded,
+              message: 'PT chưa cập nhật bài tập cho buổi này',
+            )
+          else
+            ...List.generate(
+              log.exercises.length,
+              (index) => _ExerciseHistoryTile(
+                index: index,
+                exercise: log.exercises[index],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ExerciseHistoryTile extends StatelessWidget {
+  const _ExerciseHistoryTile({required this.index, required this.exercise});
+
+  final int index;
+  final WorkoutExerciseLog exercise;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF8FAFC),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFE8ECF4)),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAF0FF),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Text(
+            '${index + 1}',
+            style: const TextStyle(
+              color: AppTheme.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                exercise.exerciseName,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                exercise.muscleGroup,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            '${exercise.sets} set × ${exercise.reps} rep',
+            style: const TextStyle(
+              color: AppTheme.primary,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _CheckInSessions extends StatelessWidget {
+  const _CheckInSessions({required this.value, required this.onRefresh});
+
+  final AsyncValue<List<Map<String, dynamic>>> value;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) => value.when(
+    loading: () => const LoadingOrError(),
+    error: (error, _) => LoadingOrError(error: error),
+    data: (records) {
+      final sorted = List<Map<String, dynamic>>.from(records)
+        ..sort(
+          (a, b) =>
+              DateTime.parse(b['checkInTime'] as String)
+                  .compareTo(DateTime.parse(a['checkInTime'] as String)),
+        );
+      return RefreshIndicator(
+        onRefresh: onRefresh,
+        child: sorted.isEmpty
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 150),
+                  EmptyState(
+                    icon: Icons.login_rounded,
+                    message: 'Chưa có lịch sử check-in',
+                  ),
+                ],
+              )
+            : ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                itemCount: sorted.length,
+                itemBuilder: (context, index) =>
+                    _CheckInCard(record: sorted[index]),
+              ),
+      );
+    },
+  );
+}
+
+class _CheckInCard extends StatelessWidget {
+  const _CheckInCard({required this.record});
+
+  final Map<String, dynamic> record;
+
+  @override
+  Widget build(BuildContext context) {
+    final checkIn = DateTime.parse(record['checkInTime'] as String).toLocal();
+    final checkOut = record['checkOutTime'] == null
+        ? null
+        : DateTime.parse(record['checkOutTime'] as String).toLocal();
+    final duration = checkOut?.difference(checkIn);
+    final durationText = duration == null
+        ? 'Đang tập'
+        : duration.inHours > 0
+        ? '${duration.inHours} giờ ${duration.inMinutes.remainder(60)} phút'
+        : '${duration.inMinutes} phút';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8ECF4)),
+      ),
+      child: Row(
+        children: [
+          _DateTile(date: checkIn),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${DateFormat('HH:mm').format(checkIn)} → ${checkOut == null ? '--:--' : DateFormat('HH:mm').format(checkOut)}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  durationText,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: checkOut == null
+                        ? const Color(0xFF159A63)
+                        : const Color(0xFF64748B),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            checkOut == null ? Icons.login_rounded : Icons.logout_rounded,
+            color: checkOut == null
+                ? const Color(0xFF159A63)
+                : AppTheme.primary,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DateTile extends StatelessWidget {
+  const _DateTile({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 48,
+    height: 54,
+    decoration: BoxDecoration(
+      color: const Color(0xFFEAF0FF),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          date.day.toString().padLeft(2, '0'),
+          style: const TextStyle(
+            color: AppTheme.primary,
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        Text(
+          'TH ${date.month.toString().padLeft(2, '0')}',
+          style: const TextStyle(
+            color: Color(0xFF64748B),
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }

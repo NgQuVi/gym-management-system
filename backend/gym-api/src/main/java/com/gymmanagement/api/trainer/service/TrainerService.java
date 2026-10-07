@@ -66,15 +66,12 @@ public class TrainerService {
     public TrainerResponse create(CreateTrainerRequest request) {
         String phone = request.phone().trim();
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        String employeeCode = request.employeeCode().trim().toUpperCase(Locale.ROOT);
+        String employeeCode = generateEmployeeCode();
         if (userRepository.existsByPhone(phone)) {
             throw new DuplicateResourceException("Số điện thoại đã được sử dụng");
         }
         if (userRepository.existsByEmail(email)) {
             throw new DuplicateResourceException("Email đã được sử dụng");
-        }
-        if (trainerRepository.existsByEmployeeCode(employeeCode)) {
-            throw new DuplicateResourceException("Mã nhân viên đã được sử dụng");
         }
         String temporaryPassword = passwordGenerator.generate();
         try {
@@ -90,7 +87,7 @@ public class TrainerService {
             emailService.sendTrainerTemporaryPassword(email, account.getDisplayName(), phone, temporaryPassword);
             return toResponse(trainer);
         } catch (DataIntegrityViolationException exception) {
-            throw new DuplicateResourceException("Số điện thoại, email hoặc mã nhân viên đã được sử dụng", exception);
+            throw new DuplicateResourceException("Số điện thoại hoặc email đã được sử dụng", exception);
         }
     }
 
@@ -100,21 +97,16 @@ public class TrainerService {
         AppUser account = trainer.getAccount();
         String phone = request.phone().trim();
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        String employeeCode = request.employeeCode().trim().toUpperCase(Locale.ROOT);
         if (userRepository.existsByPhoneAndIdNot(phone, account.getId())) {
             throw new DuplicateResourceException("Số điện thoại đã được sử dụng");
         }
         if (userRepository.existsByEmailAndIdNot(email, account.getId())) {
             throw new DuplicateResourceException("Email đã được sử dụng");
         }
-        if (trainerRepository.existsByEmployeeCodeAndIdNot(employeeCode, trainerId)) {
-            throw new DuplicateResourceException("Mã nhân viên đã được sử dụng");
-        }
         try {
             account.setDisplayName(request.fullName().trim());
             account.setPhone(phone);
             account.setEmail(email);
-            trainer.setEmployeeCode(employeeCode);
             trainer.setHireDate(request.hireDate());
             trainer.updateProfile(request.specialization().trim(), request.experienceYears(),
                     clean(request.certificate()), clean(request.biography()));
@@ -123,7 +115,7 @@ public class TrainerService {
             trainerRepository.flush();
             return toResponse(trainer);
         } catch (DataIntegrityViolationException exception) {
-            throw new DuplicateResourceException("Số điện thoại, email hoặc mã nhân viên đã được sử dụng", exception);
+            throw new DuplicateResourceException("Số điện thoại hoặc email đã được sử dụng", exception);
         }
     }
 
@@ -277,5 +269,13 @@ public class TrainerService {
 
     private String clean(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String generateEmployeeCode() {
+        String code;
+        do {
+            code = "PT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } while (trainerRepository.existsByEmployeeCode(code));
+        return code;
     }
 }

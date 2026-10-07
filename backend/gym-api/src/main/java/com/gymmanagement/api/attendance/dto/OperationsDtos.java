@@ -37,17 +37,18 @@ public class OperationsDtos {
     public record LiveCheckInItem(
             UUID id,
             UUID memberId,
+            String personRole,
             String memberCode,
             String memberName,
             String memberPhone,
-            String memberAvatar,
+            String memberAvatarUrl,
             String packageName,
             String gate,
             String area,
             Instant checkInTime,
             Instant checkOutTime,
             String durationText,
-            CheckInMethod checkInMethod,
+            CheckInMethod method,
             boolean isInside,
             String statusLabel,
             String statusCss,
@@ -56,12 +57,12 @@ public class OperationsDtos {
     ) {}
 
     public record OperationsDashboardResponse(
-            LocalDate targetDate,
+            LocalDate date,
             OperationalStatsResponse stats,
             List<GateTrafficItem> gateTraffic,
             List<HourlyTrafficItem> hourlyTraffic,
-            List<LiveCheckInItem> liveLogs,
-            Instant generatedAt
+            List<LiveCheckInItem> logs,
+            Instant timestamp
     ) {}
 
     public record ManualCheckInRequest(

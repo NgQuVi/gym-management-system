@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../../../auth/data/auth_remote_data_source.dart';
 import '../models/member_profile_model.dart';
 
@@ -9,14 +10,12 @@ class ProfileRemoteDataSource {
 
   Future<MemberProfileModel> getMyProfile() async {
     final data = await _api.get('/api/v1/members/me');
-    return MemberProfileModel.fromJson(
-      Map<String, dynamic>.from(data as Map),
-    );
+    return MemberProfileModel.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
   Future<Map<String, dynamic>> generateQRCode() async {
     try {
-      final data = await _api.get('/api/v1/members/me/qr-code');
+      final data = await _api.get('/api/v1/access-qr/me');
       return Map<String, dynamic>.from(data as Map);
     } catch (e) {
       if (e is DioException && e.response?.data is Map) {
@@ -32,7 +31,9 @@ class ProfileRemoteDataSource {
   Future<List<Map<String, dynamic>>> getWorkoutHistory() async {
     try {
       final response = await _api.get('/api/v1/members/me/check-ins');
-      return (response as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      return (response as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     } catch (e) {
       throw Exception('Lấy lịch sử tập luyện thất bại');
     }
@@ -41,29 +42,19 @@ class ProfileRemoteDataSource {
   Future<List<Map<String, dynamic>>> getInBodyHistory() async {
     try {
       final response = await _api.get('/api/v1/members/me/measurements');
-      return (response as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      return (response as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     } catch (e) {
       throw Exception('Lấy lịch sử InBody thất bại');
     }
   }
 
-  Future<void> addInBodyMeasurement(Map<String, dynamic> request) async {
-    try {
-      await _api.post('/api/v1/members/me/measurements', data: request);
-    } catch (e) {
-      if (e is DioException && e.response?.data is Map) {
-        final message = e.response!.data['message'];
-        if (message != null) {
-          throw Exception(message);
-        }
-      }
-      throw Exception('Thêm chỉ số InBody thất bại');
-    }
-  }
-
   Future<void> cancelSubscription(String subscriptionId) async {
     try {
-      await _api.post('/api/v1/members/me/subscriptions/$subscriptionId/cancel');
+      await _api.post(
+        '/api/v1/members/me/subscriptions/$subscriptionId/cancel',
+      );
     } catch (e) {
       if (e is DioException && e.response?.data is Map) {
         final message = e.response!.data['message'];

@@ -47,7 +47,7 @@ public class TrainingSession extends BaseEntity {
 
     public void start(Instant instant) {
         if (status != TrainingSessionStatus.SCHEDULED) {
-            throw new IllegalStateException("Only a scheduled session can be started");
+            throw new IllegalStateException("Chỉ có thể bắt đầu buổi tập đã được lên lịch");
         }
         actualStartAt = instant;
         status = TrainingSessionStatus.IN_PROGRESS;
@@ -55,7 +55,7 @@ public class TrainingSession extends BaseEntity {
 
     public void complete(String note, Instant instant) {
         if (status != TrainingSessionStatus.IN_PROGRESS) {
-            throw new IllegalStateException("Only an in-progress session can be completed");
+            throw new IllegalStateException("Chỉ có thể hoàn thành buổi tập đang diễn ra");
         }
         this.note = note;
         completedAt = instant;

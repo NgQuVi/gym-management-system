@@ -7,9 +7,6 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../data/models/member_profile_model.dart';
 import '../providers/profile_provider.dart';
-import '../../../membership/presentation/pages/membership_hold_request_page.dart';
-import 'workout_history_page.dart';
-import 'inbody_history_page.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -19,7 +16,7 @@ class ProfilePage extends ConsumerWidget {
     final profile = ref.watch(profileProvider);
     final auth = ref.watch(authProvider).value;
     final isMember = auth?.session?.user.role == UserRole.member;
-    
+
     return profile.when(
       loading: () => const LoadingOrError(),
       error: (error, _) => LoadingOrError(
@@ -30,12 +27,24 @@ class ProfilePage extends ConsumerWidget {
         onRefresh: () => ref.refresh(profileProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(14, 18, 14, 100),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
           children: [
-            const SectionTitle('Tài khoản'),
-            const SizedBox(height: 16),
+            const Text(
+              'Tài khoản',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF1F2937),
+              ),
+            ),
+            const SizedBox(height: 14),
             _Header(profile: value),
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
+            const _SectionHeader(
+              icon: Icons.badge_outlined,
+              title: 'Thông tin cá nhân',
+            ),
+            const SizedBox(height: 10),
             _InfoCard(
               children: [
                 _ProfileRow(Icons.phone_outlined, 'Số điện thoại', value.phone),
@@ -63,157 +72,52 @@ class ProfilePage extends ConsumerWidget {
               ],
             ),
             if (isMember && value.activePackageName != null) ...[
-              const SizedBox(height: 16),
-              const Text(
-                'Gói tập hiện tại',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              const SizedBox(height: 22),
+              const _SectionHeader(
+                icon: Icons.workspace_premium_outlined,
+                title: 'Gói tập hiện tại',
               ),
-              const SizedBox(height: 9),
-              _InfoCard(
-                children: [
-                  _ProfileRow(
-                    Icons.card_membership,
-                    'Tên gói',
-                    value.activePackageName!,
-                  ),
-                  _ProfileRow(
-                    Icons.info_outline,
-                    'Trạng thái',
-                    value.activePackageStatus == 'ON_HOLD' ? 'Đang bảo lưu' : (value.activePackageStatus == 'ACTIVE' ? 'Đang kích hoạt' : 'Không xác định'),
-                  ),
-                  _ProfileRow(
-                    Icons.date_range,
-                    'Ngày hết hạn',
-                    value.membershipEndDate ?? 'Không có',
-                  ),
-                ],
+              const SizedBox(height: 10),
+              _PackageCard(
+                name: value.activePackageName!,
+                isOnHold: value.activePackageStatus == 'ON_HOLD',
+                status: value.activePackageStatus == 'ON_HOLD'
+                    ? 'Đang bảo lưu'
+                    : value.activePackageStatus == 'ACTIVE'
+                    ? 'Đang hoạt động'
+                    : 'Chưa xác định',
+                endDate: value.membershipEndDate ?? 'Không có',
               ),
             ],
-            const SizedBox(height: 16),
-            const Text(
-              'Chỉ số cơ thể',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 9),
-            _InfoCard(
-              children: [
-                _ProfileRow(
-                  Icons.height,
-                  'Chiều cao',
-                  value.height == null ? 'Chưa cập nhật' : '${value.height} cm',
-                ),
-                _ProfileRow(
-                  Icons.monitor_weight_outlined,
-                  'Cân nặng',
-                  value.weight == null ? 'Chưa cập nhật' : '${value.weight} kg',
-                ),
-                _ProfileRow(
-                  Icons.fitness_center_outlined,
-                  'Chỉ số BMI',
-                  value.bmi == null ? 'Chưa cập nhật' : '${value.bmi}',
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (isMember) ...[
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const WorkoutHistoryPage()),
-                  ),
-                  icon: const Icon(Icons.history),
-                  label: const Text('Lịch sử tập luyện'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFE7EDFF),
-                    foregroundColor: const Color(0xFF0F3277),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const InBodyHistoryPage()),
-                  ),
-                  icon: const Icon(Icons.monitor_weight_outlined),
-                  label: const Text('Lịch sử đo InBody'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFE8F5E9),
-                    foregroundColor: const Color(0xFF2E7D32),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const MembershipHoldRequestPage()),
-                  ),
-                  icon: const Icon(Icons.pause_circle_outline),
-                  label: const Text('Bảo lưu gói tập'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFF0C2),
-                    foregroundColor: const Color(0xFFD48806),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-              if (value.activeSubscriptionId != null) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _cancelSubscription(context, ref, value.activeSubscriptionId!),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: const Text('Hủy gói tập'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFEBEE),
-                      foregroundColor: const Color(0xFFD32F2F),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+            const SizedBox(height: 24),
+            Material(
+              color: const Color(0xFFFFF5F5),
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                onTap: () => _logout(context, ref),
+                borderRadius: BorderRadius.circular(16),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      Icon(Icons.logout_rounded, color: Color(0xFFD74848)),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Đăng xuất',
+                          style: TextStyle(
+                            color: Color(0xFFD74848),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
-                    ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFFD74848),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-              const SizedBox(height: 12),
-            ],
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _logout(context, ref),
-                icon: const Icon(Icons.logout),
-                label: const Text('Đăng xuất'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFD74848),
-                  side: const BorderSide(color: Color(0xFFF0B8B8)),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                ),
-              ),
-            ),
-            const SizedBox(height: 9),
-            const Center(
-              child: Text(
-                'Thông tin hồ sơ do quản trị viên cập nhật',
-                style: TextStyle(fontSize: 10, color: Color(0xFF8D94A5)),
               ),
             ),
           ],
@@ -248,47 +152,6 @@ class ProfilePage extends ConsumerWidget {
     );
     if (accepted == true) await ref.read(authProvider.notifier).logout();
   }
-
-  Future<void> _cancelSubscription(BuildContext context, WidgetRef ref, String subscriptionId) async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Hủy gói tập'),
-        content: const Text('Bạn có chắc muốn hủy gói tập hiện tại không? Hành động này không thể hoàn tác.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Không'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F)),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hủy gói tập'),
-          ),
-        ],
-      ),
-    );
-    if (accepted == true) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đang xử lý...')),
-      );
-      try {
-        final repository = ref.read(profileRepositoryProvider);
-        await repository.cancelSubscription(subscriptionId);
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Hủy gói tập thành công')),
-        );
-        ref.invalidate(profileProvider);
-      } catch (e) {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi: $e')),
-        );
-      }
-    }
-  }
 }
 
 class _Header extends StatelessWidget {
@@ -297,20 +160,25 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
+    padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(24),
       gradient: const LinearGradient(
-        colors: [Color(0xFF0878FF), Color(0xFF284ED8)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1768F7), Color(0xFF4338CA)],
       ),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x33245DE8),
+          blurRadius: 20,
+          offset: Offset(0, 10),
+        ),
+      ],
     ),
     child: Row(
       children: [
-        AvatarImage(
-          name: profile.fullName,
-          url: profile.avatarUrl,
-          radius: 39,
-        ),
+        AvatarImage(name: profile.fullName, url: profile.avatarUrl, radius: 36),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -328,9 +196,10 @@ class _Header extends StatelessWidget {
               Text(
                 profile.memberCode ?? 'HỘI VIÊN',
                 style: const TextStyle(
-                  color: Color(0xFFDCE8FF),
-                  fontSize: 10,
+                  color: Color(0xFFE6ECFF),
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: .4,
                 ),
               ),
             ],
@@ -347,11 +216,18 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 15),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 8)],
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xFFE8ECF4)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A1D2A57),
+          blurRadius: 14,
+          offset: Offset(0, 5),
+        ),
+      ],
     ),
     child: Column(children: children),
   );
@@ -365,24 +241,162 @@ class _ProfileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 13),
+    padding: const EdgeInsets.symmetric(vertical: 12),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: AppTheme.primary),
-        const SizedBox(width: 11),
-        SizedBox(
-          width: 96,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF73798B)),
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: AppTheme.primary.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 19, color: AppTheme.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF8A91A3)),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF202638),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-          ),
+      ],
+    ),
+  );
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 19, color: AppTheme.primary),
+      const SizedBox(width: 8),
+      Text(
+        title,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w900,
+          color: Color(0xFF202638),
+        ),
+      ),
+    ],
+  );
+}
+
+class _PackageCard extends StatelessWidget {
+  const _PackageCard({
+    required this.name,
+    required this.status,
+    required this.endDate,
+    required this.isOnHold,
+  });
+
+  final String name;
+  final String status;
+  final String endDate;
+  final bool isOnHold;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(
+        colors: [Color(0xFFF0F5FF), Color(0xFFF8F6FF)],
+      ),
+      border: Border.all(color: const Color(0xFFDCE5FF)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(
+                Icons.workspace_premium_rounded,
+                color: AppTheme.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF202638),
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: isOnHold
+                    ? const Color(0xFFFFF4E5)
+                    : const Color(0xFFDFF7EA),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isOnHold
+                      ? const Color(0xFF8A5700)
+                      : const Color(0xFF158058),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            const Icon(
+              Icons.event_available_outlined,
+              size: 18,
+              color: Color(0xFF64748B),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              isOnHold ? 'Hạn mới sau bảo lưu' : 'Sử dụng đến',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+            const Spacer(),
+            Text(
+              endDate,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF202638),
+              ),
+            ),
+          ],
         ),
       ],
     ),

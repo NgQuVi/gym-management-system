@@ -26,7 +26,6 @@
           <p th:text="${trainer.phone}">Số điện thoại</p>
           <div class="profile-badges">
             <span class="status-badge" th:classappend="${trainer.active ? ' status-active' : ' status-inactive'}" th:text="${trainer.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}">Trạng thái</span>
-            <span class="status-badge status-membership" th:text="${trainer.employeeCode}">PT-001</span>
           </div>
         </div>
       </div>
