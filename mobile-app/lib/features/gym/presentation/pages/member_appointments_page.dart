@@ -455,38 +455,63 @@ Future<String?> _reasonDialog(
   BuildContext context,
   String title,
   String hint,
-) async {
-  final controller = TextEditingController();
-  final result = await showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: controller,
+) => showDialog<String>(
+  context: context,
+  builder: (_) => _ReasonDialog(title: title, hint: hint),
+);
+
+class _ReasonDialog extends StatefulWidget {
+  const _ReasonDialog({required this.title, required this.hint});
+
+  final String title;
+  final String hint;
+
+  @override
+  State<_ReasonDialog> createState() => _ReasonDialogState();
+}
+
+class _ReasonDialogState extends State<_ReasonDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: Form(
+      key: _formKey,
+      child: TextFormField(
+        controller: _controller,
         maxLines: 3,
         maxLength: 500,
         autofocus: true,
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => _submit(),
+        validator: (value) => value == null || value.trim().isEmpty
+            ? 'Vui lòng nhập lý do'
+            : null,
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: widget.hint,
           border: const OutlineInputBorder(),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Quay lại'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (controller.text.trim().isNotEmpty) {
-              Navigator.pop(context, controller.text.trim());
-            }
-          },
-          child: const Text('Xác nhận'),
-        ),
-      ],
     ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Quay lại'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Xác nhận')),
+    ],
   );
-  controller.dispose();
-  return result;
 }
