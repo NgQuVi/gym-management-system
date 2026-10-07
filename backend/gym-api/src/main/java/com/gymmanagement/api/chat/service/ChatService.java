@@ -143,7 +143,7 @@ public class ChatService {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(geminiApiUrl + "?key=" + geminiApiKey))
                     .header("Content-Type", "application/json")
-                    .timeout(java.time.Duration.ofSeconds(25))
+                    .timeout(java.time.Duration.ofSeconds(60))
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                     .build();
 

@@ -94,5 +94,5 @@ vnpay:
 
 gemini:
   api:
-    key: ${GEMINI_API_KEY:AQ.Ab8RN6JeirTHjdPcYsk6DyNhivhBoUiovAeVpbWDvF0YJxl1cQ}
+    key: ${GEMINI_API_KEY:AQ.Ab8RN6LS714VAldZZzTLTiURiypw5CVtRgoeA49YPolJ7c3JKw}
     url: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent

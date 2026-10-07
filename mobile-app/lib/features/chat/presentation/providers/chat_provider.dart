@@ -81,7 +81,7 @@ class ChatNotifier extends Notifier<ChatState> {
         'text': m.text,
       }).toList();
 
-      final response = await dio.post(
+      final responseData = await dio.post(
         '/api/v1/chat',
         data: {
           'message': contextualMessage,
@@ -90,7 +90,6 @@ class ChatNotifier extends Notifier<ChatState> {
         options: Options(receiveTimeout: const Duration(seconds: 60)),
       );
 
-      final responseData = response.data;
       final replyText = responseData['reply'] as String;
       final action = responseData['action'] as String?;
       final targetId = responseData['targetId'] as String?;
@@ -126,24 +125,8 @@ class ChatNotifier extends Notifier<ChatState> {
   }
 
   void _handleActionRoute(String action, String? targetId) {
-    final context = globalNavigatorKey.currentContext;
-    if (context == null) return;
-    
-    // Close the chat bottom sheet first
-    Navigator.of(context).pop();
-    
-    switch (action) {
-      case 'NAVIGATE_TO_MEMBERSHIP':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => MembershipPackagesPage()));
-        break;
-      case 'NAVIGATE_TO_HISTORY':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => WorkoutHistoryPage()));
-        break;
-      case 'NAVIGATE_TO_BOOKING':
-      case 'NAVIGATE_TO_PT':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đang mở màn hình Lịch hẹn / PT...')));
-        break;
-    }
+    // Đã bỏ toàn bộ hiệu ứng chuyển trang theo yêu cầu của user.
+    // Chat window sẽ luôn được giữ nguyên.
   }
 }
 
