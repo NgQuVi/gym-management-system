@@ -7,6 +7,8 @@ import com.gymmanagement.api.membership.repository.HoldRequestRepository;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.notification.service.NotificationService;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ public class HoldRequestScheduler {
     }
 
     @Scheduled(cron = "0 0 0 * * *")
+    @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void updateHoldStatuses() {
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -43,12 +46,10 @@ public class HoldRequestScheduler {
                 Collectors.groupingBy(req -> req.getSubscription().getId()));
         for (List<HoldRequest> requests : requestsBySubscription.values()) {
             var subscription = requests.get(0).getSubscription();
-            boolean inHoldPeriod = requests.stream().anyMatch(req ->
+            boolean hasApprovedHold = requests.stream().anyMatch(req ->
                     !req.isEndedEarly()
-                            &&
-                    !today.isBefore(req.getRequestedStartDate())
                             && !today.isAfter(req.getRequestedEndDate()));
-            if (inHoldPeriod && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+            if (hasApprovedHold && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
                 subscription.beginApprovedHold();
                 memberSubscriptionRepository.save(subscription);
                 notificationService.sendSystemNotification(
