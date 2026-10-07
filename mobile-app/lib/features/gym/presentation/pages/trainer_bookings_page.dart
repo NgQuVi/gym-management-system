@@ -5,77 +5,161 @@ import '../../../../core/theme/app_theme.dart';
 import '../../domain/gym_models.dart';
 import '../providers/gym_providers.dart';
 import '../widgets/gym_widgets.dart';
+import 'trainer_workout_editor_page.dart';
 
 class TrainerBookingsPage extends ConsumerStatefulWidget {
-  const TrainerBookingsPage({super.key});
+  const TrainerBookingsPage({super.key, this.initialTab = 0});
+
+  final int initialTab;
   @override
   ConsumerState<TrainerBookingsPage> createState() =>
       _TrainerBookingsPageState();
 }
 
 class _TrainerBookingsPageState extends ConsumerState<TrainerBookingsPage> {
-  int tab = 0;
+  late int tab;
+
+  @override
+  void initState() {
+    super.initState();
+    tab = widget.initialTab;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bookings = ref.watch(trainerBookingsProvider);
-    return RefreshIndicator(
-      onRefresh: () => ref.refresh(trainerBookingsProvider.future),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 100),
-        children: [
-          const SectionTitle('Lịch dạy và yêu cầu'),
-          const SizedBox(height: 12),
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(
-                value: 0,
-                icon: Icon(Icons.inbox_outlined),
-                label: Text('Yêu cầu'),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F8FC),
+      appBar: AppBar(
+        title: const Text('Lịch dạy và yêu cầu'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(trainerBookingsProvider.future),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(14, 16, 14, 32),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1768F7), Color(0xFF4F62C9)],
+                ),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x33245DE8),
+                    blurRadius: 18,
+                    offset: Offset(0, 8),
+                  ),
+                ],
               ),
-              ButtonSegment(
-                value: 1,
-                icon: Icon(Icons.calendar_month_outlined),
-                label: Text('Toàn bộ lịch'),
-              ),
-            ],
-            selected: {tab},
-            showSelectedIcon: false,
-            onSelectionChanged: (value) => setState(() => tab = value.first),
-          ),
-          const SizedBox(height: 14),
-          bookings.when(
-            loading: () => const SizedBox(height: 300, child: LoadingOrError()),
-            error: (error, _) => SizedBox(
-              height: 300,
-              child: LoadingOrError(
-                error: error,
-                onRetry: () => ref.invalidate(trainerBookingsProvider),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.calendar_month_rounded,
+                    size: 36,
+                    color: Colors.white,
+                  ),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Quản lý lịch dạy',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Xử lý yêu cầu và cập nhật nội dung từng buổi tập.',
+                          style: TextStyle(
+                            color: Color(0xFFDCE8FF),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            data: (items) {
-              final visible = tab == 0
-                  ? items
-                        .where((item) => item.status == BookingStatus.pending)
-                        .toList()
-                  : items;
-              if (visible.isEmpty) {
-                return EmptyState(
-                  icon: tab == 0
-                      ? Icons.inbox_outlined
-                      : Icons.calendar_month_outlined,
-                  message: tab == 0
-                      ? 'Không có yêu cầu đang chờ xử lý'
-                      : 'Bạn chưa có lịch dạy nào',
+            const SizedBox(height: 16),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(
+                  value: 0,
+                  icon: Icon(Icons.inbox_outlined),
+                  label: Text('Yêu cầu'),
+                ),
+                ButtonSegment(
+                  value: 1,
+                  icon: Icon(Icons.calendar_month_outlined),
+                  label: Text('Toàn bộ lịch'),
+                ),
+              ],
+              selected: {tab},
+              showSelectedIcon: false,
+              style: ButtonStyle(
+                minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46)),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                side: const WidgetStatePropertyAll(
+                  BorderSide(color: Color(0xFFDCE3F1)),
+                ),
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? const Color(0xFFE8EEFF)
+                      : Colors.white,
+                ),
+              ),
+              onSelectionChanged: (value) => setState(() => tab = value.first),
+            ),
+            const SizedBox(height: 14),
+            bookings.when(
+              loading: () =>
+                  const SizedBox(height: 300, child: LoadingOrError()),
+              error: (error, _) => SizedBox(
+                height: 300,
+                child: LoadingOrError(
+                  error: error,
+                  onRetry: () => ref.invalidate(trainerBookingsProvider),
+                ),
+              ),
+              data: (items) {
+                final visible = tab == 0
+                    ? items
+                          .where((item) => item.status == BookingStatus.pending)
+                          .toList()
+                    : items;
+                if (visible.isEmpty) {
+                  return EmptyState(
+                    icon: tab == 0
+                        ? Icons.inbox_outlined
+                        : Icons.calendar_month_outlined,
+                    message: tab == 0
+                        ? 'Không có yêu cầu đang chờ xử lý'
+                        : 'Bạn chưa có lịch dạy nào',
+                  );
+                }
+                return Column(
+                  children: visible
+                      .map((booking) => _TrainerBookingCard(booking: booking))
+                      .toList(),
                 );
-              }
-              return Column(
-                children: visible
-                    .map((booking) => _TrainerBookingCard(booking: booking))
-                    .toList(),
-              );
-            },
-          ),
-        ],
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -94,8 +178,15 @@ class _TrainerBookingCard extends ConsumerWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 8)],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE7EBF4)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x101D2A57),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -196,6 +287,27 @@ class _TrainerBookingCard extends ConsumerWidget {
                   style: TextStyle(fontSize: 9, color: Color(0xFF8D94A5)),
                 ),
               ),
+          ],
+          if (booking.status == BookingStatus.confirmed ||
+              booking.status == BookingStatus.completed) ...[
+            const Divider(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TrainerWorkoutEditorPage(booking: booking),
+                  ),
+                ),
+                icon: const Icon(Icons.fitness_center_rounded, size: 18),
+                label: Text(
+                  booking.status == BookingStatus.completed
+                      ? 'Cập nhật nội dung buổi tập'
+                      : 'Chuẩn bị nội dung buổi tập',
+                ),
+              ),
+            ),
           ],
         ],
       ),
@@ -299,6 +411,12 @@ class _TrainerBookingCard extends ConsumerWidget {
       refreshGymData(ref);
       if (context.mounted) {
         showMessage(context, 'Đã hoàn thành buổi tập và trừ 1 lượt PT');
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => TrainerWorkoutEditorPage(booking: booking),
+          ),
+        );
       }
     } catch (error) {
       if (context.mounted) {

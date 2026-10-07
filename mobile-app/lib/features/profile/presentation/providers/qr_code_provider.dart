@@ -2,15 +2,16 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'profile_provider.dart';
 
-final qrCodeProvider = AsyncNotifierProvider.autoDispose<QRCodeNotifier, Map<String, dynamic>>(
-  QRCodeNotifier.new,
-);
+final qrCodeProvider =
+    AsyncNotifierProvider.autoDispose<QRCodeNotifier, Map<String, dynamic>>(
+      QRCodeNotifier.new,
+    );
 
 class QRCodeNotifier extends AsyncNotifier<Map<String, dynamic>> {
   Timer? _timer;
 
   @override
-  FutureOr<Map<String, dynamic>> build() async {
+  Future<Map<String, dynamic>> build() {
     ref.onDispose(() {
       _timer?.cancel();
     });
@@ -26,13 +27,13 @@ class QRCodeNotifier extends AsyncNotifier<Map<String, dynamic>> {
     // between the device and the server.
     _timer?.cancel();
     _timer = Timer(const Duration(seconds: 28), () {
-      _refresh();
+      refresh();
     });
 
     return qrData;
   }
 
-  void _refresh() async {
+  Future<void> refresh() async {
     state = const AsyncLoading();
     try {
       final qrData = await _generate();

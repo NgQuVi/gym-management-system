@@ -63,11 +63,11 @@ public class BodyMeasurement extends BaseEntity {
             BigDecimal bodyWaterPercent,
             BigDecimal proteinPercent,
             String note) {
-        requireNonNegative(weightKg, "weightKg");
-        requireNonNegative(muscleMassKg, "muscleMassKg");
-        requirePercentage(bodyFatPercent, "bodyFatPercent");
-        requirePercentage(bodyWaterPercent, "bodyWaterPercent");
-        requirePercentage(proteinPercent, "proteinPercent");
+        requireNonNegative(weightKg, "Cân nặng");
+        requireNonNegative(muscleMassKg, "Khối lượng cơ");
+        requirePercentage(bodyFatPercent, "Tỷ lệ mỡ");
+        requirePercentage(bodyWaterPercent, "Tỷ lệ nước");
+        requirePercentage(proteinPercent, "Tỷ lệ protein");
         this.member = member;
         this.enteredBy = enteredBy;
         this.trainingSession = trainingSession;
@@ -93,14 +93,14 @@ public class BodyMeasurement extends BaseEntity {
 
     private static void requireNonNegative(BigDecimal value, String field) {
         if (value == null || value.signum() < 0) {
-            throw new IllegalArgumentException(field + " must be non-negative");
+            throw new IllegalArgumentException(field + " phải lớn hơn hoặc bằng 0");
         }
     }
 
     private static void requirePercentage(BigDecimal value, String field) {
         requireNonNegative(value, field);
         if (value.compareTo(BigDecimal.valueOf(100)) > 0) {
-            throw new IllegalArgumentException(field + " must not exceed 100");
+            throw new IllegalArgumentException(field + " không được vượt quá 100%");
         }
     }
 }

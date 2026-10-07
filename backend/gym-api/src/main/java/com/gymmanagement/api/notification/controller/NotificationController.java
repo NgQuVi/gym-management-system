@@ -29,5 +29,10 @@ public class NotificationController {
         return service.markRead(accountId(auth), notificationId);
     }
 
+    @PatchMapping("/read-all")
+    public Map<String, Long> markAllRead(Authentication auth) {
+        return Map.of("count", service.markAllRead(accountId(auth)));
+    }
+
     private UUID accountId(Authentication authentication) { return UUID.fromString(authentication.getName()); }
 }

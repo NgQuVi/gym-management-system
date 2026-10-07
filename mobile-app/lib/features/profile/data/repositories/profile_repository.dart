@@ -25,8 +25,4 @@ class ProfileRepository {
   Future<void> cancelSubscription(String subscriptionId) {
     return _remoteDataSource.cancelSubscription(subscriptionId);
   }
-
-  Future<void> addInBodyMeasurement(Map<String, dynamic> request) {
-    return _remoteDataSource.addInBodyMeasurement(request);
-  }
 }

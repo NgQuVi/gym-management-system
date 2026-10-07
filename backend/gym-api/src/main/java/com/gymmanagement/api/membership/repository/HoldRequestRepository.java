@@ -13,4 +13,8 @@ public interface HoldRequestRepository extends JpaRepository<HoldRequest, UUID> 
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"subscription", "subscription.member"})
     org.springframework.data.domain.Page<HoldRequest> findByStatus(HoldRequestStatus status, org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"subscription", "subscription.member"})
+    org.springframework.data.domain.Page<HoldRequest> findAllBy(org.springframework.data.domain.Pageable pageable);
+
 }

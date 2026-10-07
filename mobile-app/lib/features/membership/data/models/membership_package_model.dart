@@ -52,6 +52,6 @@ class MembershipPackageModel {
       RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
       (match) => '${match[1]}.',
     );
-    return '${formatted}đ';
+    return '$formattedđ';
   }
 }

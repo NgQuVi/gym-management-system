@@ -53,7 +53,7 @@ public class BootstrapAdminSeeder implements ApplicationRunner {
             return;
         }
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalStateException("BOOTSTRAP_ADMIN_EMAIL is already used by another account");
+            throw new IllegalStateException("BOOTSTRAP_ADMIN_EMAIL đã được tài khoản khác sử dụng");
         }
 
         AppUser admin = new AppUser(
@@ -70,10 +70,10 @@ public class BootstrapAdminSeeder implements ApplicationRunner {
 
     private void validateConfiguration() {
         if (!phone.matches("^[0-9+]{9,15}$")) {
-            throw new IllegalStateException("BOOTSTRAP_ADMIN_PHONE is not a valid phone number");
+            throw new IllegalStateException("BOOTSTRAP_ADMIN_PHONE không phải số điện thoại hợp lệ");
         }
         if (email.isBlank() || !email.contains("@")) {
-            throw new IllegalStateException("BOOTSTRAP_ADMIN_EMAIL is not valid");
+            throw new IllegalStateException("BOOTSTRAP_ADMIN_EMAIL không đúng định dạng");
         }
         if (temporaryPassword == null || temporaryPassword.length() < 8 || temporaryPassword.length() > 72) {
             throw new IllegalStateException(

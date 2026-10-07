@@ -71,5 +71,20 @@ public class MembershipPackage extends BaseEntity {
     public PackageStatus getStatus() { return status; }
     public AppUser getCreatedBy() { return createdBy; }
 
+    public void updateDetails(
+            String packageCode,
+            String name,
+            String description,
+            int durationDays,
+            BigDecimal price,
+            int ptSessionsIncluded) {
+        this.packageCode = packageCode;
+        this.name = name;
+        this.description = description;
+        this.durationDays = durationDays;
+        this.price = price;
+        this.ptSessionsIncluded = ptSessionsIncluded;
+    }
+
     public void setStatus(PackageStatus status) { this.status = status; }
 }

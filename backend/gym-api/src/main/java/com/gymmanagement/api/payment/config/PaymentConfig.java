@@ -48,6 +48,32 @@ public class PaymentConfig {
         this.returnUrl = returnUrl;
     }
 
+    public String resolveReturnUrl(HttpServletRequest request) {
+        if (returnUrl != null && !returnUrl.isBlank()) {
+            return returnUrl;
+        }
+
+        String scheme = firstHeaderValue(request.getHeader("X-Forwarded-Proto"));
+        if (scheme == null || scheme.isBlank()) {
+            scheme = request.getScheme();
+        }
+
+        String host = firstHeaderValue(request.getHeader("X-Forwarded-Host"));
+        if (host == null || host.isBlank()) {
+            host = request.getHeader("Host");
+        }
+        if (host == null || host.isBlank()) {
+            host = request.getServerName();
+            int port = request.getServerPort();
+            if (("http".equalsIgnoreCase(scheme) && port != 80)
+                    || ("https".equalsIgnoreCase(scheme) && port != 443)) {
+                host += ":" + port;
+            }
+        }
+        return scheme + "://" + host + request.getContextPath()
+                + "/api/v1/payments/vnpay/return";
+    }
+
     public String hmacSHA512(String key, String data) {
         try {
             Mac hmac512 = Mac.getInstance("HmacSHA512");
@@ -86,6 +112,22 @@ public class PaymentConfig {
         } catch (Exception e) {
             ipAddress = "127.0.0.1";
         }
+        if (ipAddress != null && ipAddress.contains(",")) {
+            ipAddress = ipAddress.substring(0, ipAddress.indexOf(',')).trim();
+        }
+        if (ipAddress == null || ipAddress.isBlank()
+                || "0:0:0:0:0:0:0:1".equals(ipAddress)
+                || "::1".equals(ipAddress)) {
+            return "127.0.0.1";
+        }
         return ipAddress;
+    }
+
+    private String firstHeaderValue(String value) {
+        if (value == null || value.isBlank()) {
+            return value;
+        }
+        int comma = value.indexOf(',');
+        return (comma >= 0 ? value.substring(0, comma) : value).trim();
     }
 }

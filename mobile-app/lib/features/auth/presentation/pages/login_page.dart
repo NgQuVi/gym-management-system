@@ -12,16 +12,17 @@ class LoginPage extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(17, 8, 17, 10),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Image.asset(
-              'logo.png',
-              width: 132,
-              height: 56,
-              alignment: Alignment.centerLeft,
-              fit: BoxFit.contain,
+            Center(
+              child: Image.asset(
+                'assets/images/pulsefit-logo-centered.png',
+                width: 174,
+                height: 64,
+                fit: BoxFit.contain,
+              ),
             ),
-            const SizedBox(height: 21),
+            const SizedBox(height: 12),
             const PromotionCarousel(),
             const SizedBox(height: 20),
             const LoginFormCard(),

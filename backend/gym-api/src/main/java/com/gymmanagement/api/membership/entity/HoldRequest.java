@@ -16,7 +16,8 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "hold_requests")
 public class HoldRequest extends BaseEntity {
-    public static final int MAX_HOLD_MONTHS = 3;
+    public static final int MIN_HOLD_MONTHS = 6;
+    public static final int MAX_HOLD_MONTHS = 12;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "subscription_id", nullable = false)
@@ -51,6 +52,12 @@ public class HoldRequest extends BaseEntity {
     @Column(name = "rejection_reason", columnDefinition = "TEXT")
     private String rejectionReason;
 
+    @Column(name = "ended_early_at")
+    private Instant endedEarlyAt;
+
+    @Column(name = "actual_end_date")
+    private LocalDate actualEndDate;
+
     protected HoldRequest() {
     }
 
@@ -60,10 +67,13 @@ public class HoldRequest extends BaseEntity {
             LocalDate requestedEndDate,
             String reason) {
         if (requestedEndDate.isBefore(requestedStartDate)) {
-            throw new IllegalArgumentException("Hold end date must not be before start date");
+            throw new IllegalArgumentException("Ngày kết thúc bảo lưu không được trước ngày bắt đầu");
+        }
+        if (requestedEndDate.isBefore(requestedStartDate.plusMonths(MIN_HOLD_MONTHS))) {
+            throw new IllegalArgumentException("Thời gian bảo lưu tối thiểu là 6 tháng");
         }
         if (requestedEndDate.isAfter(requestedStartDate.plusMonths(MAX_HOLD_MONTHS))) {
-            throw new IllegalArgumentException("A membership hold cannot exceed three months");
+            throw new IllegalArgumentException("Thời gian bảo lưu tối đa là 1 năm");
         }
         this.subscription = subscription;
         this.submittedAt = Instant.now();
@@ -83,10 +93,13 @@ public class HoldRequest extends BaseEntity {
     public Instant getProcessedAt() { return processedAt; }
     public String getAdminNote() { return adminNote; }
     public String getRejectionReason() { return rejectionReason; }
+    public Instant getEndedEarlyAt() { return endedEarlyAt; }
+    public LocalDate getActualEndDate() { return actualEndDate; }
+    public boolean isEndedEarly() { return endedEarlyAt != null; }
 
     public void approve(Admin admin, String note, Instant instant) {
         if (status != HoldRequestStatus.PENDING) {
-            throw new IllegalStateException("Only a pending hold request can be approved");
+            throw new IllegalStateException("Chỉ có thể duyệt yêu cầu đang chờ xử lý");
         }
         processedBy = admin;
         adminNote = note;
@@ -97,11 +110,29 @@ public class HoldRequest extends BaseEntity {
 
     public void reject(Admin admin, String rejectionReason, Instant instant) {
         if (status != HoldRequestStatus.PENDING) {
-            throw new IllegalStateException("Only a pending hold request can be rejected");
+            throw new IllegalStateException("Chỉ có thể từ chối yêu cầu đang chờ xử lý");
         }
         processedBy = admin;
         this.rejectionReason = rejectionReason;
         processedAt = instant;
         status = HoldRequestStatus.REJECTED;
+    }
+
+    public void endEarly(LocalDate resumeDate, Instant instant) {
+        if (status != HoldRequestStatus.APPROVED || endedEarlyAt != null) {
+            throw new IllegalStateException("Yêu cầu bảo lưu không thể kết thúc sớm");
+        }
+        if (resumeDate.isAfter(requestedEndDate)) {
+            throw new IllegalStateException("Thời gian bảo lưu đã kết thúc");
+        }
+        LocalDate unusedPeriodStart = resumeDate.isBefore(requestedStartDate)
+                ? requestedStartDate
+                : resumeDate;
+        long unusedDays = java.time.temporal.ChronoUnit.DAYS.between(
+                unusedPeriodStart, requestedEndDate) + 1;
+        subscription.finishApprovedHoldEarly(unusedDays);
+        actualEndDate = resumeDate.minusDays(1);
+        endedEarlyAt = instant;
+        adminNote = "Đã kết thúc bảo lưu sớm ngày " + resumeDate;
     }
 }

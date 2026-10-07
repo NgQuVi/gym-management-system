@@ -26,12 +26,19 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class MemberManagementController {
     private static final Map<String, String> ACCOUNT_STATUS_LABELS = Map.of(
             "ACTIVE", "Đang hoạt động",
-            "ON_HOLD", "Đang bảo lưu");
+            "LOCKED", "Đã khóa");
     private static final Map<String, String> MEMBERSHIP_STATUS_LABELS = Map.of(
             "NO_PACKAGE", "Chưa có gói",
             "ACTIVE", "Đang sử dụng",
             "EXPIRING_SOON", "Sắp hết hạn",
             "EXPIRED", "Đã hết hạn");
+    private static final Map<String, String> SUBSCRIPTION_STATUS_LABELS = Map.of(
+            "PENDING", "Chờ thanh toán",
+            "SCHEDULED", "Chờ kích hoạt",
+            "ACTIVE", "Đang sử dụng",
+            "ON_HOLD", "Đang bảo lưu",
+            "EXPIRED", "Đã hết hạn",
+            "CANCELLED", "Đã hủy");
 
     private final GymApiMemberClient memberClient;
     private final AvatarStorage avatarStorage;
@@ -108,8 +115,23 @@ public class MemberManagementController {
             RedirectAttributes redirectAttributes) {
         try {
             addShell(model, portal, principal);
-            model.addAttribute("member", memberClient.findById(principal, memberId));
-            try { model.addAttribute("subscriptions", memberClient.findSubscriptions(principal, memberId)); } catch (MemberClientException ignored) {}
+            var member = memberClient.findById(principal, memberId);
+            model.addAttribute("member", member);
+            String membershipLabel = MEMBERSHIP_STATUS_LABELS.getOrDefault(
+                    member.membershipStatus(), "Chưa có gói");
+            try {
+                var subscriptions = memberClient.findSubscriptions(principal, memberId);
+                model.addAttribute("subscriptions", subscriptions);
+                model.addAttribute("subscriptionStatusLabels", SUBSCRIPTION_STATUS_LABELS);
+                if (subscriptions.stream().anyMatch(item -> "ACTIVE".equals(item.status()))) {
+                    membershipLabel = "Đang sử dụng";
+                } else if (subscriptions.stream().anyMatch(item -> "ON_HOLD".equals(item.status()))) {
+                    membershipLabel = "Đang bảo lưu";
+                } else if (!subscriptions.isEmpty()) {
+                    membershipLabel = "Đã hết hạn";
+                }
+            } catch (MemberClientException ignored) {}
+            model.addAttribute("displayMembershipStatus", membershipLabel);
             try { model.addAttribute("packages", memberClient.findPackages(principal)); } catch (MemberClientException ignored) {}
             try { model.addAttribute("checkIns", memberClient.findCheckIns(principal, memberId)); } catch (MemberClientException ignored) {}
             try { model.addAttribute("measurements", memberClient.findMeasurements(principal, memberId)); } catch (MemberClientException ignored) {}
@@ -134,7 +156,7 @@ public class MemberManagementController {
                     : null;
             memberClient.createSubscription(principal, memberId,
                     new GymApiMemberClient.CreateSubscriptionPayload(packageId, parsedStartDate));
-            redirectAttributes.addFlashAttribute("successMessage", "Đã thêm gói tập thành công cho hội viên.");
+            redirectAttributes.addFlashAttribute("successMessage", "Đã đăng ký hoặc gia hạn gói tập cho hội viên.");
         } catch (Exception exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }
@@ -196,7 +218,41 @@ public class MemberManagementController {
         try {
             memberClient.updateActiveStatus(principal, memberId, active);
             redirectAttributes.addFlashAttribute("successMessage",
-                    active ? "Đã kích hoạt hội viên." : "Đã chuyển hội viên sang trạng thái bảo lưu.");
+                    active ? "Đã kích hoạt tài khoản hội viên." : "Đã ngừng hoạt động tài khoản hội viên.");
+        } catch (MemberClientException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+        }
+        return "redirect:/" + portal + "/members/" + memberId;
+    }
+
+    @PostMapping("/{memberId}/lock-status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String updateLockedStatus(
+            @PathVariable String portal,
+            @PathVariable String memberId,
+            @RequestParam boolean locked,
+            @AuthenticationPrincipal GymApiPrincipal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            memberClient.updateLockedStatus(principal, memberId, locked);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    locked ? "Đã khóa tài khoản hội viên." : "Đã mở khóa tài khoản hội viên.");
+        } catch (MemberClientException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+        }
+        return "redirect:/" + portal + "/members/" + memberId;
+    }
+
+    @PostMapping("/{memberId}/hold/end-early")
+    public String endHoldEarly(
+            @PathVariable String portal,
+            @PathVariable String memberId,
+            @AuthenticationPrincipal GymApiPrincipal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            memberClient.endHoldEarly(principal, memberId);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage", "Đã kết thúc bảo lưu sớm và kích hoạt lại gói tập.");
         } catch (MemberClientException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }

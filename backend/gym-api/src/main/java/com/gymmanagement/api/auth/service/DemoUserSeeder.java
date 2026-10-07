@@ -36,7 +36,7 @@ public class DemoUserSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         if (password == null || password.length() < 8 || password.length() > 72) {
-            throw new IllegalStateException("DEMO_ACCOUNT_PASSWORD must contain between 8 and 72 characters");
+            throw new IllegalStateException("DEMO_ACCOUNT_PASSWORD phải có từ 8 đến 72 ký tự");
         }
 
         List.of(

@@ -69,12 +69,21 @@ public class DemoGymDataSeeder implements ApplicationRunner {
                 members.save(new Member("Hội viên Demo", memberAccount.getPhone(), memberAccount.getEmail(),
                         LocalDate.of(1998, 5, 20), Gender.MALE, null, "TP. Hồ Chí Minh", null, memberAccount)));
 
-        MembershipPackage membershipPackage = packages.findByPackageCode("PT-DEMO")
-                .orElseGet(() -> packages.save(new MembershipPackage("PT-DEMO", "Gói PT trải nghiệm",
-                        "Gói tập mẫu có 20 buổi PT", 180, new BigDecimal("3990000"), 20, admin)));
+        MembershipPackage standardPackage = seedPackage("STANDARD-3M", "Gói 3 tháng - Standard",
+                "Khởi đầu hiệu quả trong 3 tháng với toàn bộ thiết bị và 10 buổi tập cá nhân cùng PT.",
+                90, "4990000", 10, admin);
+        MembershipPackage premiumPackage = seedPackage("PREMIUM-6M", "Gói 6 tháng - Premium",
+                "Duy trì mục tiêu dài hạn trong 6 tháng với toàn bộ tiện ích và 60 buổi tập cá nhân cùng PT.",
+                180, "10990000", 60, admin);
+        seedPackage("VIP-12M", "Gói 12 tháng - VIP Member",
+                "Trải nghiệm hội viên cao cấp trọn năm với đầy đủ tiện ích và 120 buổi tập cá nhân cùng PT.",
+                365, "19990000", 120, admin);
+
+        migrateAndDeleteLegacyPackage("TEST", standardPackage);
+        migrateAndDeleteLegacyPackage("PT-DEMO", premiumPackage);
 
         if (subscriptions.findByMemberIdOrderByStartDateDesc(member.getId()).isEmpty()) {
-            subscriptions.save(new MemberSubscription(member, membershipPackage, admin,
+            subscriptions.save(new MemberSubscription(member, premiumPackage, admin,
                     LocalDate.now(), LocalDate.now().plusDays(180)));
         }
 
@@ -91,5 +100,29 @@ public class DemoGymDataSeeder implements ApplicationRunner {
                 }
             }
         }
+    }
+
+    private MembershipPackage seedPackage(String code, String name, String description,
+            int durationDays, String price, int ptSessions, AppUser admin) {
+        return packages.findByPackageCode(code)
+                .map(existing -> {
+                    existing.updateDetails(code, name, description, durationDays,
+                            new BigDecimal(price), ptSessions);
+                    return existing;
+                })
+                .orElseGet(() -> packages.save(new MembershipPackage(code, name, description,
+                        durationDays, new BigDecimal(price), ptSessions, admin)));
+    }
+
+    private void migrateAndDeleteLegacyPackage(String code, MembershipPackage replacement) {
+        packages.findByPackageCode(code).ifPresent(legacyPackage -> {
+            List<MemberSubscription> legacySubscriptions =
+                    subscriptions.findByMembershipPackageId(legacyPackage.getId());
+            legacySubscriptions.forEach(subscription -> subscription.replacePackage(replacement));
+            subscriptions.saveAll(legacySubscriptions);
+            subscriptions.flush();
+            packages.delete(legacyPackage);
+            packages.flush();
+        });
     }
 }

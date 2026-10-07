@@ -10,6 +10,7 @@ import com.gymmanagement.api.membership.entity.PackageStatus;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
+import com.gymmanagement.api.notification.service.NotificationService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -22,30 +23,44 @@ public class MemberSubscriptionService {
     private final MemberSubscriptionRepository subscriptionRepository;
     private final MemberRepository memberRepository;
     private final MembershipPackageRepository packageRepository;
+    private final NotificationService notificationService;
 
     public MemberSubscriptionService(
             MemberSubscriptionRepository subscriptionRepository,
             MemberRepository memberRepository,
-            MembershipPackageRepository packageRepository) {
+            MembershipPackageRepository packageRepository,
+            NotificationService notificationService) {
         this.subscriptionRepository = subscriptionRepository;
         this.memberRepository = memberRepository;
         this.packageRepository = packageRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
     public List<MemberSubscriptionResponse> findAllByMember(UUID memberId) {
-        return subscriptionRepository
-                .findByMemberIdOrderByStartDateDesc(memberId)
-                .stream()
-                .map(MemberSubscriptionResponse::from)
-                .toList();
+        List<MemberSubscription> current = subscriptionRepository
+                .findByMemberIdAndStatusInOrderByEndDateDesc(
+                        memberId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.ON_HOLD));
+        MemberSubscription selected = current.stream()
+                .filter(item -> item.getStatus() == SubscriptionStatus.ON_HOLD)
+                .findFirst()
+                .orElseGet(() -> current.stream().findFirst().orElse(null));
+        if (selected == null) {
+            selected = subscriptionRepository.findByMemberIdOrderByStartDateDesc(memberId)
+                    .stream().findFirst().orElse(null);
+        }
+        return selected == null ? List.of() : List.of(MemberSubscriptionResponse.from(selected));
     }
 
     @Transactional(readOnly = true)
     public Optional<MemberSubscriptionResponse> findActiveByMember(UUID memberId) {
-        return subscriptionRepository
-                .findByMemberIdAndStatusInOrderByEndDateDesc(memberId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.ON_HOLD))
-                .stream().findFirst()
+        List<MemberSubscription> subscriptions = subscriptionRepository
+                .findByMemberIdAndStatusInOrderByEndDateDesc(
+                        memberId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.ON_HOLD));
+        return subscriptions.stream()
+                .filter(item -> item.getStatus() == SubscriptionStatus.ON_HOLD)
+                .findFirst()
+                .or(() -> subscriptions.stream().findFirst())
                 .map(MemberSubscriptionResponse::from);
     }
 
@@ -65,23 +80,37 @@ public class MemberSubscriptionService {
             throw new IllegalStateException("Gói tập này hiện không ở trạng thái hoạt động");
         }
 
-        LocalDate effectiveStartDate = (startDate != null) ? startDate : LocalDate.now();
-        LocalDate endDate = effectiveStartDate.plusDays(pkg.getDurationDays());
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate effectiveStartDate = startDate != null ? startDate : today;
+        LocalDate endDate = effectiveStartDate.plusDays(pkg.getDurationDays() - 1L);
 
-        MemberSubscription subscription = new MemberSubscription(
-                member,
-                pkg,
-                createdBy,
-                effectiveStartDate,
-                endDate
-        );
+        List<MemberSubscription> memberSubscriptions =
+                subscriptionRepository.findByMemberIdOrderByStartDateDesc(memberId);
+        MemberSubscription subscription = memberSubscriptions.stream().findFirst().orElse(null);
+        if (subscription == null) {
+            subscription = new MemberSubscription(
+                    member, pkg, createdBy, effectiveStartDate, endDate, SubscriptionStatus.ACTIVE);
+        } else {
+            subscription.renew(pkg, createdBy, effectiveStartDate, endDate);
+        }
+
+        MemberSubscription selected = subscription;
+        memberSubscriptions.stream()
+                .filter(item -> !item.getId().equals(selected.getId()))
+                .filter(item -> item.getStatus() == SubscriptionStatus.ACTIVE
+                        || item.getStatus() == SubscriptionStatus.ON_HOLD
+                        || item.getStatus() == SubscriptionStatus.SCHEDULED)
+                .forEach(item -> item.setStatus(SubscriptionStatus.CANCELLED));
 
         subscription = subscriptionRepository.save(subscription);
-
-        if (member.getMembershipEndDate() == null || endDate.isAfter(member.getMembershipEndDate())) {
-            member.setMembershipEndDate(endDate);
-            memberRepository.save(member);
-        }
+        member.setMembershipEndDate(endDate);
+        memberRepository.save(member);
+        notificationService.sendSystemNotification(
+                member.getAccount(),
+                "Đăng ký gói tập thành công",
+                String.format(
+                        "Bạn đã đăng ký thành công gói %s. Thời hạn sử dụng từ %s đến %s.",
+                        pkg.getName(), effectiveStartDate, endDate));
 
         return MemberSubscriptionResponse.from(subscription);
     }

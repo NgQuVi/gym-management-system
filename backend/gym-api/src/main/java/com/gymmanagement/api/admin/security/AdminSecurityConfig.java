@@ -20,7 +20,7 @@ public class AdminSecurityConfig {
         return http
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/uploads/**",
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/uploads/**", "/webjars/**",
                                 "/actuator/health", "/actuator/info")
                         .permitAll()
                         .requestMatchers("/login").permitAll()

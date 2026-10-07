@@ -82,7 +82,7 @@ public class OperationsController {
     }
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Giám sát vận hành - Check-in/Check-out toàn cơ sở thời gian thực")
     public OperationsDashboardResponse dashboard(
@@ -93,18 +93,10 @@ public class OperationsController {
         return checkInService.getOperationsDashboard(date, gate, status, query);
     }
 
-    @PostMapping("/check-out/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Admin check-out thủ công cho hội viên")
-    public LiveCheckInItem checkOut(@PathVariable UUID id) {
-        return checkInService.checkOut(id);
-    }
-
     @PostMapping("/check-in")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Admin check-in thủ công tại cửa/khu vực")
+    @Operation(summary = "Nhân viên check-in thủ công tại cửa/khu vực")
     public LiveCheckInItem checkIn(
             @Valid @RequestBody ManualCheckInRequest request,
             Authentication authentication) {

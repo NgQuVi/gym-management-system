@@ -1,153 +1,234 @@
 package com.gymmanagement.api.attendance.service;
 
-import com.gymmanagement.api.attendance.dto.OperationsDtos.LiveCheckInItem;
-import com.gymmanagement.api.attendance.entity.CheckInMethod;
 import com.gymmanagement.api.attendance.entity.CheckInRecord;
 import com.gymmanagement.api.attendance.entity.QRCodeStatus;
 import com.gymmanagement.api.attendance.entity.QRCodeToken;
+import com.gymmanagement.api.attendance.entity.TrainerQRCodeToken;
+import com.gymmanagement.api.attendance.entity.TrainerCheckInRecord;
 import com.gymmanagement.api.attendance.repository.CheckInRecordRepository;
 import com.gymmanagement.api.attendance.repository.QRCodeTokenRepository;
+import com.gymmanagement.api.attendance.repository.TrainerQRCodeTokenRepository;
+import com.gymmanagement.api.attendance.repository.TrainerCheckInRecordRepository;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.gymmanagement.api.trainer.entity.Trainer;
+import com.gymmanagement.api.trainer.repository.TrainerRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class QRCodeService {
 
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final int QR_VALID_SECONDS = 30; // Dynamic QR valid for 30 seconds
+    private static final int QR_VALID_SECONDS = 30;
 
     private final QRCodeTokenRepository qrCodeTokenRepository;
+    private final TrainerQRCodeTokenRepository trainerQRCodeTokenRepository;
     private final MemberRepository memberRepository;
     private final MemberSubscriptionRepository subscriptionRepository;
     private final CheckInRecordRepository checkInRecordRepository;
+    private final TrainerRepository trainerRepository;
+    private final TrainerCheckInRecordRepository trainerCheckInRecordRepository;
 
     public QRCodeService(
             QRCodeTokenRepository qrCodeTokenRepository,
+            TrainerQRCodeTokenRepository trainerQRCodeTokenRepository,
             MemberRepository memberRepository,
             MemberSubscriptionRepository subscriptionRepository,
-            CheckInRecordRepository checkInRecordRepository) {
+            CheckInRecordRepository checkInRecordRepository,
+            TrainerRepository trainerRepository,
+            TrainerCheckInRecordRepository trainerCheckInRecordRepository) {
         this.qrCodeTokenRepository = qrCodeTokenRepository;
+        this.trainerQRCodeTokenRepository = trainerQRCodeTokenRepository;
         this.memberRepository = memberRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.checkInRecordRepository = checkInRecordRepository;
+        this.trainerRepository = trainerRepository;
+        this.trainerCheckInRecordRepository = trainerCheckInRecordRepository;
     }
 
     @Transactional
     public QRCodeResponse generateQRCode(UUID accountId) {
-        Member member = memberRepository.findByAccountId(accountId)
-                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+        Optional<Member> member = memberRepository.findByAccountId(accountId);
+        if (member.isPresent()) {
+            return generateMemberQRCode(member.get());
+        }
+        Optional<Trainer> trainer = trainerRepository.findByAccountId(accountId);
+        if (trainer.isPresent()) {
+            return generateTrainerQRCode(trainer.get());
+        }
+        throw new ResourceNotFoundException("Không tìm thấy hồ sơ tạo mã ra vào.");
+    }
 
-        if (!member.isActive()) {
+    private QRCodeResponse generateMemberQRCode(Member member) {
+        if (!member.getAccount().isEnabled() || member.getAccount().isLocked()) {
             throw new IllegalStateException("Tài khoản hội viên đang bị khóa");
         }
-
-        MemberSubscription subscription = subscriptionRepository
-                .findFirstByMemberIdAndStatusOrderByEndDateDesc(member.getId(), SubscriptionStatus.ACTIVE)
-                .orElseThrow(() -> new IllegalStateException("Gói tập chưa được kích hoạt, vui lòng hoàn tất thanh toán"));
-
-        LocalDate today = LocalDate.now(VIETNAM);
-        if (today.isBefore(subscription.getStartDate()) || today.isAfter(subscription.getEndDate())) {
-            throw new IllegalStateException("Gói tập của bạn chưa đến ngày sử dụng hoặc đã hết hạn");
-        }
-
-        // Revoke all previous active tokens
-        List<QRCodeToken> activeTokens = qrCodeTokenRepository.findByMemberIdAndStatus(member.getId(), QRCodeStatus.ACTIVE);
-        for (QRCodeToken token : activeTokens) {
-            token.markUsed(Instant.now()); // Or create a revoke method
-        }
-        qrCodeTokenRepository.saveAll(activeTokens);
-
-        // Generate new token
-        String tokenHash = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
+        List<QRCodeToken> activeTokens = qrCodeTokenRepository
+                .findByMemberIdAndStatus(member.getId(), QRCodeStatus.ACTIVE);
         Instant now = Instant.now();
+        markTokensUsed(activeTokens, now);
+        String tokenHash = newToken();
         Instant expiresAt = now.plusSeconds(QR_VALID_SECONDS);
-
-        QRCodeToken newToken = new QRCodeToken(member, tokenHash, now, expiresAt);
-        qrCodeTokenRepository.save(newToken);
-
+        qrCodeTokenRepository.save(new QRCodeToken(member, tokenHash, now, expiresAt));
         return new QRCodeResponse(tokenHash, expiresAt.toEpochMilli());
+    }
+
+    private QRCodeResponse generateTrainerQRCode(Trainer trainer) {
+        if (!trainer.getAccount().isEnabled() || trainer.getAccount().isLocked()) {
+            throw new IllegalStateException("Tài khoản huấn luyện viên không được phép ra vào");
+        }
+        List<TrainerQRCodeToken> activeTokens = trainerQRCodeTokenRepository
+                .findByTrainerIdAndStatus(trainer.getId(), QRCodeStatus.ACTIVE);
+        Instant now = Instant.now();
+        activeTokens.forEach(token -> token.markUsed(now));
+        trainerQRCodeTokenRepository.saveAll(activeTokens);
+        String tokenHash = newToken();
+        Instant expiresAt = now.plusSeconds(QR_VALID_SECONDS);
+        trainerQRCodeTokenRepository.save(new TrainerQRCodeToken(trainer, tokenHash, now, expiresAt));
+        return new QRCodeResponse(tokenHash, expiresAt.toEpochMilli());
+    }
+
+    private void markTokensUsed(List<QRCodeToken> tokens, Instant instant) {
+        tokens.forEach(token -> token.markUsed(instant));
+        qrCodeTokenRepository.saveAll(tokens);
+    }
+
+    private String newToken() {
+        return UUID.randomUUID().toString().replace("-", "")
+                + UUID.randomUUID().toString().replace("-", "");
     }
 
     @Transactional
     public CheckInResult processTurnstileCheckIn(String tokenHash, String gate) {
-        QRCodeToken token = qrCodeTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new ResourceNotFoundException("QR Code không tồn tại"));
-
         Instant now = Instant.now();
+        Optional<QRCodeToken> memberToken = qrCodeTokenRepository.findByTokenHash(tokenHash);
+        if (memberToken.isPresent()) {
+            QRCodeToken token = memberToken.get();
+            if (!token.isUsableAt(now)) {
+                throw new IllegalStateException("Mã QR đã hết hạn, vui lòng làm mới mã");
+            }
+            return processMemberAccess(token, gate, now);
+        }
+
+        TrainerQRCodeToken token = trainerQRCodeTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new ResourceNotFoundException("Mã QR không tồn tại"));
         if (!token.isUsableAt(now)) {
             throw new IllegalStateException("Mã QR đã hết hạn, vui lòng làm mới mã");
         }
+        return processTrainerAccess(token, gate, now);
+    }
 
+    private CheckInResult processTrainerAccess(TrainerQRCodeToken token, String gate, Instant now) {
+        Trainer trainer = token.getTrainer();
+        String name = trainer.getAccount().getDisplayName();
+        List<TrainerCheckInRecord> activeCheckIns = trainerCheckInRecordRepository
+                .findByTrainerIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(trainer.getId());
+        if (!activeCheckIns.isEmpty()) {
+            // Close every legacy open row in one scan so the next scan is always
+            // a new check-in, even if old data accidentally contains duplicates.
+            activeCheckIns.forEach(record -> record.checkOut(now));
+            trainerCheckInRecordRepository.saveAll(activeCheckIns);
+            token.markUsed(now);
+            return new CheckInResult(
+                    true, "Check-out huấn luyện viên thành công", name, "TRAINER", true, true);
+        }
+
+        if (!trainer.getAccount().isEnabled() || trainer.getAccount().isLocked()) {
+            token.markUsed(now);
+            return CheckInResult.denied(
+                    "Tài khoản huấn luyện viên đang bị khóa hoặc ngừng hoạt động",
+                    name,
+                    "TRAINER");
+        }
+
+        String accessGate = gate == null || gate.isBlank() ? "Quầy lễ tân" : gate;
+        trainerCheckInRecordRepository.save(new TrainerCheckInRecord(trainer, token, accessGate, now));
+        token.markUsed(now);
+        return new CheckInResult(
+                true, "Check-in huấn luyện viên thành công", name, "TRAINER", false, true);
+    }
+
+    private CheckInResult processMemberAccess(QRCodeToken token, String gate, Instant now) {
         Member member = token.getMember();
-        if (!member.isActive()) {
-            throw new IllegalStateException("Tài khoản hội viên đang bị khóa");
+        String name = member.getFullName();
+        List<CheckInRecord> activeCheckIns = checkInRecordRepository
+                .findByMemberIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(member.getId());
+        if (!activeCheckIns.isEmpty()) {
+            // Historical/demo data may contain more than one unfinished visit.
+            // Finish all of them now to restore the check-in/check-out invariant.
+            activeCheckIns.forEach(record -> record.checkOut(now));
+            checkInRecordRepository.saveAll(activeCheckIns);
+            token.markUsed(now);
+            return new CheckInResult(
+                    true, "Check-out thành công", name, "MEMBER", true, true);
         }
 
-        List<MemberSubscription> subscriptions = subscriptionRepository.findByMemberIdOrderByStartDateDesc(member.getId());
+        if (!member.getAccount().isEnabled() || member.getAccount().isLocked()) {
+            token.markUsed(now);
+            return CheckInResult.denied("Tài khoản hội viên đang bị khóa", name, "MEMBER");
+        }
+
+        List<MemberSubscription> subscriptions = subscriptionRepository
+                .findByMemberIdOrderByStartDateDesc(member.getId());
         if (subscriptions.isEmpty()) {
-            throw new IllegalStateException("Gói tập của bạn đã hết hạn hoặc không còn lượt sử dụng");
+            token.markUsed(now);
+            return CheckInResult.denied("Hội viên chưa có gói tập hợp lệ", name, "MEMBER");
         }
-        
-        MemberSubscription subscription = subscriptions.get(0);
-        if (subscription.getStatus() == SubscriptionStatus.ON_HOLD) {
-            throw new IllegalStateException("Gói tập hiện đang được bảo lưu, vui lòng mở khóa để sử dụng");
-        }
-
         LocalDate today = LocalDate.now(VIETNAM);
-        if (subscription.getStatus() == SubscriptionStatus.EXPIRED || 
-            today.isBefore(subscription.getStartDate()) || 
-            today.isAfter(subscription.getEndDate())) {
-            throw new IllegalStateException("Gói tập của bạn đã hết hạn hoặc không còn lượt sử dụng");
+        MemberSubscription subscription = subscriptions.stream()
+                .filter(item -> item.getStatus() == SubscriptionStatus.ACTIVE
+                        || item.getStatus() == SubscriptionStatus.ON_HOLD)
+                .filter(item -> !today.isBefore(item.getStartDate()) && !today.isAfter(item.getEndDate()))
+                .findFirst()
+                .orElse(null);
+        if (subscription == null) {
+            token.markUsed(now);
+            return CheckInResult.denied(
+                    "Hội viên chưa có gói tập đang trong thời hạn sử dụng", name, "MEMBER");
+        }
+        if (subscription.getStatus() == SubscriptionStatus.ON_HOLD) {
+            token.markUsed(now);
+            return CheckInResult.denied("Gói tập đang được bảo lưu", name, "MEMBER");
+        }
+        if (subscription.getStatus() == SubscriptionStatus.EXPIRED
+                || today.isBefore(subscription.getStartDate())
+                || today.isAfter(subscription.getEndDate())) {
+            token.markUsed(now);
+            return CheckInResult.denied(
+                    "Gói tập chưa đến ngày sử dụng hoặc đã hết hạn", name, "MEMBER");
         }
 
-        // If member is already inside, this could be a check-out? Or reject?
-        // Usually turnstile can handle both IN and OUT.
-        Optional<CheckInRecord> activeCheckIn = checkInRecordRepository
-                .findFirstByMemberIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(member.getId());
-
-        boolean isCheckOut = activeCheckIn.isPresent();
-
-        if (isCheckOut) {
-            CheckInRecord record = activeCheckIn.get();
-            record.checkOut(now);
-            checkInRecordRepository.save(record);
-            token.markUsed(now);
-            qrCodeTokenRepository.save(token);
-            return new CheckInResult(true, "Check-out thành công", member.getFullName(), isCheckOut);
-        } else {
-            String area = gate != null ? gate : "Cổng chính";
-            CheckInRecord newRecord = new CheckInRecord(
-                    member,
-                    subscription,
-                    token,
-                    area,
-                    "Khu vực tự động", // you can map gate to area if needed
-                    now
-            );
-            // newRecord.setMethod(CheckInMethod.QR); // Wait CheckInRecord doesn't have setMethod, it sets in constructor?
-            // Let's check CheckInRecord entity.
-            
-            checkInRecordRepository.save(newRecord);
-            token.markUsed(now);
-            qrCodeTokenRepository.save(token);
-            return new CheckInResult(true, "Check-in thành công", member.getFullName(), isCheckOut);
-        }
+        String accessGate = gate == null || gate.isBlank() ? "Cổng chính" : gate;
+        CheckInRecord record = new CheckInRecord(
+                member, subscription, token, accessGate, "Khu vực lễ tân", now);
+        checkInRecordRepository.save(record);
+        token.markUsed(now);
+        return new CheckInResult(
+                true, "Check-in thành công", name, "MEMBER", false, true);
     }
 
     public record QRCodeResponse(String qrToken, long expiresAtTime) {}
-    public record CheckInResult(boolean success, String message, String memberName, boolean isCheckOut) {}
+
+    public record CheckInResult(
+            boolean success,
+            String message,
+            String personName,
+            String personRole,
+            boolean isCheckOut,
+            boolean accessGranted) {
+        public static CheckInResult denied(String message, String personName, String personRole) {
+            return new CheckInResult(false, message, personName, personRole, false, false);
+        }
+    }
 }

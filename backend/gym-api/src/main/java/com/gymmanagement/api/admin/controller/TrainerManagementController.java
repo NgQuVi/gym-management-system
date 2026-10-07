@@ -46,7 +46,6 @@ public class TrainerManagementController {
                             || contains(trainer.fullName(), keyword)
                             || contains(trainer.phone(), keyword)
                             || contains(trainer.email(), keyword)
-                            || contains(trainer.employeeCode(), keyword)
                             || contains(trainer.specialization(), keyword))
                     .filter(trainer -> accountStatus == null || accountStatus.isBlank()
                             || ("ACTIVE".equals(accountStatus) && trainer.active())

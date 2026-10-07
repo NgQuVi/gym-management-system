@@ -39,17 +39,17 @@
         </div>
 
         <form th:action="@{/login}" method="post" class="login-form" novalidate>
-          <label for="phone">Tài khoản</label>
+          <label for="phone">Số điện thoại</label>
           <div class="field">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.2 3.8 9.7 7a1.5 1.5 0 0 1-.3 1.7L8 10.1a14.2 14.2 0 0 0 5.9 5.9l1.4-1.4a1.5 1.5 0 0 1 1.7-.3l3.2 1.5a1.5 1.5 0 0 1 .9 1.4V20a1.5 1.5 0 0 1-1.5 1.5C10.2 21.5 2.5 13.8 2.5 4.4A1.5 1.5 0 0 1 4 3h2.8a1.5 1.5 0 0 1 1.4.8Z"/></svg>
-            <input id="phone" name="phone" type="text" autocomplete="username" placeholder="Nhập tài khoản hoặc số điện thoại" minlength="3" maxlength="20" required aria-describedby="phone-error" autofocus>
+            <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="username" placeholder="Nhập số điện thoại" minlength="10" maxlength="10" pattern="0[0-9]{9}" required aria-describedby="phone-error" autofocus>
           </div>
           <small id="phone-error" class="field-error" aria-live="polite"></small>
 
           <label for="password">Mật khẩu</label>
           <div class="field">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.5 10V7.5a5.5 5.5 0 0 1 11 0V10M5 10h14a1.5 1.5 0 0 1 1.5 1.5V20A1.5 1.5 0 0 1 19 21.5H5A1.5 1.5 0 0 1 3.5 20v-8.5A1.5 1.5 0 0 1 5 10Z"/></svg>
-            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required aria-describedby="password-error">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" minlength="8" maxlength="72" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,72}" required aria-describedby="password-error">
             <button class="password-toggle" type="button" aria-label="Hiện mật khẩu" aria-controls="password" aria-pressed="false">
               <svg class="eye-open" aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
               <svg class="eye-closed" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.1A9 9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-2.2 2.8M14.1 14.1a3 3 0 0 1-4.2-4.2M6.6 6.6C4 8.2 2.5 12 2.5 12s3.5 6 9.5 6a9.8 9.8 0 0 0 3-.5"/></svg>
