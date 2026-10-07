@@ -70,7 +70,7 @@ springdoc:
 gym:
   api-base-url: ${GYM_API_BASE_URL:http://localhost:8081}
   cors:
-    allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*
+    allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*,http://127.0.0.1:*
 
 member:
   avatar-directory: ${MEMBER_AVATAR_DIRECTORY:./data/member-avatars}
@@ -94,9 +94,6 @@ vnpay:
 
 gemini:
   api:
-    key: ${GEMINI_API_KEY:AQ.Ab8RN6LS714VAldZZzTLTiURiypw5CVtRgoeA49YPolJ7c3JKw}
+    # Keep the key only in .env or the deployment secret store, never in source control.
+    key: ${GEMINI_API_KEY:}
     url: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent
-  # Leave empty in local development so the return URL follows the host used by
-  # Flutter Web, Android emulator or a physical device. Set an HTTPS public URL
-  # explicitly in production.
-  return-url: ${VNPAY_RETURN_URL:}

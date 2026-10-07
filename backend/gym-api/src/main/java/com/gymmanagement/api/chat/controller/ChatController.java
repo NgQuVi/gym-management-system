@@ -33,7 +33,6 @@ public class ChatController {
     @Operation(summary = "Gửi tin nhắn cho AI Trợ lý")
     public ChatResponse sendMessage(@Valid @RequestBody ChatRequest request, Authentication authentication) {
         UUID accountId = UUID.fromString(authentication.getName());
-        String aiReply = chatService.getAiResponse(accountId, request.message());
-        return new ChatResponse(aiReply);
+        return chatService.getAiResponse(accountId, request.message(), request.history());
     }
 }
