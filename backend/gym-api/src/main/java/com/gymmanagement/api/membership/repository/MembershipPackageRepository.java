@@ -11,4 +11,5 @@ public interface MembershipPackageRepository extends JpaRepository<MembershipPac
     Optional<MembershipPackage> findByPackageCode(String packageCode);
     List<MembershipPackage> findByStatusOrderByNameAsc(PackageStatus status);
     boolean existsByPackageCode(String packageCode);
+    boolean existsByPackageCodeAndIdNot(String packageCode, UUID id);
 }

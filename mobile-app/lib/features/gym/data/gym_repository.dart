@@ -86,21 +86,12 @@ class GymRepository {
   Future<void> complete(String id) =>
       _api.patch('/api/v1/bookings/$id/complete');
 
-  Future<void> review(
-    String id,
-    int stars,
-    String comment, {
-    required bool editing,
-  }) async {
+  Future<void> review(String id, int stars, String comment) async {
     final data = {
       'ratingStars': stars,
       'comment': comment.trim().isEmpty ? null : comment.trim(),
     };
-    if (editing) {
-      await _api.put('/api/v1/bookings/$id/review', data: data);
-    } else {
-      await _api.post('/api/v1/bookings/$id/review', data: data);
-    }
+    await _api.post('/api/v1/bookings/$id/review', data: data);
   }
 
   Future<List<AppNotification>> notifications() async =>
@@ -108,6 +99,37 @@ class GymRepository {
 
   Future<void> markNotificationRead(String id) =>
       _api.patch('/api/v1/notifications/$id/read');
+
+  Future<void> markAllNotificationsRead() =>
+      _api.patch('/api/v1/notifications/read-all');
+
+  Future<void> addMemberMeasurement(
+    String memberId,
+    Map<String, dynamic> measurement,
+  ) => _api.post('/api/v1/members/$memberId/measurements', data: measurement);
+
+  Future<List<WorkoutLog>> memberWorkoutHistory() async => _list(
+    await _api.get('/api/v1/bookings/me/workout-history'),
+    WorkoutLog.fromJson,
+  );
+
+  Future<WorkoutLog> workout(String bookingId) async => WorkoutLog.fromJson(
+    Map<String, dynamic>.from(
+      await _api.get('/api/v1/bookings/$bookingId/workout') as Map,
+    ),
+  );
+
+  Future<WorkoutLog> saveWorkout(
+    String bookingId,
+    List<Map<String, dynamic>> exercises,
+  ) async => WorkoutLog.fromJson(
+    Map<String, dynamic>.from(
+      await _api.put(
+        '/api/v1/bookings/$bookingId/workout',
+        data: {'exercises': exercises},
+      ) as Map,
+    ),
+  );
 
   Future<void> _reasonAction(String id, String action, String reason) => _api
       .patch('/api/v1/bookings/$id/$action', data: {'reason': reason.trim()});

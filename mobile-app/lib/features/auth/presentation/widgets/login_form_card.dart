@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../pages/forgot_password_page.dart';
 import 'login_text_field.dart';
 
 class LoginFormCard extends ConsumerStatefulWidget {
@@ -13,9 +14,9 @@ class LoginFormCard extends ConsumerStatefulWidget {
 }
 
 class _LoginFormCardState extends ConsumerState<LoginFormCard> {
-  bool _obscurePassword = true;
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -25,8 +26,9 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
   }
 
   Future<void> _login() async {
-    if (_phoneController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
+    final phone = _phoneController.text.trim();
+    final password = _passwordController.text;
+    if (phone.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Vui lòng nhập số điện thoại và mật khẩu.'),
@@ -34,9 +36,17 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
       );
       return;
     }
-    await ref
-        .read(authProvider.notifier)
-        .login(_phoneController.text, _passwordController.text);
+    if (password.length < 8 ||
+        !RegExp(r'[A-Za-z]').hasMatch(password) ||
+        !RegExp(r'\d').hasMatch(password)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số.'),
+        ),
+      );
+      return;
+    }
+    await ref.read(authProvider.notifier).login(phone, password);
   }
 
   @override
@@ -75,24 +85,43 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
             hintText: 'Nhập mật khẩu',
             icon: Icons.lock_outline,
             obscureText: _obscurePassword,
+            suffixIcon: IconButton(
+              tooltip: _obscurePassword ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+              onPressed: () {
+                setState(() => _obscurePassword = !_obscurePassword);
+              },
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: const Color(0xFF555D73),
+                size: 21,
+              ),
+            ),
             controller: _passwordController,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) {
               if (!auth.isSubmitting) _login();
             },
-            suffixIcon: IconButton(
-              onPressed: () =>
-                  setState(() => _obscurePassword = !_obscurePassword),
-              icon: Icon(
-                _obscurePassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: auth.isSubmitting
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ForgotPasswordPage(),
+                      ),
+                    ),
+              child: const Text(
+                'Quên mật khẩu?',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
-              color: const Color(0xFF4F5870),
-              iconSize: 20,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           SizedBox(
             width: double.infinity,
             height: 48,

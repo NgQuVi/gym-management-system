@@ -8,9 +8,9 @@ import com.gymmanagement.api.admin.member.MemberClientException;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,18 +22,10 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/operations")
+@RequestMapping("/{portal:admin|staff}/operations")
 public class OperationsManagementController {
 
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE;
-
-    private static final List<String> GATE_OPTIONS = List.of(
-            "Cổng chính (Turnstile A)",
-            "Cổng phụ (Turnstile B)",
-            "Cửa Zone C",
-            "Cửa VIP / PT Zone",
-            "Cửa Bể bơi & Sauna"
-    );
 
     private final GymApiMemberClient client;
 
@@ -43,30 +35,28 @@ public class OperationsManagementController {
 
     @GetMapping
     public String index(
+            @PathVariable String portal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String gate,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String query,
             @AuthenticationPrincipal GymApiPrincipal principal,
             Model model) {
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         LocalDate target = (date != null) ? date : today;
         String targetDateStr = ISO.format(target);
 
-        addShell(model, principal);
+        addShell(model, portal, principal);
         model.addAttribute("today", today);
         model.addAttribute("todayStr", ISO.format(today));
         model.addAttribute("currentDate", target);
         model.addAttribute("currentDateStr", targetDateStr);
-        model.addAttribute("selectedGate", (gate != null) ? gate : "");
         model.addAttribute("selectedStatus", (status != null) ? status : "");
         model.addAttribute("query", (query != null) ? query : "");
-        model.addAttribute("gateOptions", GATE_OPTIONS);
 
         try {
             OperationsDashboardView dashboard = client.getOperationsDashboard(
-                    principal, targetDateStr, gate, status, query);
+                    principal, targetDateStr, null, status, query);
             model.addAttribute("dashboard", dashboard);
             model.addAttribute("stats", dashboard.stats());
             model.addAttribute("gateTraffic", dashboard.gateTraffic());
@@ -82,17 +72,19 @@ public class OperationsManagementController {
     @GetMapping("/live-data")
     @ResponseBody
     public OperationsDashboardView liveData(
+            @PathVariable String portal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String gate,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String query,
             @AuthenticationPrincipal GymApiPrincipal principal) {
-        LocalDate target = (date != null) ? date : LocalDate.now();
-        return client.getOperationsDashboard(principal, ISO.format(target), gate, status, query);
+        LocalDate target = (date != null) ? date : LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        return client.getOperationsDashboard(principal, ISO.format(target), null, status, query);
     }
 
     @GetMapping("/training-history")
+    @PreAuthorize("hasRole('ADMIN')")
     public String trainingHistory(
+            @PathVariable String portal,
             @RequestParam(required = false) String query,
             @RequestParam(required = false) String trainerId,
             @RequestParam(required = false) String status,
@@ -100,7 +92,7 @@ public class OperationsManagementController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @AuthenticationPrincipal GymApiPrincipal principal,
             Model model) {
-        addShell(model, principal);
+        addShell(model, portal, principal);
         model.addAttribute("query", query == null ? "" : query);
         model.addAttribute("selectedTrainerId", trainerId == null ? "" : trainerId);
         model.addAttribute("selectedStatus", status == null ? "" : status);
@@ -119,33 +111,14 @@ public class OperationsManagementController {
         return "operations/training-history";
     }
 
-    @PostMapping("/check-out/{id}")
-    public String checkOut(
-            @PathVariable String id,
-            @RequestParam(required = false) String redirectDate,
-            @RequestParam(required = false) String redirectGate,
-            @RequestParam(required = false) String redirectStatus,
-            @RequestParam(required = false) String redirectQuery,
-            @AuthenticationPrincipal GymApiPrincipal principal,
-            RedirectAttributes redirectAttributes) {
-        try {
-            client.checkOutRecord(principal, id);
-            redirectAttributes.addFlashAttribute("successMessage", "Đã ghi nhận check-out thành công cho hội viên.");
-        } catch (MemberClientException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-        }
-
-        return buildRedirectUrl(redirectDate, redirectGate, redirectStatus, redirectQuery);
-    }
-
     @PostMapping("/check-in")
     public String manualCheckIn(
+            @PathVariable String portal,
             @RequestParam String memberIdentifier,
             @RequestParam(required = false) String gate,
             @RequestParam(required = false) String area,
             @RequestParam(required = false) String manualReason,
             @RequestParam(required = false) String redirectDate,
-            @RequestParam(required = false) String redirectGate,
             @RequestParam(required = false) String redirectStatus,
             @RequestParam(required = false) String redirectQuery,
             @AuthenticationPrincipal GymApiPrincipal principal,
@@ -159,18 +132,14 @@ public class OperationsManagementController {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
 
-        return buildRedirectUrl(redirectDate, redirectGate, redirectStatus, redirectQuery);
+        return buildRedirectUrl(portal, redirectDate, redirectStatus, redirectQuery);
     }
 
-    private String buildRedirectUrl(String date, String gate, String status, String query) {
-        StringBuilder sb = new StringBuilder("redirect:/admin/operations");
+    private String buildRedirectUrl(String portal, String date, String status, String query) {
+        StringBuilder sb = new StringBuilder("redirect:/").append(portal).append("/operations");
         boolean hasParam = false;
         if (date != null && !date.isBlank()) {
             sb.append("?date=").append(date);
-            hasParam = true;
-        }
-        if (gate != null && !gate.isBlank()) {
-            sb.append(hasParam ? "&" : "?").append("gate=").append(gate);
             hasParam = true;
         }
         if (status != null && !status.isBlank()) {
@@ -183,11 +152,12 @@ public class OperationsManagementController {
         return sb.toString();
     }
 
-    private void addShell(Model model, GymApiPrincipal principal) {
-        model.addAttribute("portal", "admin");
-        model.addAttribute("basePath", "/admin");
-        model.addAttribute("isAdmin", true);
-        model.addAttribute("roleName", "Quản trị viên");
+    private void addShell(Model model, String portal, GymApiPrincipal principal) {
+        boolean isAdmin = "ADMIN".equals(principal.role());
+        model.addAttribute("portal", portal);
+        model.addAttribute("basePath", "/" + portal);
+        model.addAttribute("isAdmin", isAdmin);
+        model.addAttribute("roleName", isAdmin ? "Quản trị viên" : "Nhân viên lễ tân");
         model.addAttribute("phone", principal.phone());
         model.addAttribute("fullName", principal.fullName());
     }

@@ -122,7 +122,7 @@ public class CheckInRecord extends BaseEntity {
 
     public void checkOut(Instant instant) {
         if (checkOutTime != null) {
-            throw new IllegalStateException("Check-in record is already closed");
+            throw new IllegalStateException("Lượt check-in này đã được kết thúc");
         }
         checkOutTime = instant;
     }

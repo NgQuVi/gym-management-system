@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
@@ -11,16 +12,25 @@ class MembershipHoldRequestPage extends ConsumerStatefulWidget {
   const MembershipHoldRequestPage({super.key});
 
   @override
-  ConsumerState<MembershipHoldRequestPage> createState() => _MembershipHoldRequestPageState();
+  ConsumerState<MembershipHoldRequestPage> createState() =>
+      _MembershipHoldRequestPageState();
 }
 
-class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldRequestPage> {
+class _MembershipHoldRequestPageState
+    extends ConsumerState<MembershipHoldRequestPage> {
   final _formKey = GlobalKey<FormState>();
   final _reasonController = TextEditingController();
-  
+
   DateTime? _startDate;
   DateTime? _endDate;
   bool _isSubmitting = false;
+
+  DateTime _addMonths(DateTime date, int months) {
+    final targetMonth = date.month + months;
+    final firstOfFollowingMonth = DateTime(date.year, targetMonth + 1, 1);
+    final lastDay = firstOfFollowingMonth.subtract(const Duration(days: 1)).day;
+    return DateTime(date.year, targetMonth, date.day.clamp(1, lastDay).toInt());
+  }
 
   @override
   void dispose() {
@@ -30,24 +40,35 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
 
   Future<void> _pickDate({required bool isStart}) async {
     final now = DateTime.now();
-    final initialDate = isStart 
-        ? (_startDate ?? now) 
-        : (_endDate ?? _startDate ?? now);
-    final firstDate = isStart ? now : (_startDate ?? now);
-    
+    if (!isStart && _startDate == null) {
+      showMessage(context, 'Vui lòng chọn ngày bắt đầu trước', error: true);
+      return;
+    }
+    final minimumEndDate = _startDate == null
+        ? now
+        : _addMonths(_startDate!, 6);
+    final maximumEndDate = _startDate == null
+        ? now
+        : _addMonths(_startDate!, 12);
+    final initialDate = isStart
+        ? (_startDate ?? now)
+        : (_endDate ?? minimumEndDate);
+    final firstDate = isStart ? now : minimumEndDate;
+
     final picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
       firstDate: firstDate,
-      lastDate: now.add(const Duration(days: 365)),
+      lastDate: isStart ? now.add(const Duration(days: 365)) : maximumEndDate,
     );
 
     if (picked != null) {
       setState(() {
         if (isStart) {
           _startDate = picked;
-          // Reset end date if it is before new start date
-          if (_endDate != null && _endDate!.isBefore(_startDate!)) {
+          if (_endDate != null &&
+              (_endDate!.isBefore(_addMonths(_startDate!, 6)) ||
+                  _endDate!.isAfter(_addMonths(_startDate!, 12)))) {
             _endDate = null;
           }
         } else {
@@ -59,12 +80,25 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
 
   Future<void> _submitRequest() async {
     if (_startDate == null || _endDate == null) {
-      showMessage(context, 'Vui lòng chọn đầy đủ thời gian bắt đầu và kết thúc', error: true);
+      showMessage(
+        context,
+        'Vui lòng chọn đầy đủ thời gian bắt đầu và kết thúc',
+        error: true,
+      );
       return;
     }
 
-    if (_endDate!.isBefore(_startDate!)) {
-      showMessage(context, 'Ngày kết thúc không hợp lệ. Vui lòng chọn lại.', error: true);
+    if (_endDate!.isBefore(_addMonths(_startDate!, 6))) {
+      showMessage(
+        context,
+        'Thời gian bảo lưu tối thiểu là 6 tháng',
+        error: true,
+      );
+      return;
+    }
+
+    if (_endDate!.isAfter(_addMonths(_startDate!, 12))) {
+      showMessage(context, 'Thời gian bảo lưu tối đa là 1 năm', error: true);
       return;
     }
 
@@ -76,14 +110,20 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
     try {
       final api = ref.read(authRemoteDataSourceProvider);
       final dateFormat = DateFormat('yyyy-MM-dd');
-      await api.post('/api/v1/hold-requests', data: {
-        'startDate': dateFormat.format(_startDate!),
-        'endDate': dateFormat.format(_endDate!),
-        'reason': _reasonController.text.trim(),
-      });
+      await api.post(
+        '/api/v1/hold-requests',
+        data: {
+          'startDate': dateFormat.format(_startDate!),
+          'endDate': dateFormat.format(_endDate!),
+          'reason': _reasonController.text.trim(),
+        },
+      );
 
       if (!mounted) return;
-      showMessage(context, 'Gửi yêu cầu bảo lưu thành công, vui lòng chờ hệ thống xét duyệt');
+      showMessage(
+        context,
+        'Gửi yêu cầu bảo lưu thành công, vui lòng chờ hệ thống xét duyệt',
+      );
       Navigator.pop(context);
     } on DioException catch (e) {
       if (!mounted) return;
@@ -130,7 +170,7 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                     SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Lưu ý: Thời gian bảo lưu tối đa là 90 ngày (3 tháng). Bạn chỉ có thể bảo lưu khi gói tập đang còn hạn sử dụng.',
+                        'Lưu ý: Thời gian bảo lưu từ 6 tháng đến tối đa 1 năm. Bạn chỉ có thể bảo lưu khi gói tập đang còn hạn sử dụng.',
                         style: TextStyle(
                           fontSize: 13,
                           color: Color(0xFF825A00),
@@ -142,7 +182,7 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                 ),
               ),
               const SizedBox(height: 24),
-              
+
               Row(
                 children: [
                   Expanded(
@@ -162,23 +202,36 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                           onTap: () => _pickDate(isStart: true),
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF4F5F7),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE3E9FF)),
+                              border: Border.all(
+                                color: const Color(0xFFE3E9FF),
+                              ),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  _startDate != null ? dateFormat.format(_startDate!) : 'Chọn ngày',
+                                  _startDate != null
+                                      ? dateFormat.format(_startDate!)
+                                      : 'Chọn ngày',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    color: _startDate != null ? const Color(0xFF202638) : const Color(0xFF9DA5B8),
+                                    color: _startDate != null
+                                        ? const Color(0xFF202638)
+                                        : const Color(0xFF9DA5B8),
                                   ),
                                 ),
-                                const Icon(Icons.calendar_today, size: 18, color: AppTheme.primary),
+                                const Icon(
+                                  Icons.calendar_today,
+                                  size: 18,
+                                  color: AppTheme.primary,
+                                ),
                               ],
                             ),
                           ),
@@ -204,23 +257,36 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                           onTap: () => _pickDate(isStart: false),
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF4F5F7),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE3E9FF)),
+                              border: Border.all(
+                                color: const Color(0xFFE3E9FF),
+                              ),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  _endDate != null ? dateFormat.format(_endDate!) : 'Chọn ngày',
+                                  _endDate != null
+                                      ? dateFormat.format(_endDate!)
+                                      : 'Chọn ngày',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    color: _endDate != null ? const Color(0xFF202638) : const Color(0xFF9DA5B8),
+                                    color: _endDate != null
+                                        ? const Color(0xFF202638)
+                                        : const Color(0xFF9DA5B8),
                                   ),
                                 ),
-                                const Icon(Icons.calendar_today, size: 18, color: AppTheme.primary),
+                                const Icon(
+                                  Icons.calendar_today,
+                                  size: 18,
+                                  color: AppTheme.primary,
+                                ),
                               ],
                             ),
                           ),
@@ -231,7 +297,7 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                 ],
               ),
               const SizedBox(height: 20),
-              
+
               const Text(
                 'Lý do bảo lưu',
                 style: TextStyle(
@@ -246,7 +312,10 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                 maxLines: 4,
                 decoration: InputDecoration(
                   hintText: 'Nhập lý do chi tiết (VD: Đi công tác dài ngày, vấn đề sức khỏe...)',
-                  hintStyle: const TextStyle(color: Color(0xFF9DA5B8), fontSize: 14),
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF9DA5B8),
+                    fontSize: 14,
+                  ),
                   filled: true,
                   fillColor: const Color(0xFFF4F5F7),
                   border: OutlineInputBorder(
@@ -259,7 +328,10 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
+                    borderSide: const BorderSide(
+                      color: AppTheme.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
                 validator: (value) {
@@ -274,10 +346,12 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _isSubmitting ? null : () {
-                        // Đóng biểu mẫu không lưu (Alternate Flow 3.a)
-                        Navigator.pop(context);
-                      },
+                      onPressed: _isSubmitting
+                          ? null
+                          : () {
+                              // Đóng biểu mẫu không lưu (Alternate Flow 3.a)
+                              Navigator.pop(context);
+                            },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         side: const BorderSide(color: Color(0xFFD74848)),
@@ -288,7 +362,10 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                       ),
                       child: const Text(
                         'HỦY BỎ',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -314,7 +391,10 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
                             )
                           : const Text(
                               'GỬI YÊU CẦU',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                     ),
                   ),
@@ -327,4 +407,3 @@ class _MembershipHoldRequestPageState extends ConsumerState<MembershipHoldReques
     );
   }
 }
-

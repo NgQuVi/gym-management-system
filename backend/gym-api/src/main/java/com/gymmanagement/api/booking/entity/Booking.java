@@ -11,13 +11,18 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Duration;
 import java.time.Instant;
 
 @Entity
-@Table(name = "bookings")
+@Table(name = "bookings", indexes = {
+        @Index(name = "idx_bookings_member_start", columnList = "member_id,scheduled_start_at"),
+        @Index(name = "idx_bookings_trainer_start", columnList = "trainer_id,scheduled_start_at"),
+        @Index(name = "idx_bookings_subscription_status", columnList = "subscription_id,status")
+})
 public class Booking extends BaseEntity {
     public static final Duration SESSION_DURATION = Duration.ofMinutes(60);
     public static final Duration MEMBER_CANCELLATION_CUTOFF = Duration.ofMinutes(60);
@@ -113,7 +118,7 @@ public class Booking extends BaseEntity {
 
     public void cancelByMember(AppUser memberAccount, String reason, Instant instant) {
         if (instant.isAfter(scheduledStartAt.minus(MEMBER_CANCELLATION_CUTOFF))) {
-            throw new IllegalStateException("A booking must be cancelled at least 60 minutes before it starts");
+            throw new IllegalStateException("Lịch tập phải được hủy trước giờ bắt đầu ít nhất 60 phút");
         }
         requireCancellable();
         status = BookingStatus.CANCELLED_BY_MEMBER;
@@ -124,7 +129,7 @@ public class Booking extends BaseEntity {
 
     public void cancelByTrainer(AppUser trainerAccount, String reason, Instant instant) {
         if (!instant.isBefore(scheduledStartAt)) {
-            throw new IllegalStateException("A trainer can only cancel before the session starts");
+            throw new IllegalStateException("Huấn luyện viên chỉ có thể hủy trước khi buổi tập bắt đầu");
         }
         requireCancellable();
         status = BookingStatus.CANCELLED_BY_TRAINER;
@@ -136,7 +141,7 @@ public class Booking extends BaseEntity {
     public void expire(Instant instant) {
         requireStatus(BookingStatus.PENDING);
         if (instant.isBefore(scheduledStartAt)) {
-            throw new IllegalStateException("A future booking cannot expire");
+            throw new IllegalStateException("Không thể đánh dấu hết hạn cho lịch tập chưa đến giờ");
         }
         status = BookingStatus.EXPIRED;
     }
@@ -150,13 +155,13 @@ public class Booking extends BaseEntity {
 
     private void requireStatus(BookingStatus expected) {
         if (status != expected) {
-            throw new IllegalStateException("Booking must be " + expected);
+            throw new IllegalStateException("Trạng thái lịch tập phải là " + expected);
         }
     }
 
     private void requireCancellable() {
         if (status != BookingStatus.PENDING && status != BookingStatus.CONFIRMED) {
-            throw new IllegalStateException("Only a pending or confirmed booking can be cancelled");
+            throw new IllegalStateException("Chỉ có thể hủy lịch đang chờ hoặc đã xác nhận");
         }
     }
 }

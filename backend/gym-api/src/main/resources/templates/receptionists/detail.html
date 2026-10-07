@@ -9,7 +9,7 @@
     <div th:if="${warningMessage}" class="alert" role="status" th:text="${warningMessage}"></div>
     <div th:if="${errorMessage}" class="alert alert--error" th:text="${errorMessage}"></div>
     <section class="member-profile-card">
-      <div class="profile-heading"><div><h2 th:text="${receptionist.fullName}"></h2><p th:text="${receptionist.employeeCode}"></p><span class="status-badge" th:classappend="${receptionist.active and !receptionist.locked ? ' status-active' : ' status-inactive'}" th:text="${!receptionist.active ? 'Ngừng hoạt động' : (receptionist.locked ? 'Bị khóa' : 'Đang hoạt động')}"></span></div></div>
+      <div class="profile-heading"><div><h2 th:text="${receptionist.fullName}"></h2><span class="status-badge" th:classappend="${receptionist.active and !receptionist.locked ? ' status-active' : ' status-inactive'}" th:text="${!receptionist.active ? 'Ngừng hoạt động' : (receptionist.locked ? 'Bị khóa' : 'Đang hoạt động')}"></span></div></div>
       <dl class="profile-details">
         <div><dt>Số điện thoại đăng nhập</dt><dd th:text="${receptionist.phone}"></dd></div><div><dt>Email</dt><dd th:text="${receptionist.email}"></dd></div>
         <div><dt>Ngày vào làm</dt><dd th:text="${#temporals.format(receptionist.hireDate, 'dd/MM/yyyy')}"></dd></div>

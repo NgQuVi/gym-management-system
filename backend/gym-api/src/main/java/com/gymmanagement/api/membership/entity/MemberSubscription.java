@@ -9,13 +9,17 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "member_subscriptions")
+@Table(name = "member_subscriptions", indexes = {
+        @Index(name = "idx_subscriptions_member_status_end", columnList = "member_id,status,end_date"),
+        @Index(name = "idx_subscriptions_purchased_at", columnList = "purchased_at")
+})
 public class MemberSubscription extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "member_id", nullable = false)
@@ -90,30 +94,73 @@ public class MemberSubscription extends BaseEntity {
 
     public void setStatus(SubscriptionStatus status) { this.status = status; }
 
+    public void replacePackage(MembershipPackage replacement) {
+        this.membershipPackage = replacement;
+        this.remainingPtSessions = Math.min(this.remainingPtSessions, replacement.getPtSessionsIncluded());
+    }
+
+    public void renew(
+            MembershipPackage replacement,
+            AppUser renewedBy,
+            LocalDate newStartDate,
+            LocalDate newEndDate) {
+        this.membershipPackage = replacement;
+        this.createdBy = renewedBy;
+        this.purchasedAt = Instant.now();
+        this.startDate = newStartDate;
+        this.endDate = newEndDate;
+        this.remainingPtSessions = replacement.getPtSessionsIncluded();
+        this.frozenDaysTotal = 0;
+        this.status = SubscriptionStatus.ACTIVE;
+    }
+
     public void consumePtSession() {
         if (remainingPtSessions <= 0) {
-            throw new IllegalStateException("No remaining PT sessions");
+            throw new IllegalStateException("Gói tập không còn lượt PT");
         }
         remainingPtSessions--;
     }
 
     public void applyApprovedHold(LocalDate requestedStartDate, LocalDate requestedEndDate) {
-        LocalDate nextDayOfFreezeStart = requestedStartDate.plusDays(1);
-        long remainingDays = java.time.temporal.ChronoUnit.DAYS.between(nextDayOfFreezeStart, this.endDate);
-        
-        LocalDate newStartAfterFreeze = requestedEndDate.plusDays(1);
-        this.endDate = newStartAfterFreeze.plusDays(remainingDays);
-        
-        long holdDays = java.time.temporal.ChronoUnit.DAYS.between(requestedStartDate, requestedEndDate);
+        long holdDays = java.time.temporal.ChronoUnit.DAYS.between(
+                requestedStartDate, requestedEndDate) + 1;
+        this.endDate = this.endDate.plusDays(holdDays);
         this.frozenDaysTotal = Math.addExact(this.frozenDaysTotal, Math.toIntExact(holdDays));
-        this.status = SubscriptionStatus.ON_HOLD;
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (!today.isBefore(requestedStartDate) && !today.isAfter(requestedEndDate)) {
+            this.status = SubscriptionStatus.ON_HOLD;
+        }
+    }
+
+    public void beginApprovedHold() {
+        if (status == SubscriptionStatus.ACTIVE) {
+            status = SubscriptionStatus.ON_HOLD;
+        }
+    }
+
+    public void finishApprovedHold() {
+        if (status == SubscriptionStatus.ON_HOLD) {
+            status = SubscriptionStatus.ACTIVE;
+        }
+    }
+
+    public void finishApprovedHoldEarly(long unusedHoldDays) {
+        if (status != SubscriptionStatus.ON_HOLD) {
+            throw new IllegalStateException("Gói tập hiện không trong thời gian bảo lưu");
+        }
+        if (unusedHoldDays <= 0 || unusedHoldDays > frozenDaysTotal) {
+            throw new IllegalArgumentException("Số ngày kết thúc bảo lưu sớm không hợp lệ");
+        }
+        endDate = endDate.minusDays(unusedHoldDays);
+        frozenDaysTotal = Math.subtractExact(frozenDaysTotal, Math.toIntExact(unusedHoldDays));
+        status = SubscriptionStatus.ACTIVE;
     }
 
     public void cancel() {
         if (this.status == SubscriptionStatus.CANCELLED || this.status == SubscriptionStatus.EXPIRED) {
-            throw new IllegalStateException("Cannot cancel a subscription that is already cancelled or expired");
+            throw new IllegalStateException("Không thể hủy gói tập đã hủy hoặc đã hết hạn");
         }
         this.status = SubscriptionStatus.CANCELLED;
-        this.endDate = LocalDate.now();
+        this.endDate = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
     }
 }

@@ -35,7 +35,7 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<NotificationResponse> findMine(UUID accountId) {
-        return repository.findByRecipientIdOrderByCreatedAtDesc(accountId).stream()
+        return repository.findTop100ByRecipientIdOrderByCreatedAtDesc(accountId).stream()
                 .map(NotificationResponse::from).toList();
     }
 
@@ -53,5 +53,13 @@ public class NotificationService {
         }
         if (!notification.isRead()) notification.markAsRead(Instant.now());
         return NotificationResponse.from(notification);
+    }
+
+    @Transactional
+    public long markAllRead(UUID accountId) {
+        List<Notification> unread = repository.findByRecipientIdAndReadFalseOrderByCreatedAtDesc(accountId);
+        Instant readAt = Instant.now();
+        unread.forEach(notification -> notification.markAsRead(readAt));
+        return unread.size();
     }
 }

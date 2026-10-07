@@ -15,7 +15,7 @@ public final class ReceptionistDtos {
             @NotBlank(message = "Vui lòng nhập họ tên") @Size(max = 120) String fullName,
             @NotBlank @Pattern(regexp = "^[0-9+]{9,15}$", message = "Số điện thoại không hợp lệ") String phone,
             @NotBlank @Email(message = "Email không hợp lệ") @Size(max = 255) String email,
-            @NotBlank @Size(max = 30) String employeeCode,
+            @Size(max = 30) String employeeCode,
             @NotNull @PastOrPresent(message = "Ngày vào làm không thể nằm trong tương lai") LocalDate hireDate,
             @Size(max = 100) String shift) {}
 

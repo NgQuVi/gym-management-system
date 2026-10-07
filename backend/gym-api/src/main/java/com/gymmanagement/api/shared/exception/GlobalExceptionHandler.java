@@ -68,7 +68,8 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException exception, HttpServletRequest request) {
         var errors = new LinkedHashMap<String, String>();
         exception.getBindingResult().getFieldErrors()
-                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+                .forEach(error -> errors.putIfAbsent(error.getField(),
+                        vietnameseValidationMessage(error.getField(), error.getDefaultMessage())));
         ApiError response = new ApiError("VALIDATION_FAILED", "Dữ liệu gửi lên không hợp lệ", errors,
                 Instant.now(), request.getRequestURI());
         return ResponseEntity.badRequest().body(response);
@@ -77,7 +78,36 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> handleUnexpected(Exception exception, HttpServletRequest request) {
         LOGGER.error("Unexpected error while handling {} {}", request.getMethod(), request.getRequestURI(), exception);
-        return response(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.", request);
+    }
+
+    private String vietnameseValidationMessage(String field, String message) {
+        if (message == null || message.isBlank()) return "Giá trị không hợp lệ";
+        if (message.matches(".*[À-ỹ].*")) return message;
+        String label = switch (field) {
+            case "phone" -> "Số điện thoại";
+            case "email" -> "Email";
+            case "password", "newPassword" -> "Mật khẩu";
+            case "fullName" -> "Họ tên";
+            case "startDate" -> "Ngày bắt đầu";
+            case "endDate" -> "Ngày kết thúc";
+            case "reason" -> "Lý do";
+            case "weightKg" -> "Cân nặng";
+            case "bodyFatPercent" -> "Tỷ lệ mỡ";
+            case "muscleMassKg" -> "Khối lượng cơ";
+            case "bodyWaterPercent" -> "Tỷ lệ nước";
+            case "proteinPercent" -> "Tỷ lệ protein";
+            default -> "Trường " + field;
+        };
+        String lower = message.toLowerCase();
+        if (lower.contains("must not be blank") || lower.contains("must not be null") || lower.contains("required")) {
+            return "Vui lòng nhập " + label.toLowerCase();
+        }
+        if (lower.contains("email")) return "Email không đúng định dạng";
+        if (lower.contains("greater than or equal") || lower.contains("positive")) return label + " phải lớn hơn hoặc bằng 0";
+        if (lower.contains("less than or equal")) return label + " vượt quá giá trị cho phép";
+        if (lower.contains("size must be between")) return label + " có độ dài không hợp lệ";
+        return label + " không hợp lệ";
     }
 
     private ResponseEntity<ApiError> response(HttpStatus status, String message, HttpServletRequest request) {

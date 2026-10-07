@@ -7,6 +7,7 @@ import '../../data/models/membership_package_model.dart';
 import '../providers/membership_provider.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import 'membership_package_detail_page.dart';
+import '../widgets/package_artwork.dart';
 
 enum PackageFilter { all, purchased, notPurchased }
 enum PackageSort { none, priceAsc, priceDesc }
@@ -118,7 +119,7 @@ class MembershipPackagesPage extends ConsumerWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: filtered.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
+            separatorBuilder: (_, _) => const SizedBox(height: 16),
             itemBuilder: (context, index) {
               final pkg = filtered[index];
               return _PackageCard(pkg: pkg);
@@ -306,11 +307,20 @@ class _PackageCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            child: AspectRatio(
+              aspectRatio: 16 / 7,
+              child: Image.asset(
+                PackageArtwork.forPackage(pkg),
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
               color: Color(0xFFF0F4FF),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
             ),
             child: Row(
               children: [

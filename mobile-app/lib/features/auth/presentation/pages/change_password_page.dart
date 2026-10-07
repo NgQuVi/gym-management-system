@@ -33,6 +33,9 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     setState(() {
       if (newPassword.length < 8) {
         _validationError = 'Mật khẩu mới phải có ít nhất 8 ký tự.';
+      } else if (!RegExp(r'[A-Za-z]').hasMatch(newPassword) ||
+          !RegExp(r'\d').hasMatch(newPassword)) {
+        _validationError = 'Mật khẩu mới phải gồm cả chữ và số.';
       } else if (newPassword != confirm) {
         _validationError = 'Xác nhận mật khẩu không khớp.';
       } else {
@@ -90,7 +93,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                   children: [
                     _PasswordField(
                       label: 'Mật khẩu mới',
-                      hint: 'Tối thiểu 8 ký tự',
+                      hint: 'Tối thiểu 8 ký tự, gồm chữ và số',
                       controller: _newController,
                       obscure: _obscureNew,
                       onToggle: () =>

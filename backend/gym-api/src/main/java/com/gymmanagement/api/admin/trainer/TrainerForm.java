@@ -25,7 +25,6 @@ public class TrainerForm {
     @Email(message = "Email không hợp lệ")
     private String email;
 
-    @NotBlank(message = "Vui lòng nhập mã nhân viên")
     @Size(max = 30, message = "Mã nhân viên không được vượt quá 30 ký tự")
     private String employeeCode;
 
@@ -59,7 +58,6 @@ public class TrainerForm {
         form.setFullName(trainer.fullName());
         form.setPhone(trainer.phone());
         form.setEmail(trainer.email());
-        form.setEmployeeCode(trainer.employeeCode());
         form.setHireDate(trainer.hireDate());
         form.setSpecialization(trainer.specialization());
         form.setExperienceYears(trainer.experienceYears());
