@@ -122,10 +122,14 @@ public class HoldRequest extends BaseEntity {
         if (status != HoldRequestStatus.APPROVED || endedEarlyAt != null) {
             throw new IllegalStateException("Yêu cầu bảo lưu không thể kết thúc sớm");
         }
-        if (resumeDate.isBefore(requestedStartDate) || resumeDate.isAfter(requestedEndDate)) {
-            throw new IllegalStateException("Hôm nay không nằm trong thời gian bảo lưu");
+        if (resumeDate.isAfter(requestedEndDate)) {
+            throw new IllegalStateException("Thời gian bảo lưu đã kết thúc");
         }
-        long unusedDays = java.time.temporal.ChronoUnit.DAYS.between(resumeDate, requestedEndDate) + 1;
+        LocalDate unusedPeriodStart = resumeDate.isBefore(requestedStartDate)
+                ? requestedStartDate
+                : resumeDate;
+        long unusedDays = java.time.temporal.ChronoUnit.DAYS.between(
+                unusedPeriodStart, requestedEndDate) + 1;
         subscription.finishApprovedHoldEarly(unusedDays);
         actualEndDate = resumeDate.minusDays(1);
         endedEarlyAt = instant;

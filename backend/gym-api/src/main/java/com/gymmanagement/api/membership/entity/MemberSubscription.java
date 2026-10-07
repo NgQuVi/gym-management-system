@@ -126,10 +126,7 @@ public class MemberSubscription extends BaseEntity {
                 requestedStartDate, requestedEndDate) + 1;
         this.endDate = this.endDate.plusDays(holdDays);
         this.frozenDaysTotal = Math.addExact(this.frozenDaysTotal, Math.toIntExact(holdDays));
-        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
-        if (!today.isBefore(requestedStartDate) && !today.isAfter(requestedEndDate)) {
-            this.status = SubscriptionStatus.ON_HOLD;
-        }
+        this.status = SubscriptionStatus.ON_HOLD;
     }
 
     public void beginApprovedHold() {

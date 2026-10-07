@@ -40,8 +40,17 @@ public class MemberHoldRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hội viên"));
 
         MemberSubscription subscription = subscriptionRepository
-                .findFirstByMemberIdAndStatusOrderByEndDateDesc(member.getId(), SubscriptionStatus.ACTIVE)
+                .findFirstByMemberIdAndStatusOrderByEndDateDesc(
+                        member.getId(), SubscriptionStatus.ON_HOLD)
+                .or(() -> subscriptionRepository
+                        .findFirstByMemberIdAndStatusOrderByEndDateDesc(
+                                member.getId(), SubscriptionStatus.ACTIVE))
                 .orElseThrow(() -> new ResourceNotFoundException("Không có gói tập đang hoạt động"));
+
+        if (subscription.getStatus() == SubscriptionStatus.ON_HOLD) {
+            throw new IllegalStateException(
+                    "Gói tập đang được bảo lưu, bạn không thể gửi thêm yêu cầu mới");
+        }
 
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         if (request.startDate().isBefore(today)) {
@@ -58,7 +67,8 @@ public class MemberHoldRequestService {
                         && !existing.isEndedEarly()
                         && !existing.getRequestedEndDate().isBefore(today)));
         if (hasOpenRequest) {
-            throw new IllegalStateException("Gói tập đã có yêu cầu bảo lưu đang chờ hoặc đã được duyệt");
+            throw new IllegalStateException(
+                    "Gói tập đã có yêu cầu bảo lưu đang chờ duyệt");
         }
 
         HoldRequest holdRequest = new HoldRequest(
@@ -93,8 +103,7 @@ public class MemberHoldRequestService {
                 .stream()
                 .filter(item -> item.getStatus() == HoldRequestStatus.APPROVED)
                 .filter(item -> !item.isEndedEarly())
-                .filter(item -> !today.isBefore(item.getRequestedStartDate())
-                        && !today.isAfter(item.getRequestedEndDate()))
+                .filter(item -> !today.isAfter(item.getRequestedEndDate()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(
                         "Hội viên không có gói tập đang trong thời gian bảo lưu"));
