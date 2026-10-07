@@ -91,3 +91,16 @@ vnpay:
   hash-secret: ${VNPAY_HASH_SECRET:IWMSWGYRQSJWSPXZMBKNMWYZMZTPQVRK}
   pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
   return-url: ${VNPAY_RETURN_URL:http://10.0.2.2:8080/api/v1/payments/vnpay/return}
+
+# Set these values in .env for each branch; blank values are never invented by the chatbot.
+chatbot:
+  gemini:
+    # Leave empty to use the deterministic local advisor. Never put this key in Flutter.
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.0-flash}
+    base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+  gym:
+    name: ${CHATBOT_GYM_NAME:PulseFit}
+    address: ${CHATBOT_GYM_ADDRESS:}
+    phone: ${CHATBOT_GYM_PHONE:}
+    opening-hours: ${CHATBOT_GYM_OPENING_HOURS:}

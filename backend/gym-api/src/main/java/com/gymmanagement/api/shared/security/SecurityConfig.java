@@ -1,8 +1,11 @@
 package com.gymmanagement.api.shared.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gymmanagement.api.chat.config.ChatbotProperties;
+import com.gymmanagement.api.chat.config.GeminiProperties;
 import com.gymmanagement.api.shared.exception.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -18,6 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableMethodSecurity
+@EnableConfigurationProperties({ChatbotProperties.class, GeminiProperties.class})
 public class SecurityConfig {
 
     @Bean
