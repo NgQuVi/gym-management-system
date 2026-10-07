@@ -187,7 +187,7 @@ class _MembershipHoldRequestPageState
                           SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Lưu ý: Thời gian bảo lưu từ 6 tháng đến tối đa 1 năm. Bạn chỉ có thể bảo lưu khi gói tập đang còn hạn sử dụng.',
+                              'Lưu ý: Thời gian bảo lưu tối đa là 90 ngày (3 tháng). Bạn chỉ có thể bảo lưu khi gói tập đang còn hạn sử dụng.',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: Color(0xFF825A00),
@@ -219,37 +219,23 @@ class _MembershipHoldRequestPageState
                                 onTap: () => _pickDate(isStart: true),
                                 borderRadius: BorderRadius.circular(10),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 14,
-                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF4F5F7),
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: const Color(0xFFE3E9FF),
-                                    ),
+                                    border: Border.all(color: const Color(0xFFE3E9FF)),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        _startDate != null
-                                            ? dateFormat.format(_startDate!)
-                                            : 'Chọn ngày',
+                                        _startDate != null ? dateFormat.format(_startDate!) : 'Chọn ngày',
                                         style: TextStyle(
                                           fontSize: 15,
-                                          color: _startDate != null
-                                              ? const Color(0xFF202638)
-                                              : const Color(0xFF9DA5B8),
+                                          color: _startDate != null ? const Color(0xFF202638) : const Color(0xFF9DA5B8),
                                         ),
                                       ),
-                                      const Icon(
-                                        Icons.calendar_today,
-                                        size: 18,
-                                        color: AppTheme.primary,
-                                      ),
+                                      const Icon(Icons.calendar_today, size: 18, color: AppTheme.primary),
                                     ],
                                   ),
                                 ),
@@ -275,37 +261,23 @@ class _MembershipHoldRequestPageState
                                 onTap: () => _pickDate(isStart: false),
                                 borderRadius: BorderRadius.circular(10),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 14,
-                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF4F5F7),
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: const Color(0xFFE3E9FF),
-                                    ),
+                                    border: Border.all(color: const Color(0xFFE3E9FF)),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        _endDate != null
-                                            ? dateFormat.format(_endDate!)
-                                            : 'Chọn ngày',
+                                        _endDate != null ? dateFormat.format(_endDate!) : 'Chọn ngày',
                                         style: TextStyle(
                                           fontSize: 15,
-                                          color: _endDate != null
-                                              ? const Color(0xFF202638)
-                                              : const Color(0xFF9DA5B8),
+                                          color: _endDate != null ? const Color(0xFF202638) : const Color(0xFF9DA5B8),
                                         ),
                                       ),
-                                      const Icon(
-                                        Icons.calendar_today,
-                                        size: 18,
-                                        color: AppTheme.primary,
-                                      ),
+                                      const Icon(Icons.calendar_today, size: 18, color: AppTheme.primary),
                                     ],
                                   ),
                                 ),
@@ -329,32 +301,24 @@ class _MembershipHoldRequestPageState
                     TextFormField(
                       controller: _reasonController,
                       maxLines: 4,
+                      keyboardType: TextInputType.multiline,
+                      textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
                         hintText: 'Nhập lý do chi tiết (VD: Đi công tác dài ngày, vấn đề sức khỏe...)',
-                        hintStyle: const TextStyle(
-                          color: Color(0xFF9DA5B8),
-                          fontSize: 14,
-                        ),
+                        hintStyle: const TextStyle(color: Color(0xFF9DA5B8), fontSize: 14),
                         filled: true,
                         fillColor: const Color(0xFFF4F5F7),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFE3E9FF),
-                          ),
+                          borderSide: const BorderSide(color: Color(0xFFE3E9FF)),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFE3E9FF),
-                          ),
+                          borderSide: const BorderSide(color: Color(0xFFE3E9FF)),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primary,
-                            width: 1.5,
-                          ),
+                          borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
                         ),
                       ),
                       validator: (value) {
@@ -369,12 +333,10 @@ class _MembershipHoldRequestPageState
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: _isSubmitting
-                                ? null
-                                : () {
-                                    // Đóng biểu mẫu không lưu (Alternate Flow 3.a)
-                                    Navigator.pop(context);
-                                  },
+                            onPressed: _isSubmitting ? null : () {
+                              // Đóng biểu mẫu không lưu (Alternate Flow 3.a)
+                              Navigator.pop(context);
+                            },
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               side: const BorderSide(color: Color(0xFFD74848)),
@@ -385,10 +347,7 @@ class _MembershipHoldRequestPageState
                             ),
                             child: const Text(
                               'HỦY BỎ',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                             ),
                           ),
                         ),
@@ -414,10 +373,7 @@ class _MembershipHoldRequestPageState
                                   )
                                 : const Text(
                                     'GỬI YÊU CẦU',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                                   ),
                           ),
                         ),

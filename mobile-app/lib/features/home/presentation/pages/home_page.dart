@@ -22,8 +22,10 @@ import '../../../membership/presentation/pages/membership_packages_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
+import '../../../chat/presentation/providers/chat_provider.dart';
 
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
+import '../../../profile/presentation/widgets/add_measurement_dialog.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -179,10 +181,31 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  void _navigate(int index) => setState(() {
-    selectedIndex = index;
-    visitedIndexes.add(index);
-  });
+  void _navigate(int index) {
+    setState(() {
+      selectedIndex = index;
+      visitedIndexes.add(index);
+    });
+
+    final user = ref.read(authProvider).value?.session?.user;
+    if (user != null) {
+      String contextName = 'Trang chủ';
+      if (user.role == UserRole.trainer) {
+        if (index == 1) contextName = 'Khả dụng';
+        if (index == 2) contextName = 'Lịch dạy';
+        if (index == 3) contextName = 'Thông báo';
+        if (index == 4) contextName = 'Tài khoản';
+      } else if (user.role == UserRole.member) {
+        if (index == 1) contextName = 'Danh sách PT';
+        if (index == 2) contextName = 'Lịch hẹn PT';
+        if (index == 3) contextName = 'Thông báo';
+        if (index == 4) contextName = 'Tài khoản';
+      } else {
+        if (index == 1) contextName = 'Tài khoản';
+      }
+      ref.read(chatContextProvider.notifier).setContext(contextName);
+    }
+  }
 }
 
 class _OtherRoleDashboard extends StatelessWidget {
@@ -332,6 +355,15 @@ class _Dashboard extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _Utility(
+                    icon: Icons.smart_toy_outlined,
+                    label: 'Trợ lý AI',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ChatPage()),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
                   _Utility(
                     icon: Icons.person_search_rounded,
                     label: 'Chọn PT',
