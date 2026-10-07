@@ -16,7 +16,6 @@
           <label class="form-field span-2"><span>Họ và tên *</span><input th:field="*{fullName}" maxlength="120" required><small th:errors="*{fullName}"></small></label>
           <label class="form-field"><span>Số điện thoại đăng nhập *</span><input th:field="*{phone}" type="tel" pattern="[0-9+]{9,15}" maxlength="15" required><small th:errors="*{phone}"></small></label>
           <label class="form-field"><span>Email nhận mật khẩu *</span><input th:field="*{email}" type="email" maxlength="255" required><small th:errors="*{email}"></small></label>
-          <label class="form-field"><span>Mã nhân viên *</span><input th:field="*{employeeCode}" maxlength="30" placeholder="LT-001" required><small th:errors="*{employeeCode}"></small></label>
           <label class="form-field"><span>Ngày vào làm *</span><input th:field="*{hireDate}" type="date" required><small th:errors="*{hireDate}"></small></label>
         </div>
       </section>

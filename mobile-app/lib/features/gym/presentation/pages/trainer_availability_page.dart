@@ -11,57 +11,127 @@ class TrainerAvailabilityPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final slots = ref.watch(trainerSlotsProvider);
-    return RefreshIndicator(
-      onRefresh: () => ref.refresh(trainerSlotsProvider.future),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 100),
-        children: [
-          SectionTitle(
-            'Lịch khả dụng',
-            action: FilledButton.icon(
-              onPressed: () => _createSchedule(context, ref),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Tạo lịch'),
-            ),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Tạo lịch lặp tuần và quản lý từng khung giờ 60 phút',
-            style: TextStyle(fontSize: 12, color: Color(0xFF73798B)),
-          ),
-          const SizedBox(height: 15),
-          slots.when(
-            loading: () => const SizedBox(height: 300, child: LoadingOrError()),
-            error: (error, _) => SizedBox(
-              height: 300,
-              child: LoadingOrError(
-                error: error,
-                onRetry: () => ref.invalidate(trainerSlotsProvider),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F8FC),
+      appBar: AppBar(
+        title: const Text('Lịch khả dụng'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(trainerSlotsProvider.future),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1768F7), Color(0xFF4338CA)],
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x33245DE8),
+                    blurRadius: 18,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Icon(
+                      Icons.calendar_month_rounded,
+                      color: Colors.white,
+                      size: 27,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Chủ động thời gian',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Tạo lịch lặp tuần hoặc điều chỉnh từng khung giờ.',
+                          style: TextStyle(
+                            color: Color(0xFFDCE8FF),
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  FilledButton.icon(
+                    onPressed: () => _createSchedule(context, ref),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Tạo lịch'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppTheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 11,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            data: (items) {
-              if (items.isEmpty) {
-                return const EmptyState(
-                  icon: Icons.event_available_outlined,
-                  message: 'Bạn chưa tạo lịch khả dụng',
+            const SizedBox(height: 22),
+            slots.when(
+              loading: () =>
+                  const SizedBox(height: 300, child: LoadingOrError()),
+              error: (error, _) => SizedBox(
+                height: 300,
+                child: LoadingOrError(
+                  error: error,
+                  onRetry: () => ref.invalidate(trainerSlotsProvider),
+                ),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.event_available_outlined,
+                    message: 'Bạn chưa tạo lịch khả dụng',
+                  );
+                }
+                final groups = <String, List<AvailabilitySlot>>{};
+                for (final item in items) {
+                  groups
+                      .putIfAbsent(formatDate(item.startAt), () => [])
+                      .add(item);
+                }
+                return Column(
+                  children: groups.entries
+                      .map(
+                        (entry) =>
+                            _DaySlots(date: entry.key, slots: entry.value),
+                      )
+                      .toList(),
                 );
-              }
-              final groups = <String, List<AvailabilitySlot>>{};
-              for (final item in items) {
-                groups
-                    .putIfAbsent(formatDate(item.startAt), () => [])
-                    .add(item);
-              }
-              return Column(
-                children: groups.entries
-                    .map(
-                      (entry) => _DaySlots(date: entry.key, slots: entry.value),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-        ],
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -104,66 +174,154 @@ class _DaySlots extends ConsumerWidget {
   final List<AvailabilitySlot> slots;
   @override
   Widget build(BuildContext context, WidgetRef ref) => Container(
-    margin: const EdgeInsets.only(bottom: 11),
-    padding: const EdgeInsets.all(13),
+    margin: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 8)],
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xFFE8ECF4)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A1D2A57),
+          blurRadius: 14,
+          offset: Offset(0, 5),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(date, style: const TextStyle(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        ...slots.map(
-          (slot) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            leading: Container(
+        Row(
+          children: [
+            Container(
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: _statusColor(slot.status).withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(10),
+                color: const Color(0xFFEAF0FF),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(
-                Icons.schedule,
-                color: _statusColor(slot.status),
-                size: 19,
+              child: const Icon(
+                Icons.event_outlined,
+                color: AppTheme.primary,
+                size: 20,
               ),
             ),
-            title: Text(
-              '${formatTime(slot.startAt)} - ${formatTime(slot.endAt)}',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Text(
+                date,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF202638),
+                ),
+              ),
             ),
-            subtitle: Text(
-              _slotLabel(slot.status),
-              style: TextStyle(fontSize: 10, color: _statusColor(slot.status)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '${slots.length} khung giờ',
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: Color(0xFF64748B),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            trailing: PopupMenuButton<String>(
-              onSelected: (action) => _perform(context, ref, slot, action),
-              itemBuilder: (_) => [
-                if (slot.status != 'RESERVED')
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Text('Chỉnh sửa giờ'),
+          ],
+        ),
+        const SizedBox(height: 13),
+        ...slots.map(
+          (slot) => Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: _statusColor(slot.status).withValues(alpha: .1),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                if (slot.status == 'AVAILABLE')
-                  const PopupMenuItem(
-                    value: 'block',
-                    child: Text('Đánh dấu bận'),
+                  child: Icon(
+                    Icons.schedule_rounded,
+                    color: _statusColor(slot.status),
+                    size: 19,
                   ),
-                if (slot.status == 'BLOCKED')
-                  const PopupMenuItem(
-                    value: 'reopen',
-                    child: Text('Mở lại lịch'),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${formatTime(slot.startAt)} – ${formatTime(slot.endAt)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF202638),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: _statusColor(slot.status),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            _slotLabel(slot.status),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: _statusColor(slot.status),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                if (slot.status != 'RESERVED')
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Xóa khung giờ'),
-                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'Tùy chọn',
+                  onSelected: (action) => _perform(context, ref, slot, action),
+                  itemBuilder: (_) => [
+                    if (slot.status != 'RESERVED')
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Text('Chỉnh sửa giờ'),
+                      ),
+                    if (slot.status == 'AVAILABLE')
+                      const PopupMenuItem(
+                        value: 'block',
+                        child: Text('Đánh dấu bận'),
+                      ),
+                    if (slot.status == 'BLOCKED')
+                      const PopupMenuItem(
+                        value: 'reopen',
+                        child: Text('Mở lại lịch'),
+                      ),
+                    if (slot.status != 'RESERVED')
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Xóa khung giờ'),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

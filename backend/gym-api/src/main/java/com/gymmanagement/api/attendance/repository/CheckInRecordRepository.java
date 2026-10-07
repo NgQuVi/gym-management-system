@@ -3,7 +3,6 @@ package com.gymmanagement.api.attendance.repository;
 import com.gymmanagement.api.attendance.entity.CheckInRecord;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,7 +21,7 @@ public interface CheckInRecordRepository extends JpaRepository<CheckInRecord, UU
     @EntityGraph(attributePaths = {"member", "subscription", "subscription.membershipPackage", "performedBy"})
     List<CheckInRecord> findByCheckOutTimeIsNullOrderByCheckInTimeDesc();
 
-    Optional<CheckInRecord> findFirstByMemberIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(UUID memberId);
+    List<CheckInRecord> findByMemberIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(UUID memberId);
 
     long countByCheckInTimeBetween(Instant from, Instant to);
     long countByCheckInTimeBetweenAndCheckOutTimeIsNull(Instant from, Instant to);

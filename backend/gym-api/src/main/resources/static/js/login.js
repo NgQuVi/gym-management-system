@@ -19,18 +19,30 @@ if (temporaryAlert) {
 
 if (loginForm && phone && password) {
   const fields = [
-    { input: phone, message: 'Vui lòng nhập số điện thoại.' },
-    { input: password, message: 'Vui lòng nhập mật khẩu.' }
+    {
+      input: phone,
+      emptyMessage: 'Vui lòng nhập số điện thoại.',
+      invalidMessage: 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0.',
+      isValid: (value) => /^0\d{9}$/.test(value)
+    },
+    {
+      input: password,
+      emptyMessage: 'Vui lòng nhập mật khẩu.',
+      invalidMessage: 'Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số.',
+      isValid: (value) => /[A-Za-z]/.test(value) && /\d/.test(value) && value.length >= 8
+    }
   ];
 
-  const validateField = ({ input, message }) => {
+  const validateField = ({ input, emptyMessage, invalidMessage, isValid }) => {
     const error = document.querySelector(`#${input.id}-error`);
-    const isEmpty = input.value.trim() === '';
+    const value = input.value.trim();
+    const isEmpty = value === '';
+    const invalid = !isEmpty && !isValid(value);
 
-    input.classList.toggle('field__input--invalid', isEmpty);
-    input.setAttribute('aria-invalid', String(isEmpty));
-    if (error) error.textContent = isEmpty ? message : '';
-    return !isEmpty;
+    input.classList.toggle('field__input--invalid', isEmpty || invalid);
+    input.setAttribute('aria-invalid', String(isEmpty || invalid));
+    if (error) error.textContent = isEmpty ? emptyMessage : (invalid ? invalidMessage : '');
+    return !isEmpty && !invalid;
   };
 
   fields.forEach((field) => {

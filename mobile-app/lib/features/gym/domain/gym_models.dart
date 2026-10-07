@@ -178,7 +178,8 @@ class AppNotification {
     var content = _formatLegacyNotificationContent(json['content'] as String);
     if (originalTitle == 'Yêu cầu đặt lịch mới' &&
         !content.contains('Vui lòng xác nhận')) {
-      content = '${content.replaceFirst(RegExp(r'[.]$'), '')}. '
+      content =
+          '${content.replaceFirst(RegExp(r'[.]$'), '')}. '
           'Vui lòng xác nhận hoặc từ chối yêu cầu.';
     }
     return AppNotification(
@@ -192,13 +193,74 @@ class AppNotification {
   }
 }
 
-String _formatLegacyNotificationContent(String content) => content.replaceAllMapped(
-  RegExp(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z'),
-  (match) {
-    final value = DateTime.tryParse(match.group(0)!);
-    return value == null ? match.group(0)! : formatDateTime(value.toLocal());
-  },
-);
+class WorkoutExerciseLog {
+  const WorkoutExerciseLog({
+    required this.id,
+    required this.exerciseName,
+    required this.muscleGroup,
+    required this.sets,
+    required this.reps,
+  });
+
+  final String id;
+  final String exerciseName;
+  final String muscleGroup;
+  final int sets;
+  final int reps;
+
+  factory WorkoutExerciseLog.fromJson(Map<String, dynamic> json) =>
+      WorkoutExerciseLog(
+        id: json['id']?.toString() ?? '',
+        exerciseName: json['exerciseName'] as String,
+        muscleGroup: json['muscleGroup'] as String,
+        sets: (json['sets'] as num).toInt(),
+        reps: (json['reps'] as num).toInt(),
+      );
+}
+
+class WorkoutLog {
+  const WorkoutLog({
+    required this.bookingId,
+    required this.startAt,
+    required this.endAt,
+    required this.trainerName,
+    required this.memberName,
+    required this.exercises,
+  });
+
+  final String bookingId;
+  final DateTime startAt;
+  final DateTime endAt;
+  final String trainerName;
+  final String memberName;
+  final List<WorkoutExerciseLog> exercises;
+
+  factory WorkoutLog.fromJson(Map<String, dynamic> json) => WorkoutLog(
+    bookingId: json['bookingId'] as String,
+    startAt: DateTime.parse(json['scheduledStartAt'] as String).toLocal(),
+    endAt: DateTime.parse(json['scheduledEndAt'] as String).toLocal(),
+    trainerName: (json['trainerName'] as String?) ?? 'Huấn luyện viên',
+    memberName: (json['memberName'] as String?) ?? 'Hội viên',
+    exercises: ((json['exercises'] as List?) ?? const [])
+        .map(
+          (item) => WorkoutExerciseLog.fromJson(
+            Map<String, dynamic>.from(item as Map),
+          ),
+        )
+        .toList(),
+  );
+}
+
+String _formatLegacyNotificationContent(String content) =>
+    content.replaceAllMapped(
+      RegExp(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z'),
+      (match) {
+        final value = DateTime.tryParse(match.group(0)!);
+        return value == null
+            ? match.group(0)!
+            : formatDateTime(value.toLocal());
+      },
+    );
 
 String twoDigits(int value) => value.toString().padLeft(2, '0');
 String formatDate(DateTime value) =>

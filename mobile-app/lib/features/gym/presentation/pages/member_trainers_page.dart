@@ -12,39 +12,47 @@ class MemberTrainersPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trainers = ref.watch(trainersProvider);
-    return RefreshIndicator(
-      onRefresh: () => ref.refresh(trainersProvider.future),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 100),
-        children: [
-          const SectionTitle('Huấn luyện viên'),
-          const SizedBox(height: 5),
-          const Text(
-            'Chọn người đồng hành phù hợp với mục tiêu của bạn',
-            style: TextStyle(fontSize: 12, color: Color(0xFF73798B)),
-          ),
-          const SizedBox(height: 16),
-          trainers.when(
-            loading: () => const SizedBox(height: 300, child: LoadingOrError()),
-            error: (error, _) => SizedBox(
-              height: 300,
-              child: LoadingOrError(
-                error: error,
-                onRetry: () => ref.invalidate(trainersProvider),
-              ),
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      appBar: AppBar(
+        title: const Text('Huấn luyện viên'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(trainersProvider.future),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
+          children: [
+            const Text(
+              'Chọn người đồng hành phù hợp với mục tiêu của bạn',
+              style: TextStyle(fontSize: 12, color: Color(0xFF73798B)),
             ),
-            data: (items) => items.isEmpty
-                ? const EmptyState(
-                    icon: Icons.sports_gymnastics,
-                    message: 'Danh sách huấn luyện viên đang được cập nhật',
-                  )
-                : Column(
-                    children: items
-                        .map((trainer) => _TrainerCard(trainer: trainer))
-                        .toList(),
-                  ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            trainers.when(
+              loading: () =>
+                  const SizedBox(height: 300, child: LoadingOrError()),
+              error: (error, _) => SizedBox(
+                height: 300,
+                child: LoadingOrError(
+                  error: error,
+                  onRetry: () => ref.invalidate(trainersProvider),
+                ),
+              ),
+              data: (items) => items.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.sports_gymnastics,
+                      message: 'Danh sách huấn luyện viên đang được cập nhật',
+                    )
+                  : Column(
+                      children: items
+                          .map((trainer) => _TrainerCard(trainer: trainer))
+                          .toList(),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

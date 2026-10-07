@@ -10,7 +10,7 @@
     /* KPI Grid */
     .ops-kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -247,26 +247,6 @@
     .method-qr { background: #f0f4ff; color: #1768f7; border: 1px solid #d3e2fe; }
     .method-manual { background: #fff8ec; color: #b45309; border: 1px solid #fde68a; }
 
-    .btn-checkout {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #b91c1c;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      cursor: pointer;
-      transition: all .15s;
-    }
-    .btn-checkout:hover {
-      background: #fee2e2;
-      color: #991b1b;
-      border-color: #fca5a5;
-    }
-
     .auto-refresh-toggle {
       display: inline-flex;
       align-items: center;
@@ -281,7 +261,7 @@
 
     .operations-filters {
       display: grid;
-      grid-template-columns: minmax(260px, 2fr) minmax(190px, 1fr) minmax(180px, 1fr) minmax(155px, .8fr) 78px 86px;
+      grid-template-columns: minmax(280px, 2fr) minmax(190px, 1fr) minmax(155px, .8fr) 78px 86px;
       align-items: center;
       gap: 10px;
       margin: 0;
@@ -364,24 +344,9 @@
       <div>
         <span class="eyebrow">Giám sát Vận hành</span>
         <h1>Theo dõi Check-in / Check-out</h1>
-        <p>Giám sát tình trạng ra vào và lưu lượng hội viên đang tập luyện tại các cửa/khu vực trên toàn hệ thống.</p>
+        <p>Giám sát tình trạng ra vào của hội viên và huấn luyện viên tại các cửa/khu vực trên toàn hệ thống.</p>
       </div>
 
-      <div class="ops-action-bar">
-        <label class="auto-refresh-toggle" title="Tự động tải lại số liệu sau mỗi 15 giây">
-          <input type="checkbox" id="autoRefreshCheckbox" checked>
-          <span>Tự động cập nhật</span>
-        </label>
-
-        <a th:href="@{/admin/operations(date=${currentDateStr}, gate=${selectedGate}, status=${selectedStatus}, query=${query})}"
-           class="secondary-button" style="display:inline-flex; align-items:center; gap:6px;">
-          <span>↻ Làm mới</span>
-        </a>
-
-        <button type="button" class="primary-button" style="margin-top:0;" onclick="openCheckInModal()">
-          + Check-in thủ công
-        </button>
-      </div>
     </header>
 
     <!-- Feedback messages -->
@@ -399,11 +364,6 @@
           <span th:text="${stats.currentlyInGym()}">0</span>
           <span style="font-size:16px; font-weight:600; color:var(--muted);">người</span>
         </div>
-        <p class="ops-kpi-sub">
-          <span>Tải: <strong th:text="${stats.occupancyPercent()} + '%'">0%</strong></span>
-          <span class="status-badge" th:classappend="${stats.occupancyStatusCss()}"
-                th:text="${stats.occupancyStatus()}">Bình thường</span>
-        </p>
       </article>
 
       <!-- Card 2: Today's Total Check-ins -->
@@ -415,9 +375,6 @@
           <span th:text="${stats.todayCheckIns()}">0</span>
           <span style="font-size:16px; font-weight:600; color:var(--muted);">lượt</span>
         </div>
-        <p class="ops-kpi-sub">
-          Tổng lượt hội viên qua các cổng vào
-        </p>
       </article>
 
       <!-- Card 3: Today's Total Check-outs -->
@@ -429,22 +386,6 @@
           <span th:text="${stats.todayCheckOuts()}">0</span>
           <span style="font-size:16px; font-weight:600; color:var(--muted);">lượt</span>
         </div>
-        <p class="ops-kpi-sub">
-          Hội viên đã kết thúc buổi tập
-        </p>
-      </article>
-
-      <!-- Card 4: Peak Hours -->
-      <article class="ops-kpi-card">
-        <div class="ops-kpi-header">
-          <span class="ops-kpi-title">Khung giờ cao điểm</span>
-        </div>
-        <div class="ops-kpi-value" style="font-size: clamp(20px, 2.3vw, 28px);" th:text="${stats.peakHourRange()}">
-          17:00 - 19:00
-        </div>
-        <p class="ops-kpi-sub">
-          Đỉnh điểm: <strong th:text="${stats.peakHourCount()} + ' lượt vào'">0 lượt</strong>
-        </p>
       </article>
     </section>
 
@@ -461,16 +402,11 @@
       </div>
 
       <!-- Filters Form -->
-      <form class="operations-filters" method="get" th:action="@{/admin/operations}">
+      <form class="operations-filters" method="get" th:action="@{${basePath + '/operations'}}">
         <label class="search-box">
           <span>⌕</span>
-          <input name="query" th:value="${query}" placeholder="Tìm theo tên, SĐT hoặc mã hội viên...">
+          <input name="query" th:value="${query}" placeholder="Tìm theo tên, SĐT hoặc mã hội viên/PT...">
         </label>
-
-        <select name="gate">
-          <option value="">-- Tất cả cửa / khu vực --</option>
-          <option th:each="g : ${gateOptions}" th:value="${g}" th:text="${g}" th:selected="${g == selectedGate}"></option>
-        </select>
 
         <select name="status">
           <option value="">-- Tất cả trạng thái --</option>
@@ -481,7 +417,7 @@
         <input type="date" name="date" th:value="${currentDateStr}">
 
         <button class="filter-button" type="submit">Lọc</button>
-        <a class="operations-filter-reset" th:href="@{/admin/operations}">Đặt lại</a>
+        <a class="operations-filter-reset" th:href="@{${basePath + '/operations'}}">Đặt lại</a>
       </form>
 
       <!-- Table -->
@@ -489,7 +425,7 @@
         <table class="member-table">
           <thead>
             <tr>
-              <th>Hội viên</th>
+              <th>Người ra/vào</th>
               <th>Liên hệ</th>
               <th>Gói tập</th>
               <th>Cửa / Khu vực</th>
@@ -498,12 +434,11 @@
               <th>Thời lượng</th>
               <th>Phương thức</th>
               <th>Trạng thái</th>
-              <th style="text-align:right;">Thao tác</th>
             </tr>
           </thead>
           <tbody>
             <tr th:if="${logs == null or #lists.isEmpty(logs)}">
-              <td colspan="10" class="empty-state">
+              <td colspan="9" class="empty-state">
                 Không tìm thấy lượt check-in/out nào phù hợp với bộ lọc hiện tại.
               </td>
             </tr>
@@ -519,6 +454,7 @@
                   <div>
                     <strong th:text="${log.memberName()}">Nguyễn Văn A</strong>
                     <small th:text="${log.memberCode()}">MEM-001</small>
+                    <small th:text="${log.personRole() == 'TRAINER' ? 'Huấn luyện viên' : 'Hội viên'}"></small>
                   </div>
                 </div>
               </td>
@@ -530,7 +466,7 @@
 
               <!-- Package -->
               <td>
-                <span style="font-weight:600; color:#252b3c;" th:text="${log.packageName()}">Gói VIP</span>
+                <span style="font-weight:600; color:#252b3c;" th:text="${log.personRole() == 'TRAINER' ? '—' : log.packageName()}">Gói VIP</span>
               </td>
 
               <!-- Gate & Area -->
@@ -565,8 +501,8 @@
               <!-- Method -->
               <td>
                 <span class="method-badge"
-                      th:classappend="${log.method().name() == 'QR' ? 'method-qr' : 'method-manual'}"
-                      th:text="${log.method().name() == 'QR' ? 'Mã QR' : 'Thủ công'}">QR</span>
+                      th:classappend="${log.method() == 'QR' ? 'method-qr' : 'method-manual'}"
+                      th:text="${log.method() == 'QR' ? 'Mã QR' : 'Thủ công'}">QR</span>
               </td>
 
               <!-- Status Badge -->
@@ -576,26 +512,6 @@
                       th:text="${log.statusLabel()}">Đang tập</span>
               </td>
 
-              <!-- Actions -->
-              <td style="text-align:right; white-space:nowrap;">
-                <!-- Manual check-out button if currently inside -->
-                <form th:if="${log.isInside()}"
-                      th:action="@{'/admin/operations/check-out/' + ${log.id()}}"
-                      method="post" style="display:inline;">
-                  <input type="hidden" name="redirectDate" th:value="${currentDateStr}">
-                  <input type="hidden" name="redirectGate" th:value="${selectedGate}">
-                  <input type="hidden" name="redirectStatus" th:value="${selectedStatus}">
-                  <input type="hidden" name="redirectQuery" th:value="${query}">
-                  <button type="submit" class="btn-checkout" title="Check-out ngay cho hội viên này">
-                    Check-out ↗
-                  </button>
-                </form>
-
-                <a class="table-action" style="margin-left:8px;"
-                   th:href="@{'/admin/members/' + ${log.memberId()}}" title="Xem chi tiết hội viên">
-                  Hồ sơ →
-                </a>
-              </td>
             </tr>
           </tbody>
         </table>
@@ -605,110 +521,5 @@
   </main>
 </div>
 
-<!-- ══ MODAL CHECK-IN THỦ CÔNG ════════════════════════════════════════════ -->
-<div class="ops-modal-backdrop" id="checkInModal">
-  <div class="ops-modal-card">
-    <div class="ops-modal-header">
-      <h3>Ghi nhận Check-in thủ công</h3>
-      <button type="button" class="ops-modal-close" onclick="closeCheckInModal()">&times;</button>
-    </div>
-
-    <form th:action="@{/admin/operations/check-in}" method="post">
-      <input type="hidden" name="redirectDate" th:value="${currentDateStr}">
-      <input type="hidden" name="redirectGate" th:value="${selectedGate}">
-      <input type="hidden" name="redirectStatus" th:value="${selectedStatus}">
-      <input type="hidden" name="redirectQuery" th:value="${query}">
-
-      <div class="form-grid" style="grid-template-columns: 1fr; gap:16px;">
-        <label class="form-field">
-          <span>Số điện thoại hoặc Mã hội viên *</span>
-          <input name="memberIdentifier" required placeholder="Nhập SĐT (090...) hoặc Mã (MEM-xxx)..." autocomplete="off">
-        </label>
-
-        <label class="form-field">
-          <span>Cửa / Cổng vào *</span>
-          <select name="gate" id="modalGateSelect" onchange="syncAreaFromGate(this.value)">
-            <option value="Cổng chính (Turnstile A)">Cổng chính (Turnstile A)</option>
-            <option value="Cổng phụ (Turnstile B)">Cổng phụ (Turnstile B)</option>
-            <option value="Cửa Zone C">Cửa Zone C</option>
-            <option value="Cửa VIP / PT Zone">Cửa VIP / PT Zone</option>
-            <option value="Cửa Bể bơi & Sauna">Cửa Bể bơi & Sauna</option>
-          </select>
-        </label>
-
-        <label class="form-field">
-          <span>Khu vực tập luyện *</span>
-          <input name="area" id="modalAreaInput" value="Tầng 1 - Khu Cardio & Máy tập" required>
-        </label>
-
-        <label class="form-field">
-          <span>Lý do check-in thủ công <em>(Tùy chọn)</em></span>
-          <input name="manualReason" placeholder="Quên điện thoại / Thẻ lỗi / Lễ tân hỗ trợ...">
-        </label>
-      </div>
-
-      <div class="form-actions" style="margin-top:24px;">
-        <button type="button" class="secondary-button" onclick="closeCheckInModal()">Hủy</button>
-        <button type="submit" class="primary-button" style="margin-top:0;">Xác nhận Check-in</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script>
-  function openCheckInModal() {
-    document.getElementById('checkInModal').classList.add('is-open');
-  }
-
-  function closeCheckInModal() {
-    document.getElementById('checkInModal').classList.remove('is-open');
-  }
-
-  document.getElementById('checkInModal').addEventListener('click', function(e) {
-    if (e.target === this) {
-      closeCheckInModal();
-    }
-  });
-
-  const gateAreaMap = {
-    'Cổng chính (Turnstile A)': 'Tầng 1 - Khu Cardio & Máy tập',
-    'Cổng phụ (Turnstile B)': 'Tầng 1 - Khu Free Weights (Tạ tự do)',
-    'Cửa Zone C': 'Tầng 2 - Phòng tập Yoga & Group-X',
-    'Cửa VIP / PT Zone': 'Tầng 2 - Khu huấn luyện cá nhân PT',
-    'Cửa Bể bơi & Sauna': 'Tầng 3 - Bể bơi & Thư giãn'
-  };
-
-  function syncAreaFromGate(selectedGate) {
-    const areaInput = document.getElementById('modalAreaInput');
-    if (gateAreaMap[selectedGate]) {
-      areaInput.value = gateAreaMap[selectedGate];
-    }
-  }
-
-  // Auto-refresh mechanism (every 15s)
-  let refreshTimer = null;
-  const checkbox = document.getElementById('autoRefreshCheckbox');
-
-  function setupAutoRefresh() {
-    if (refreshTimer) {
-      clearInterval(refreshTimer);
-      refreshTimer = null;
-    }
-    if (checkbox && checkbox.checked) {
-      refreshTimer = setInterval(() => {
-        // If modal is open, do not auto refresh
-        if (document.getElementById('checkInModal').classList.contains('is-open')) {
-          return;
-        }
-        window.location.reload();
-      }, 15000);
-    }
-  }
-
-  if (checkbox) {
-    checkbox.addEventListener('change', setupAutoRefresh);
-    setupAutoRefresh();
-  }
-</script>
 </body>
 </html>

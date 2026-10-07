@@ -1,7 +1,5 @@
 package com.gymmanagement.api.membership.service;
 
-import com.gymmanagement.api.member.entity.Member;
-import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.dto.HoldRequestResponse;
 import com.gymmanagement.api.membership.dto.RejectHoldRequestRequest;
 import com.gymmanagement.api.membership.entity.HoldRequest;
@@ -23,16 +21,13 @@ import java.util.UUID;
 public class AdminHoldRequestService {
     private final HoldRequestRepository holdRequestRepository;
     private final AdminRepository adminRepository;
-    private final MemberRepository memberRepository;
     private final NotificationService notificationService;
 
     public AdminHoldRequestService(HoldRequestRepository holdRequestRepository,
                                    AdminRepository adminRepository,
-                                   MemberRepository memberRepository,
                                    NotificationService notificationService) {
         this.holdRequestRepository = holdRequestRepository;
         this.adminRepository = adminRepository;
-        this.memberRepository = memberRepository;
         this.notificationService = notificationService;
     }
 
@@ -42,29 +37,36 @@ public class AdminHoldRequestService {
                 .map(HoldRequestResponse::from);
     }
 
+    @Transactional(readOnly = true)
+    public Page<HoldRequestResponse> getRequests(HoldRequestStatus status, Pageable pageable) {
+        Page<HoldRequest> requests = status == null
+                ? holdRequestRepository.findAllBy(pageable)
+                : holdRequestRepository.findByStatus(status, pageable);
+        return requests.map(HoldRequestResponse::from);
+    }
+
     @Transactional
     public void approveRequest(UUID requestId, UUID currentAccountId) {
         HoldRequest request = holdRequestRepository.findById(requestId)
-                .orElseThrow(() -> new ResourceNotFoundException("Hold request not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu bảo lưu"));
         
         Admin admin = adminRepository.findByAccountId(currentAccountId).orElse(null);
 
-        request.approve(admin, "Approved via Admin Portal", Instant.now());
+        request.approve(admin, "Đã duyệt trên cổng quản trị", Instant.now());
+        request.getSubscription().getMember().setMembershipEndDate(
+                request.getSubscription().getEndDate());
         holdRequestRepository.save(request);
 
-        Member member = request.getSubscription().getMember();
-        member.setActive(false);
-        memberRepository.save(member);
-
-        String message = String.format("Yêu cầu bảo lưu tài khoản từ %s đến %s của bạn đã được duyệt.",
+        String message = String.format("Yêu cầu bảo lưu gói tập từ %s đến %s của bạn đã được duyệt.",
                 request.getRequestedStartDate(), request.getRequestedEndDate());
-        notificationService.sendSystemNotification(member.getAccount(), "Phê duyệt bảo lưu", message);
+        notificationService.sendSystemNotification(
+                request.getSubscription().getMember().getAccount(), "Phê duyệt bảo lưu", message);
     }
 
     @Transactional
     public void rejectRequest(UUID requestId, RejectHoldRequestRequest dto, UUID currentAccountId) {
         HoldRequest request = holdRequestRepository.findById(requestId)
-                .orElseThrow(() -> new ResourceNotFoundException("Hold request not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu bảo lưu"));
         
         Admin admin = adminRepository.findByAccountId(currentAccountId).orElse(null);
 

@@ -1,8 +1,11 @@
 package com.gymmanagement.api.booking.controller;
 
 import com.gymmanagement.api.booking.dto.BookingDtos.*;
+import com.gymmanagement.api.booking.dto.WorkoutDtos.WorkoutLogRequest;
+import com.gymmanagement.api.booking.dto.WorkoutDtos.WorkoutLogResponse;
 import com.gymmanagement.api.booking.entity.BookingStatus;
 import com.gymmanagement.api.booking.service.BookingService;
+import com.gymmanagement.api.booking.service.WorkoutLogService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -14,7 +17,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/bookings")
 public class BookingController {
     private final BookingService service;
-    public BookingController(BookingService service) { this.service = service; }
+    private final WorkoutLogService workoutLogService;
+
+    public BookingController(BookingService service, WorkoutLogService workoutLogService) {
+        this.service = service;
+        this.workoutLogService = workoutLogService;
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('MEMBER')")
@@ -73,11 +81,25 @@ public class BookingController {
         return service.createReview(accountId(auth), bookingId, request);
     }
 
-    @PutMapping("/{bookingId}/review")
+    @PutMapping("/{bookingId}/workout")
+    @PreAuthorize("hasRole('TRAINER')")
+    public WorkoutLogResponse saveWorkout(
+            Authentication auth,
+            @PathVariable UUID bookingId,
+            @Valid @RequestBody WorkoutLogRequest request) {
+        return workoutLogService.replaceWorkout(accountId(auth), bookingId, request);
+    }
+
+    @GetMapping("/{bookingId}/workout")
+    @PreAuthorize("hasAnyRole('MEMBER','TRAINER')")
+    public WorkoutLogResponse workout(Authentication auth, @PathVariable UUID bookingId) {
+        return workoutLogService.findOne(accountId(auth), bookingId);
+    }
+
+    @GetMapping("/me/workout-history")
     @PreAuthorize("hasRole('MEMBER')")
-    public BookingResponse updateReview(Authentication auth, @PathVariable UUID bookingId,
-            @Valid @RequestBody ReviewRequest request) {
-        return service.updateReview(accountId(auth), bookingId, request);
+    public List<WorkoutLogResponse> workoutHistory(Authentication auth) {
+        return workoutLogService.findMemberHistory(accountId(auth));
     }
 
     private UUID accountId(Authentication authentication) { return UUID.fromString(authentication.getName()); }

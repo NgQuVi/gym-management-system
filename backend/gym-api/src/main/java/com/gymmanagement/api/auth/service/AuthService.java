@@ -5,12 +5,14 @@ import com.gymmanagement.api.auth.entity.RefreshToken;
 import com.gymmanagement.api.auth.dto.AuthUserResponse;
 import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import com.gymmanagement.api.auth.dto.LoginRequest;
+import com.gymmanagement.api.auth.dto.ForgotPasswordRequest;
 import com.gymmanagement.api.auth.dto.LoginResponse;
 import com.gymmanagement.api.auth.dto.LogoutRequest;
 import com.gymmanagement.api.auth.dto.RefreshTokenRequest;
 import com.gymmanagement.api.auth.dto.RefreshTokenResponse;
 import com.gymmanagement.api.auth.repository.AppUserRepository;
 import com.gymmanagement.api.auth.repository.RefreshTokenRepository;
+import com.gymmanagement.api.auth.service.email.EmailService;
 import com.gymmanagement.api.shared.security.InvalidTokenException;
 import com.gymmanagement.api.shared.security.JwtService;
 import io.jsonwebtoken.JwtException;
@@ -30,15 +32,21 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final TemporaryPasswordGenerator passwordGenerator;
+    private final EmailService emailService;
 
     public AuthService(AppUserRepository userRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       TemporaryPasswordGenerator passwordGenerator,
+                       EmailService emailService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.passwordGenerator = passwordGenerator;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -115,6 +123,26 @@ public class AuthService {
     }
 
     @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        AppUser user = userRepository.findByPhoneAndEmailIgnoreCase(
+                        request.phone().trim(), request.email().trim())
+                .filter(account -> account.getRole() != com.gymmanagement.api.auth.entity.UserRole.ADMIN)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Số điện thoại hoặc email không khớp với tài khoản"));
+        if (!user.isEnabled() || user.isLocked()) {
+            throw new IllegalStateException("Tài khoản đang bị khóa hoặc ngừng hoạt động");
+        }
+
+        String temporaryPassword = passwordGenerator.generate();
+        user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+        user.setMustChangePassword(true);
+        user.invalidateCredentials();
+        refreshTokenRepository.deleteByUserId(user.getId());
+        emailService.sendPasswordReset(
+                user.getEmail(), user.getDisplayName(), user.getPhone(), temporaryPassword);
+    }
+
+    @Transactional
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         AppUser user = findEnabledUser(userId);
         if (!user.isMustChangePassword()) {
@@ -159,7 +187,7 @@ public class AuthService {
                     .digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 algorithm not available", e);
+            throw new IllegalStateException("Hệ thống không hỗ trợ thuật toán mã hóa cần thiết", e);
         }
     }
 }

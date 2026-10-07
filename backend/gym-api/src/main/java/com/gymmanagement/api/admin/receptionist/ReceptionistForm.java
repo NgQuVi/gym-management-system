@@ -7,14 +7,14 @@ import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
 public class ReceptionistForm {
-    @NotBlank(message = "Vui lòng nhập họ tên") @Size(max = 120)
+    @NotBlank(message = "Vui lòng nhập họ tên") @Size(max = 120, message = "Họ tên không được vượt quá 120 ký tự")
     private String fullName;
     @NotBlank(message = "Vui lòng nhập số điện thoại")
     @Pattern(regexp = "^[0-9+]{9,15}$", message = "Số điện thoại không hợp lệ")
     private String phone;
-    @NotBlank(message = "Vui lòng nhập email") @Email(message = "Email không hợp lệ") @Size(max = 255)
+    @NotBlank(message = "Vui lòng nhập email") @Email(message = "Email không hợp lệ") @Size(max = 255, message = "Email không được vượt quá 255 ký tự")
     private String email;
-    @NotBlank(message = "Vui lòng nhập mã nhân viên") @Size(max = 30)
+    @Size(max = 30, message = "Mã nhân viên không được vượt quá 30 ký tự")
     private String employeeCode;
     @NotNull(message = "Vui lòng chọn ngày vào làm")
     @PastOrPresent(message = "Ngày vào làm không thể nằm trong tương lai")
@@ -24,7 +24,7 @@ public class ReceptionistForm {
     public static ReceptionistForm from(ReceptionistResponse response) {
         ReceptionistForm form = new ReceptionistForm();
         form.setFullName(response.fullName()); form.setPhone(response.phone()); form.setEmail(response.email());
-        form.setEmployeeCode(response.employeeCode()); form.setHireDate(response.hireDate());
+        form.setHireDate(response.hireDate());
         return form;
     }
     public String getFullName() { return fullName; }

@@ -10,7 +10,13 @@ class AuthRepository {
 
   Future<AuthSession> login(String phone, String password) async {
     final session = await _remote.login(phone, password);
-    await _storage.save(session);
+    try {
+      await _storage.save(session);
+    } catch (_) {
+      // The in-memory token cache is already populated by save(). A slow or
+      // temporarily blocked secure store must not turn a successful login
+      // into a failed first attempt.
+    }
     return session;
   }
 

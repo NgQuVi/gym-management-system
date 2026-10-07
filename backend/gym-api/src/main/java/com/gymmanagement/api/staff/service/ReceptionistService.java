@@ -66,8 +66,7 @@ public class ReceptionistService {
             var account = root.join("account");
             if (!keyword.isEmpty()) {
                 String pattern = "%" + keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-                predicates.add(cb.or(cb.like(cb.lower(root.get("employeeCode")), pattern, '\\'),
-                        cb.like(cb.lower(account.get("displayName")), pattern, '\\'),
+                predicates.add(cb.or(cb.like(cb.lower(account.get("displayName")), pattern, '\\'),
                         cb.like(cb.lower(account.get("phone")), pattern, '\\'),
                         cb.like(cb.lower(account.get("email")), pattern, '\\')));
             }
@@ -78,7 +77,7 @@ public class ReceptionistService {
             return cb.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
         };
         return ReceptionistPage.from(receptionists.findAll(filter,
-                PageRequest.of(page, size, Sort.by("employeeCode").and(Sort.by("id")))));
+                PageRequest.of(page, size, Sort.by("account.displayName").and(Sort.by("id")))));
     }
 
     @Transactional(readOnly = true)
@@ -90,7 +89,7 @@ public class ReceptionistService {
         ReceptionistResponse response;
         try {
             response = transactions.execute(tx -> {
-                ProfileRequest clean = normalize(request);
+                ProfileRequest clean = normalize(request, generateEmployeeCode());
                 checkDuplicates(clean, null, null);
                 AppUser account = new AppUser(clean.phone(), clean.email(), encoder.encode(password), UserRole.RECEPTIONIST, true);
                 account.setDisplayName(clean.fullName());
@@ -109,12 +108,11 @@ public class ReceptionistService {
     public ReceptionistResponse update(UUID id, ProfileRequest request) {
         Receptionist receptionist = requireForUpdate(id);
         AppUser account = receptionist.getAccount();
-        ProfileRequest clean = normalize(request);
+        ProfileRequest clean = normalize(request, receptionist.getEmployeeCode());
         checkDuplicates(clean, id, account.getId());
         account.setDisplayName(clean.fullName());
         account.setPhone(clean.phone());
         account.setEmail(clean.email());
-        receptionist.setEmployeeCode(clean.employeeCode());
         receptionist.setHireDate(clean.hireDate());
         if (request.shift() != null) receptionist.setShift(clean.shift());
         try {
@@ -175,22 +173,31 @@ public class ReceptionistService {
         return receptionists.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lễ tân"));
     }
 
-    private ProfileRequest normalize(ProfileRequest request) {
+    private ProfileRequest normalize(ProfileRequest request, String fallbackEmployeeCode) {
+        String employeeCode = request.employeeCode() == null || request.employeeCode().isBlank()
+                ? fallbackEmployeeCode
+                : request.employeeCode().trim().toUpperCase(Locale.ROOT);
         return new ProfileRequest(request.fullName().trim(), request.phone().trim(),
-                request.email().trim().toLowerCase(Locale.ROOT), request.employeeCode().trim().toUpperCase(Locale.ROOT),
+                request.email().trim().toLowerCase(Locale.ROOT), employeeCode,
                 request.hireDate(), request.shift() == null || request.shift().isBlank() ? null : request.shift().trim());
     }
 
     private void checkDuplicates(ProfileRequest request, UUID id, UUID accountId) {
         boolean phoneUsed = accountId == null ? accounts.existsByPhone(request.phone()) : accounts.existsByPhoneAndIdNot(request.phone(), accountId);
         boolean emailUsed = accountId == null ? accounts.existsByEmail(request.email()) : accounts.existsByEmailAndIdNot(request.email(), accountId);
-        boolean codeUsed = id == null ? staff.existsByEmployeeCode(request.employeeCode()) : staff.existsByEmployeeCodeAndIdNot(request.employeeCode(), id);
         if (phoneUsed) throw new DuplicateResourceException("Số điện thoại đã được sử dụng");
         if (emailUsed) throw new DuplicateResourceException("Email đã được sử dụng");
-        if (codeUsed) throw new DuplicateResourceException("Mã nhân viên đã được sử dụng");
     }
 
     private DuplicateResourceException duplicate(Exception ex) {
-        return new DuplicateResourceException("Số điện thoại, email hoặc mã nhân viên đã được sử dụng", ex);
+        return new DuplicateResourceException("Số điện thoại hoặc email đã được sử dụng", ex);
+    }
+
+    private String generateEmployeeCode() {
+        String code;
+        do {
+            code = "LT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } while (staff.existsByEmployeeCode(code));
+        return code;
     }
 }

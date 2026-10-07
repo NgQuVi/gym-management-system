@@ -5,15 +5,19 @@ import com.gymmanagement.api.attendance.service.CheckInService;
 import com.gymmanagement.api.measurement.dto.BodyMeasurementResponse;
 import com.gymmanagement.api.measurement.service.BodyMeasurementService;
 import com.gymmanagement.api.attendance.service.QRCodeService;
+import com.gymmanagement.api.booking.repository.BookingRepository;
 import com.gymmanagement.api.member.dto.CreateMemberRequest;
 import com.gymmanagement.api.member.dto.MemberResponse;
 import com.gymmanagement.api.member.dto.UpdateMemberRequest;
 import com.gymmanagement.api.member.dto.UpdateMemberStatusRequest;
+import com.gymmanagement.api.member.dto.UpdateMemberLockRequest;
 import com.gymmanagement.api.member.entity.AccountStatus;
 import com.gymmanagement.api.member.entity.MembershipStatus;
 import com.gymmanagement.api.member.service.MemberService;
 import com.gymmanagement.api.membership.dto.MemberSubscriptionResponse;
 import com.gymmanagement.api.membership.service.MemberSubscriptionService;
+import com.gymmanagement.api.membership.service.MemberHoldRequestService;
+import com.gymmanagement.api.trainer.service.TrainerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -51,6 +55,9 @@ public class MemberController {
     private final MemberService memberService;
     private final QRCodeService qrCodeService;
     private final AppUserRepository appUserRepository;
+    private final BookingRepository bookingRepository;
+    private final TrainerService trainerService;
+    private final MemberHoldRequestService holdRequestService;
 
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('MEMBER')")
@@ -86,18 +93,6 @@ public class MemberController {
         return measurementService.findByMember(member.getId());
     }
 
-    @PostMapping("/me/measurements")
-    @PreAuthorize("hasAnyRole('MEMBER')")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Hội viên tự nhập chỉ số cơ thể")
-    public ResponseEntity<BodyMeasurementResponse> createMyMeasurement(
-            Authentication authentication,
-            @Valid @RequestBody com.gymmanagement.api.measurement.dto.CreateBodyMeasurementRequest request) {
-        com.gymmanagement.api.member.entity.Member member = memberService.getMemberEntityByAccountId(UUID.fromString(authentication.getName()));
-        BodyMeasurementResponse response = measurementService.createMeasurement(member, request, null);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-
     @PostMapping("/me/subscriptions/{subscriptionId}/cancel")
     @PreAuthorize("hasAnyRole('MEMBER')")
     @SecurityRequirement(name = "bearerAuth")
@@ -115,13 +110,37 @@ public class MemberController {
             CheckInService checkInService,
             BodyMeasurementService measurementService,
             AppUserRepository appUserRepository,
-            QRCodeService qrCodeService) {
+            QRCodeService qrCodeService,
+            BookingRepository bookingRepository,
+            TrainerService trainerService,
+            MemberHoldRequestService holdRequestService) {
         this.memberService = memberService;
         this.subscriptionService = subscriptionService;
         this.checkInService = checkInService;
         this.measurementService = measurementService;
         this.appUserRepository = appUserRepository;
         this.qrCodeService = qrCodeService;
+        this.bookingRepository = bookingRepository;
+        this.trainerService = trainerService;
+        this.holdRequestService = holdRequestService;
+    }
+
+    @PostMapping("/{memberId}/measurements")
+    @PreAuthorize("hasRole('TRAINER')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "PT nhập chỉ số cơ thể cho hội viên của mình")
+    public ResponseEntity<BodyMeasurementResponse> createMemberMeasurement(
+            @PathVariable UUID memberId,
+            Authentication authentication,
+            @Valid @RequestBody com.gymmanagement.api.measurement.dto.CreateBodyMeasurementRequest request) {
+        var trainer = trainerService.requireTrainerByAccount(UUID.fromString(authentication.getName()));
+        if (!bookingRepository.existsByTrainerIdAndMemberId(trainer.getId(), memberId)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Bạn chỉ có thể nhập chỉ số cho hội viên đã tập cùng mình.");
+        }
+        var member = memberService.getMemberEntityById(memberId);
+        var response = measurementService.createMeasurement(member, request, trainer);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
@@ -140,6 +159,14 @@ public class MemberController {
                 accountStatus,
                 membershipStatus,
                 PageRequest.of(Math.max(page, 0), safeSize, Sort.by(Sort.Direction.DESC, "createdAt")));
+    }
+
+    @GetMapping("/phone-search")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Tìm nhanh hội viên theo đầu số điện thoại")
+    public List<MemberResponse> findByPhone(@RequestParam String phone) {
+        return memberService.findByPhonePrefix(phone);
     }
 
     @GetMapping("/{memberId}")
@@ -177,12 +204,30 @@ public class MemberController {
         return memberService.updateActiveStatus(memberId, request.active());
     }
 
+    @PatchMapping("/{memberId}/lock-status")
+    @PreAuthorize("hasRole('ADMIN')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Khóa hoặc mở khóa tài khoản hội viên vi phạm")
+    public MemberResponse updateLockedStatus(
+            @PathVariable UUID memberId, @Valid @RequestBody UpdateMemberLockRequest request) {
+        return memberService.updateLockedStatus(memberId, request.locked());
+    }
+
     @GetMapping("/{memberId}/subscriptions")
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Danh sách gói tập của hội viên")
     public List<MemberSubscriptionResponse> findSubscriptions(@PathVariable UUID memberId) {
         return subscriptionService.findAllByMember(memberId);
+    }
+
+    @PostMapping("/{memberId}/hold/end-early")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Kết thúc bảo lưu sớm cho hội viên")
+    public com.gymmanagement.api.membership.dto.HoldRequestResponse endHoldEarly(
+            @PathVariable UUID memberId) {
+        return holdRequestService.endHoldEarly(memberId);
     }
 
     @GetMapping("/{memberId}/subscriptions/active")

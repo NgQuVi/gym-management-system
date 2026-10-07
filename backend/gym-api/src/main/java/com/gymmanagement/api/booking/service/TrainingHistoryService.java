@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TrainingHistoryService {
+    private static final List<BookingStatus> ACTIVE_BOOKINGS = List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
     private final BookingRepository bookingRepository;
     private final TrainingSessionRepository trainingSessionRepository;
 
@@ -67,7 +68,9 @@ public class TrainingHistoryService {
                 booking.getId().toString(), booking.getScheduledStartAt(), booking.getScheduledEndAt(),
                 member.getId().toString(), member.getFullName(), member.getPhone(), member.getAvatarUrl(),
                 trainer.getId().toString(), trainer.getAccount().getDisplayName(), trainer.getAvatarUrl(),
-                subscription.getMembershipPackage().getName(), subscription.getRemainingPtSessions(),
+                subscription.getMembershipPackage().getName(), Math.max(0,
+                        subscription.getRemainingPtSessions() - Math.toIntExact(
+                                bookingRepository.countBySubscriptionIdAndStatusIn(subscription.getId(), ACTIVE_BOOKINGS))),
                 booking.getStatus().name(), statusLabel(booking.getStatus()), statusCss(booking.getStatus()),
                 booking.getConfirmedAt(), booking.getCompletedAt(), session == null ? null : session.getNote());
     }
