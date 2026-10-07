@@ -11,16 +11,19 @@ import '../../../gym/presentation/pages/member_trainers_page.dart';
 import '../../../gym/presentation/pages/notifications_page.dart';
 import '../../../gym/presentation/pages/trainer_availability_page.dart';
 import '../../../gym/presentation/pages/trainer_bookings_page.dart';
+import '../../../gym/presentation/pages/trainer_measurement_page.dart';
+import '../../../gym/presentation/pages/trainer_qr_scanner_page.dart';
 import '../../../gym/presentation/providers/gym_providers.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/pages/inbody_history_page.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../membership/presentation/pages/membership_packages_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
 
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
-import '../../../profile/presentation/widgets/add_measurement_dialog.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -45,114 +48,133 @@ class _HomePageState extends ConsumerState<HomePage> {
         ..add(0);
     }
     final isTrainer = user.role == UserRole.trainer;
+    final memberProfile = user.role == UserRole.member
+        ? ref.watch(profileProvider)
+        : null;
+    final canUseAccessQr =
+        memberProfile?.value?.activePackageStatus == 'ACTIVE';
     final pages = isTrainer
         ? <Widget>[
             _Dashboard(user: user, trainer: true, onNavigate: _navigate),
-            const TrainerAvailabilityPage(),
-            const TrainerBookingsPage(),
-            const NotificationsPage(),
+            const TrainerQrScannerPage(),
             AccountPage(user: user),
           ]
         : user.role == UserRole.member
         ? <Widget>[
             _Dashboard(user: user, trainer: false, onNavigate: _navigate),
-            const MemberTrainersPage(),
             const MemberAppointmentsPage(),
-            const NotificationsPage(),
             const ProfilePage(),
           ]
-        : <Widget>[_OtherRoleDashboard(user: user, onNavigate: _navigate), AccountPage(user: user)];
+        : <Widget>[_OtherRoleDashboard(user: user), AccountPage(user: user)];
     if (selectedIndex >= pages.length) selectedIndex = 0;
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: IndexedStack(
           index: selectedIndex,
-          children: List.generate(
-            pages.length,
-            (index) => visitedIndexes.contains(index)
+          children: List.generate(pages.length, (index) {
+            // QR is intentionally disposed when leaving its tab so its
+            // countdown cannot keep rebuilding in the background.
+            if (isTrainer && index == 1 && selectedIndex != index) {
+              return const SizedBox.shrink();
+            }
+            return visitedIndexes.contains(index)
                 ? pages[index]
-                : const SizedBox.shrink(),
-          ),
+                : const SizedBox.shrink();
+          }),
         ),
       ),
-      floatingActionButton: user.role == UserRole.member && selectedIndex == 0 ? FloatingActionButton.extended(
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (_) => const CheckInQRDialog(),
-          );
-        },
-        backgroundColor: AppTheme.primary,
-        icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
-        label: const Text('Check-in / Out', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-      ) : null,
-      bottomNavigationBar: NavigationBar(
-        height: 68,
-        selectedIndex: selectedIndex,
-        indicatorColor: const Color(0xFFE7EDFF),
-        onDestinationSelected: _navigate,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: isTrainer
-            ? const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Trang chủ',
+      floatingActionButton:
+          user.role == UserRole.member && selectedIndex == 0 && canUseAccessQr
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (_) => const CheckInQRDialog(),
+                );
+              },
+              backgroundColor: AppTheme.primary,
+              icon: const Icon(Icons.qr_code_rounded, color: Colors.white),
+              label: const Text(
+                'Mã vào cổng',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.event_available_outlined),
-                  label: 'Khả dụng',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.calendar_month_outlined),
-                  label: 'Lịch dạy',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.notifications_none),
-                  selectedIcon: Icon(Icons.notifications),
-                  label: 'Thông báo',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.account_circle_outlined),
-                  label: 'Tài khoản',
-                ),
-              ]
-            : user.role == UserRole.member
-            ? const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Trang chủ',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.sports_gymnastics_outlined),
-                  label: 'PT',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.calendar_month_outlined),
-                  label: 'Lịch hẹn',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.notifications_none),
-                  selectedIcon: Icon(Icons.notifications),
-                  label: 'Thông báo',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.account_circle_outlined),
-                  label: 'Tài khoản',
-                ),
-              ]
-            : const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  label: 'Trang chủ',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.account_circle_outlined),
-                  label: 'Tài khoản',
-                ),
-              ],
+              ),
+            )
+          : null,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFE8ECF5)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A1D2A57),
+                blurRadius: 20,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: NavigationBar(
+            height: 66,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            selectedIndex: selectedIndex,
+            indicatorColor: const Color(0xFFE7EDFF),
+            onDestinationSelected: _navigate,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: isTrainer
+                ? const [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: 'Trang chủ',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.qr_code_scanner_outlined),
+                      selectedIcon: Icon(Icons.qr_code_scanner_rounded),
+                      label: 'QR ra vào',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.account_circle_outlined),
+                      label: 'Tài khoản',
+                    ),
+                  ]
+                : user.role == UserRole.member
+                ? const [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: 'Trang chủ',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.calendar_month_outlined),
+                      label: 'Lịch hẹn',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.account_circle_outlined),
+                      selectedIcon: Icon(Icons.account_circle),
+                      label: 'Tài khoản',
+                    ),
+                  ]
+                : const [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      label: 'Trang chủ',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.account_circle_outlined),
+                      label: 'Tài khoản',
+                    ),
+                  ],
+          ),
+        ),
       ),
     );
   }
@@ -164,15 +186,14 @@ class _HomePageState extends ConsumerState<HomePage> {
 }
 
 class _OtherRoleDashboard extends StatelessWidget {
-  const _OtherRoleDashboard({required this.user, required this.onNavigate});
+  const _OtherRoleDashboard({required this.user});
   final AuthUser user;
-  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
     children: [
-      _Greeting(user: user, onTap: () => onNavigate(1)),
+      _Greeting(user: user),
       const SizedBox(height: 18),
       Container(
         padding: const EdgeInsets.all(18),
@@ -212,9 +233,18 @@ class _Dashboard extends ConsumerWidget {
     final bookings = trainer
         ? ref.watch(trainerBookingsProvider)
         : ref.watch(memberBookingsProvider);
+    final memberProfile = trainer ? null : ref.watch(profileProvider);
+    final unreadNotifications =
+        ref
+            .watch(notificationsProvider)
+            .value
+            ?.where((item) => !item.read)
+            .length ??
+        0;
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(notificationsProvider);
+        if (!trainer) ref.invalidate(profileProvider);
         return trainer
             ? ref.refresh(trainerBookingsProvider.future).then<void>((_) {})
             : ref.refresh(memberBookingsProvider.future).then<void>((_) {});
@@ -222,96 +252,143 @@ class _Dashboard extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
         children: [
-          _Greeting(user: user, onTap: () => onNavigate(4)),
+          _Greeting(
+            user: user,
+            unreadNotifications: unreadNotifications,
+            onNotificationTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsPage()),
+            ),
+          ),
           const SizedBox(height: 15),
-          _HeroCard(trainer: trainer, bookings: bookings.value ?? const []),
+          _HeroCard(
+            trainer: trainer,
+            bookings: bookings.value ?? const [],
+            packageStatus: memberProfile?.value?.activePackageStatus,
+            profileLoading: memberProfile?.isLoading ?? false,
+            profileError: memberProfile?.hasError ?? false,
+          ),
           const SizedBox(height: 25),
           const SectionTitle('Tiện ích'),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          if (trainer)
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: trainer
-                  ? [
-                      _Utility(
-                        icon: Icons.event_available_outlined,
-                        label: 'Khả dụng',
-                        onTap: () => onNavigate(1),
+              children: [
+                Expanded(
+                  child: _Utility(
+                    icon: Icons.event_available_rounded,
+                    label: 'Khả dụng',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TrainerAvailabilityPage(),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.inbox_outlined,
-                        label: 'Yêu cầu',
-                        onTap: () => onNavigate(2),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _Utility(
+                    icon: Icons.mark_email_unread_rounded,
+                    label: 'Yêu cầu',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TrainerBookingsPage(),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.calendar_month_outlined,
-                        label: 'Lịch dạy',
-                        onTap: () => onNavigate(2),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _Utility(
+                    icon: Icons.calendar_month_rounded,
+                    label: 'Lịch dạy',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            const TrainerBookingsPage(initialTab: 1),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.notifications_none_rounded,
-                        label: 'Thông báo',
-                        onTap: () => onNavigate(3),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _Utility(
+                    icon: Icons.monitor_heart_rounded,
+                    label: 'Đo Body',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TrainerMeasurementPage(),
                       ),
-                    ]
-                  : [
-                      _Utility(
-                        icon: Icons.smart_toy_outlined,
-                        label: 'Trợ lý AI',
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatPage())),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Utility(
+                    icon: Icons.person_search_rounded,
+                    label: 'Chọn PT',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MemberTrainersPage(),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.sports_gymnastics_outlined,
-                        label: 'Chọn PT',
-                        onTap: () => onNavigate(1),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  _Utility(
+                    icon: Icons.workspace_premium_rounded,
+                    label: 'Gói tập',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MembershipPackagesPage(),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.card_membership_outlined,
-                        label: 'Gói tập',
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MembershipPackagesPage())),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  _Utility(
+                    icon: Icons.fitness_center_rounded,
+                    label: 'Lịch sử tập',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const WorkoutHistoryPage(),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.history,
-                        label: 'Lịch sử tập',
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutHistoryPage())),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  _Utility(
+                    icon: Icons.insights_rounded,
+                    label: 'Lịch sử Body',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const InBodyHistoryPage(),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.monitor_weight_outlined,
-                        label: 'Đo InBody',
-                        onTap: () => showDialog(
-                          context: context,
-                          builder: (_) => const AddMeasurementDialog(),
-                        ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  _Utility(
+                    icon: Icons.pause_circle_filled_rounded,
+                    label: 'Bảo lưu',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MembershipHoldRequestPage(),
                       ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.pause_circle_outline,
-                        label: 'Bảo lưu',
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MembershipHoldRequestPage())),
-                      ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.calendar_month_outlined,
-                        label: 'Lịch hẹn',
-                        onTap: () => onNavigate(2),
-                      ),
-                      const SizedBox(width: 24),
-                      _Utility(
-                        icon: Icons.notifications_none_rounded,
-                        label: 'Thông báo',
-                        onTap: () => onNavigate(3),
-                      ),
-                    ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 25),
           SectionTitle(trainer ? 'Lịch dạy sắp tới' : 'Lịch hẹn sắp tới'),
           const SizedBox(height: 11),
@@ -340,7 +417,15 @@ class _Dashboard extends ConsumerWidget {
                   : _UpcomingCard(
                       booking: upcoming.first,
                       trainer: trainer,
-                      onTap: () => onNavigate(2),
+                      onTap: () => trainer
+                          ? Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const TrainerBookingsPage(initialTab: 1),
+                              ),
+                            )
+                          : onNavigate(1),
                     );
             },
           ),
@@ -351,14 +436,19 @@ class _Dashboard extends ConsumerWidget {
 }
 
 class _Greeting extends StatelessWidget {
-  const _Greeting({required this.user, this.onTap});
+  const _Greeting({
+    required this.user,
+    this.onNotificationTap,
+    this.unreadNotifications,
+  });
   final AuthUser user;
-  final VoidCallback? onTap;
+  final VoidCallback? onNotificationTap;
+  final int? unreadNotifications;
   @override
   Widget build(BuildContext context) => Row(
     children: [
       InkWell(
-        onTap: onTap,
+        onTap: null,
         borderRadius: BorderRadius.circular(30),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -382,39 +472,120 @@ class _Greeting extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: Color(0xFF9DA5B8),
-            ),
           ],
         ),
       ),
       const Spacer(),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          color: const Color(0xFFE7EDFF),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          user.role == UserRole.trainer ? 'PT' : 'MEMBER',
-          style: const TextStyle(
-            fontSize: 9,
-            color: AppTheme.primary,
-            fontWeight: FontWeight.w800,
+      if (onNotificationTap != null)
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Material(
+              color: const Color(0xFFE7EDFF),
+              borderRadius: BorderRadius.circular(15),
+              child: InkWell(
+                onTap: onNotificationTap,
+                borderRadius: BorderRadius.circular(15),
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.notifications_none_rounded,
+                    color: AppTheme.primary,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
+            if ((unreadNotifications ?? 0) > 0)
+              Positioned(
+                right: -2,
+                top: -3,
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: Text(
+                    (unreadNotifications ?? 0) > 9
+                        ? '9+'
+                        : '${unreadNotifications ?? 0}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        )
+      else
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE7EDFF),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            user.role == UserRole.trainer ? 'PT' : 'MEMBER',
+            style: const TextStyle(
+              fontSize: 9,
+              color: AppTheme.primary,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
-      ),
     ],
   );
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.trainer, required this.bookings});
+  const _HeroCard({
+    required this.trainer,
+    required this.bookings,
+    this.packageStatus,
+    this.profileLoading = false,
+    this.profileError = false,
+  });
   final bool trainer;
   final List<PtBooking> bookings;
+  final String? packageStatus;
+  final bool profileLoading;
+  final bool profileError;
+
+  String get _memberTitle {
+    if (profileLoading) return 'ĐANG KIỂM TRA GÓI TẬP';
+    if (profileError) return 'KHÔNG THỂ TẢI GÓI TẬP';
+    if (packageStatus == 'ON_HOLD') return 'GÓI TẬP ĐANG BẢO LƯU';
+    if (packageStatus != 'ACTIVE') return 'CHƯA CÓ GÓI TẬP';
+    final remaining = bookings.isEmpty
+        ? null
+        : bookings.first.remainingPtSessions;
+    return remaining == null
+        ? 'SẴN SÀNG LUYỆN TẬP'
+        : '$remaining LƯỢT PT CÒN LẠI';
+  }
+
+  String get _memberSubtitle {
+    if (profileLoading) return 'Đang đồng bộ thông tin hội viên';
+    if (profileError) return 'Kéo xuống để tải lại thông tin gói tập';
+    if (packageStatus == 'ON_HOLD') {
+      return 'Mã vào cổng tạm khóa trong thời gian bảo lưu';
+    }
+    if (packageStatus != 'ACTIVE') {
+      return 'Đăng ký gói tập để bắt đầu luyện tập';
+    }
+    return 'Đặt lịch với huấn luyện viên phù hợp với bạn';
+  }
+
   @override
   Widget build(BuildContext context) {
     final pending = bookings
@@ -427,9 +598,6 @@ class _HeroCard extends StatelessWidget {
               item.startAt.isAfter(DateTime.now()),
         )
         .length;
-    final remaining = trainer || bookings.isEmpty
-        ? null
-        : bookings.first.remainingPtSessions;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -450,27 +618,21 @@ class _HeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            trainer ? 'TỔNG QUAN LỊCH DẠY' : 'GÓI PT HIỆN TẠI',
+            trainer ? 'TỔNG QUAN LỊCH DẠY' : 'GÓI TẬP HIỆN TẠI',
             style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11),
           ),
           const SizedBox(height: 11),
           Text(
-            trainer
-                ? '$confirmed BUỔI SẮP TỚI'
-                : remaining == null
-                ? 'SẴN SÀNG LUYỆN TẬP'
-                : '$remaining LƯỢT PT CÒN LẠI',
+            trainer ? '$confirmed BUỔI SẮP TỚI' : _memberTitle,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 23,
+              fontSize: 28,
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 7),
           Text(
-            trainer
-                ? '$pending yêu cầu đang chờ xác nhận'
-                : 'Đặt lịch với huấn luyện viên phù hợp với bạn',
+            trainer ? '$pending yêu cầu đang chờ xác nhận' : _memberSubtitle,
             style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11),
           ),
         ],
@@ -493,23 +655,29 @@ class _Utility extends StatelessWidget {
     onTap: onTap,
     borderRadius: BorderRadius.circular(13),
     child: SizedBox(
-      width: 65,
+      width: 78,
       child: Column(
         children: [
           Container(
-            width: 47,
-            height: 47,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               color: const Color(0xFFE9EEFF),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: AppTheme.primary, size: 23),
+            child: Icon(icon, color: AppTheme.primary, size: 27),
           ),
           const SizedBox(height: 7),
           Text(
             label,
-            maxLines: 1,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 10,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),

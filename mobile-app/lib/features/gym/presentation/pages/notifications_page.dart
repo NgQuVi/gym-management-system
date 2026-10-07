@@ -11,34 +11,68 @@ class NotificationsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationsProvider);
-    return RefreshIndicator(
-      onRefresh: () => ref.refresh(notificationsProvider.future),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 100),
-        children: [
-          const SectionTitle('Thông báo'),
-          const SizedBox(height: 14),
-          notifications.when(
-            loading: () => const SizedBox(height: 300, child: LoadingOrError()),
-            error: (error, _) => SizedBox(
-              height: 300,
-              child: LoadingOrError(
-                error: error,
-                onRetry: () => ref.invalidate(notificationsProvider),
-              ),
-            ),
-            data: (items) => items.isEmpty
-                ? const EmptyState(
-                    icon: Icons.notifications_none_rounded,
-                    message: 'Bạn chưa có thông báo nào',
-                  )
-                : Column(
-                    children: items
-                        .map((item) => _NotificationTile(item: item))
-                        .toList(),
-                  ),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F8FC),
+      appBar: AppBar(
+        title: const Text('Thông báo'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        actions: [
+          IconButton.filledTonal(
+            tooltip: 'Đánh dấu tất cả đã đọc',
+            onPressed: notifications.value?.any((item) => !item.read) == true
+                ? () async {
+                    try {
+                      await ref
+                          .read(gymRepositoryProvider)
+                          .markAllNotificationsRead();
+                      ref.invalidate(notificationsProvider);
+                      if (context.mounted) {
+                        showMessage(
+                          context,
+                          'Đã đánh dấu tất cả thông báo là đã đọc',
+                        );
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        showMessage(context, friendlyError(error), error: true);
+                      }
+                    }
+                  }
+                : null,
+            icon: const Icon(Icons.done_all_rounded),
           ),
         ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(notificationsProvider.future),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 100),
+          children: [
+            notifications.when(
+              loading: () =>
+                  const SizedBox(height: 300, child: LoadingOrError()),
+              error: (error, _) => SizedBox(
+                height: 300,
+                child: LoadingOrError(
+                  error: error,
+                  onRetry: () => ref.invalidate(notificationsProvider),
+                ),
+              ),
+              data: (items) => items.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.notifications_none_rounded,
+                      message: 'Bạn chưa có thông báo nào',
+                    )
+                  : Column(
+                      children: items
+                          .map((item) => _NotificationTile(item: item))
+                          .toList(),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -31,7 +32,7 @@ public class StaffPasswordController {
             errors.rejectValue("confirmPassword", "password.mismatch", "Xác nhận mật khẩu không khớp");
         if (errors.hasErrors()) return "receptionists/change-password";
         try {
-            client.changePassword(principal, new ChangePasswordRequest(form.getCurrentPassword(), form.getNewPassword(), form.getConfirmPassword()));
+            client.changePassword(principal, new ChangePasswordRequest(null, form.getNewPassword(), form.getConfirmPassword()));
             flash.addFlashAttribute("successMessage", "Đã đổi mật khẩu thành công.");
             return "redirect:/staff";
         } catch (MemberClientException ex) {
@@ -40,13 +41,14 @@ public class StaffPasswordController {
     }
 
     public static class PasswordForm {
-        private String currentPassword;
-        @NotBlank(message = "Vui lòng nhập mật khẩu mới") @Size(min = 8, max = 72, message = "Mật khẩu phải có từ 8 đến 72 ký tự")
+        @NotBlank(message = "Vui lòng nhập mật khẩu mới")
+        @Size(min = 8, max = 72, message = "Mật khẩu phải có từ 8 đến 72 ký tự")
+        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).{8,72}$",
+                message = "Mật khẩu phải có ít nhất một chữ và một số")
         private String newPassword;
         @NotBlank(message = "Vui lòng xác nhận mật khẩu mới")
+        @Size(min = 8, max = 72, message = "Mật khẩu xác nhận phải có từ 8 đến 72 ký tự")
         private String confirmPassword;
-        public String getCurrentPassword() { return currentPassword; }
-        public void setCurrentPassword(String value) { currentPassword = value; }
         public String getNewPassword() { return newPassword; }
         public void setNewPassword(String value) { newPassword = value; }
         public String getConfirmPassword() { return confirmPassword; }

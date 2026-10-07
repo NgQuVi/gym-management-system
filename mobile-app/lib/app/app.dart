@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
@@ -15,6 +16,14 @@ class GymManagementApp extends ConsumerWidget {
     debugShowCheckedModeBanner: false,
     title: 'PulseFit',
     theme: AppTheme.light,
+    scrollBehavior: const MaterialScrollBehavior().copyWith(
+      dragDevices: {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.unknown,
+      },
+    ),
     home: ref
         .watch(authProvider)
         .when(

@@ -44,6 +44,13 @@ public class HomeController {
     @GetMapping("/staff")
     public String staff(@AuthenticationPrincipal GymApiPrincipal principal, Model model) {
         addDashboardModel(model, principal, "Nhân viên lễ tân", "Khu vực vận hành phòng tập");
+        try {
+            OperationsDashboardView ops = client.getOperationsDashboard(
+                    principal, DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.now()), null, null, null);
+            model.addAttribute("opsStats", ops.stats());
+        } catch (Exception ignored) {
+            // Dashboard can still render even if operations service has error
+        }
         return "index";
     }
 

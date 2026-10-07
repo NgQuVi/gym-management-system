@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
+import '../../../gym/presentation/providers/gym_providers.dart';
 import '../../../payment/presentation/providers/payment_provider.dart';
 import '../../data/models/membership_package_model.dart';
 
 import '../../../profile/presentation/providers/profile_provider.dart';
-import '../../../profile/data/repositories/profile_repository.dart';
+import '../widgets/package_artwork.dart';
 
 class MembershipPackageDetailPage extends ConsumerWidget {
-  const MembershipPackageDetailPage({super.key, required this.pkg});
+  const MembershipPackageDetailPage({
+    super.key,
+    required this.pkg,
+    this.isGuest = false,
+  });
 
   final MembershipPackageModel pkg;
+  final bool isGuest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(profileProvider).value;
+    final profile = isGuest ? null : ref.watch(profileProvider).value;
     final isCurrentPackage = profile?.activePackageId == pkg.id;
     return Scaffold(
       appBar: AppBar(
@@ -29,6 +36,17 @@ class MembershipPackageDetailPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.asset(
+                  PackageArtwork.forPackage(pkg),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -39,7 +57,10 @@ class MembershipPackageDetailPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
@@ -96,7 +117,9 @@ class MembershipPackageDetailPage extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 8)],
+                boxShadow: const [
+                  BoxShadow(color: Color(0x0D000000), blurRadius: 8),
+                ],
               ),
               child: Column(
                 children: [
@@ -129,21 +152,41 @@ class MembershipPackageDetailPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 32),
+            if (isGuest)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.login_rounded),
+                  label: const Text(
+                    'ĐĂNG NHẬP ĐỂ MUA GÓI',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              )
+            else
               Consumer(
                 builder: (context, ref, child) {
-                  if (isCurrentPackage && profile?.activeSubscriptionId != null) {
+                  if (isCurrentPackage) {
                     return SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: () => _cancelSubscription(context, ref, profile!.activeSubscriptionId!),
-                        icon: const Icon(Icons.cancel_outlined),
+                        onPressed: null,
+                        icon: const Icon(Icons.verified_rounded),
                         label: const Text(
-                          'HỦY GÓI TẬP NÀY',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          'GÓI TẬP ĐANG SỬ DỤNG',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFEBEE),
-                          foregroundColor: const Color(0xFFD32F2F),
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -153,18 +196,24 @@ class MembershipPackageDetailPage extends ConsumerWidget {
                     );
                   }
 
-                  final paymentState = ref.watch(paymentProvider).value ?? PaymentState();
+                  final paymentState =
+                      ref.watch(paymentProvider).value ?? PaymentState();
                   return SizedBox(
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: paymentState.isLoading
                           ? null
                           : () async {
-                              final url = await ref.read(paymentProvider.notifier).createVNPayUrl(pkg.id);
+                              final url = await ref
+                                  .read(paymentProvider.notifier)
+                                  .createVNPayUrl(pkg.id);
                               if (url != null) {
                                 final uri = Uri.parse(url);
                                 if (await canLaunchUrl(uri)) {
-                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                  await launchUrl(
+                                    uri,
+                                    mode: LaunchMode.externalApplication,
+                                  );
                                   if (context.mounted) {
                                     showDialog(
                                       context: context,
@@ -172,17 +221,30 @@ class MembershipPackageDetailPage extends ConsumerWidget {
                                       builder: (context) => AlertDialog(
                                         title: const Text('Thanh toán VNPay'),
                                         content: const Text(
-                                            'Vui lòng hoàn tất thanh toán trên trình duyệt web, sau đó bấm Xác nhận để tiếp tục.'),
+                                          'Vui lòng hoàn tất thanh toán trên trình duyệt web, sau đó bấm Xác nhận để tiếp tục.',
+                                        ),
                                         actions: [
                                           TextButton(
                                             onPressed: () {
-                                              Navigator.of(context).popUntil((route) => route.isFirst);
-                                              ref.invalidate(profileProvider);
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                const SnackBar(content: Text('Vui lòng kiểm tra Tài khoản để xem gói tập đã mua.')),
+                                              Navigator.of(context).popUntil(
+                                                (route) => route.isFirst,
                                               );
+                                              ref.invalidate(profileProvider);
+                                              ref.invalidate(
+                                                notificationsProvider,
+                                              );
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text(
+                                                        'Vui lòng kiểm tra Tài khoản để xem gói tập đã mua.',
+                                                      ),
+                                                    ),
+                                                  );
                                             },
-                                            child: const Text('Đã hoàn tất thanh toán'),
+                                            child: const Text(
+                                              'Đã hoàn tất thanh toán',
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -190,12 +252,19 @@ class MembershipPackageDetailPage extends ConsumerWidget {
                                   }
                                 } else {
                                   if (context.mounted) {
-                                    showMessage(context, 'Không thể mở liên kết thanh toán VNPay');
+                                    showMessage(
+                                      context,
+                                      'Không thể mở liên kết thanh toán VNPay',
+                                    );
                                   }
                                 }
                               } else {
                                 if (context.mounted) {
-                                  showMessage(context, ref.read(paymentProvider).value?.error ?? 'Đã có lỗi xảy ra');
+                                  showMessage(
+                                    context,
+                                    ref.read(paymentProvider).value?.error ??
+                                        'Đã có lỗi xảy ra',
+                                  );
                                 }
                               }
                             },
@@ -209,11 +278,17 @@ class MembershipPackageDetailPage extends ConsumerWidget {
                           ? const SizedBox(
                               width: 24,
                               height: 24,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
                             )
                           : const Text(
                               'MUA GÓI TẬP NÀY QUA VNPAY',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                     ),
                   );
@@ -223,47 +298,6 @@ class MembershipPackageDetailPage extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _cancelSubscription(BuildContext context, WidgetRef ref, String subscriptionId) async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Hủy gói tập'),
-        content: const Text('Bạn có chắc muốn hủy gói tập hiện tại không? Hành động này không thể hoàn tác.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Không'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F)),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hủy gói tập'),
-          ),
-        ],
-      ),
-    );
-    if (accepted == true) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đang xử lý...')),
-      );
-      try {
-        final repository = ref.read(profileRepositoryProvider);
-        await repository.cancelSubscription(subscriptionId);
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Hủy gói tập thành công')),
-        );
-        ref.invalidate(profileProvider);
-      } catch (e) {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi: $e')),
-        );
-      }
-    }
   }
 }
 
@@ -291,10 +325,7 @@ class _DetailRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF73798B),
-                ),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF73798B)),
               ),
               const SizedBox(height: 4),
               Text(

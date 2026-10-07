@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Index;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -19,7 +20,10 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@Table(name = "members")
+@Table(name = "members", indexes = {
+        @Index(name = "idx_members_phone", columnList = "phone"),
+        @Index(name = "idx_members_created_at", columnList = "created_at")
+})
 public class Member {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -26,10 +26,10 @@ public class Review extends BaseEntity {
 
     public Review(Booking booking, int ratingStars, String comment) {
         if (ratingStars < 1 || ratingStars > 5) {
-            throw new IllegalArgumentException("Rating must be between 1 and 5");
+            throw new IllegalArgumentException("Số sao đánh giá phải từ 1 đến 5");
         }
         if (booking.getStatus() != BookingStatus.COMPLETED) {
-            throw new IllegalStateException("Only a completed booking can be reviewed");
+            throw new IllegalStateException("Chỉ có thể đánh giá buổi tập đã hoàn thành");
         }
         this.booking = booking;
         this.ratingStars = ratingStars;
@@ -42,7 +42,7 @@ public class Review extends BaseEntity {
 
     public void update(int ratingStars, String comment) {
         if (ratingStars < 1 || ratingStars > 5) {
-            throw new IllegalArgumentException("Rating must be between 1 and 5");
+            throw new IllegalArgumentException("Số sao đánh giá phải từ 1 đến 5");
         }
         this.ratingStars = ratingStars;
         this.comment = comment;

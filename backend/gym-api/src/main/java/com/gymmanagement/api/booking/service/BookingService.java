@@ -75,7 +75,9 @@ public class BookingService {
     public BookingResponse create(UUID accountId, UUID availabilityId) {
         expirePending();
         Member member = requireMember(accountId);
-        if (!member.isActive()) throw new IllegalStateException("Hội viên đang ngừng hoạt động");
+        if (!member.getAccount().isEnabled() || member.getAccount().isLocked()) {
+            throw new IllegalStateException("Tài khoản hội viên đang bị khóa");
+        }
         PTAvailability slot = availabilityRepository.findLockedById(availabilityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khung giờ"));
         if (slot.getStatus() != AvailabilityStatus.AVAILABLE || !slot.getStartAt().isAfter(Instant.now())) {
@@ -195,15 +197,6 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponse updateReview(UUID accountId, UUID bookingId, ReviewRequest request) {
-        Booking booking = requireMemberBooking(accountId, bookingId);
-        Review review = reviewRepository.findByBookingId(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Chưa có đánh giá cho buổi tập này"));
-        review.update(request.ratingStars(), cleanComment(request.comment()));
-        return BookingResponse.of(booking, review);
-    }
-
-    @Transactional
     public int expirePending() {
         Instant now = Instant.now();
         List<Booking> expired = bookingRepository.findByStatusAndScheduledStartAtLessThan(BookingStatus.PENDING, now);
@@ -287,7 +280,8 @@ public class BookingService {
     }
 
     private BookingResponse toResponse(Booking booking) {
-        return BookingResponse.of(booking, reviewRepository.findByBookingId(booking.getId()).orElse(null));
+        return BookingResponse.of(booking, reviewRepository.findByBookingId(booking.getId()).orElse(null),
+                availableSessions(booking.getSubscription()));
     }
 
     private BookingResponse toTrainerResponse(Booking booking) {
@@ -300,8 +294,23 @@ public class BookingService {
         Map<UUID, Review> reviewsByBooking = reviewRepository
                 .findByBookingIdIn(bookings.stream().map(Booking::getId).toList()).stream()
                 .collect(Collectors.toMap(review -> review.getBooking().getId(), Function.identity()));
+        Map<UUID, Long> reservedBySubscription = trainerView ? Map.of()
+                : bookingRepository.countBySubscriptionIdsAndStatuses(
+                                bookings.stream().map(booking -> booking.getSubscription().getId())
+                                        .collect(Collectors.toSet()), ACTIVE)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                row -> (UUID) row[0], row -> (Long) row[1]));
         return bookings.stream().map(booking -> trainerView
                 ? BookingResponse.forTrainer(booking, reviewsByBooking.get(booking.getId()))
-                : BookingResponse.of(booking, reviewsByBooking.get(booking.getId()))).toList();
+                : BookingResponse.of(booking, reviewsByBooking.get(booking.getId()),
+                        Math.max(0, booking.getSubscription().getRemainingPtSessions()
+                                - Math.toIntExact(reservedBySubscription.getOrDefault(
+                                        booking.getSubscription().getId(), 0L))))).toList();
+    }
+
+    private int availableSessions(MemberSubscription subscription) {
+        long reserved = bookingRepository.countBySubscriptionIdAndStatusIn(subscription.getId(), ACTIVE);
+        return Math.max(0, subscription.getRemainingPtSessions() - Math.toIntExact(reserved));
     }
 }

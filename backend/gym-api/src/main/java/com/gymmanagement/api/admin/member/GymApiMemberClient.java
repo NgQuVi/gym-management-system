@@ -35,12 +35,22 @@ public class GymApiMemberClient {
             String accountStatus,
             String membershipStatus,
             int page) {
+        return findAll(principal, query, accountStatus, membershipStatus, page, 15);
+    }
+
+    public MemberPage findAll(
+            GymApiPrincipal principal,
+            String query,
+            String accountStatus,
+            String membershipStatus,
+            int page,
+            int size) {
         String uri = UriComponentsBuilder.fromPath("/api/v1/members")
                 .queryParamIfPresent("query", optional(query))
                 .queryParamIfPresent("accountStatus", optional(accountStatus))
                 .queryParamIfPresent("membershipStatus", optional(membershipStatus))
                 .queryParam("page", Math.max(page, 0))
-                .queryParam("size", 15)
+                .queryParam("size", Math.min(Math.max(size, 1), 100))
                 .build()
                 .toUriString();
         return authorized(principal, token -> restClient.get()
@@ -106,6 +116,14 @@ public class GymApiMemberClient {
                 .body(SubscriptionView.class));
     }
 
+    public void endHoldEarly(GymApiPrincipal principal, String memberId) {
+        authorized(principal, token -> restClient.post()
+                .uri("/api/v1/members/{memberId}/hold/end-early", memberId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .toBodilessEntity());
+    }
+
     public List<CheckInView> findCheckIns(GymApiPrincipal principal, String memberId) {
         return authorized(principal, token -> restClient.get()
                 .uri("/api/v1/members/{memberId}/check-ins", memberId)
@@ -133,6 +151,56 @@ public class GymApiMemberClient {
     public PackageView createPackage(GymApiPrincipal principal, PackagePayload payload) {
         return authorized(principal, token -> restClient.post()
                 .uri("/api/v1/packages")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(PackageView.class));
+    }
+
+    public MemberView updateLockedStatus(GymApiPrincipal principal, String memberId, boolean locked) {
+        return authorized(principal, token -> restClient.patch()
+                .uri("/api/v1/members/{memberId}/lock-status", memberId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new LockStatusPayload(locked))
+                .retrieve()
+                .body(MemberView.class));
+    }
+
+    public List<MemberView> findByPhone(GymApiPrincipal principal, String phone) {
+        String uri = UriComponentsBuilder.fromPath("/api/v1/members/phone-search")
+                .queryParam("phone", phone)
+                .build().encode().toUriString();
+        return authorized(principal, token -> restClient.get()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {}));
+    }
+
+    public PackageView findPackage(GymApiPrincipal principal, String packageId) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/packages/{packageId}", packageId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(PackageView.class));
+    }
+
+    public PackageView updatePackage(GymApiPrincipal principal, String packageId, PackagePayload payload) {
+        return authorized(principal, token -> restClient.put()
+                .uri("/api/v1/packages/{packageId}", packageId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(PackageView.class));
+    }
+
+    public PackageView updatePackageStatus(
+            GymApiPrincipal principal, String packageId, PackageStatusPayload payload) {
+        return authorized(principal, token -> restClient.patch()
+                .uri("/api/v1/packages/{packageId}/status", packageId)
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
@@ -288,14 +356,6 @@ public class GymApiMemberClient {
                 .header(HttpHeaders.AUTHORIZATION, bearer(token)).retrieve().body(TrainerReviewView.class));
     }
 
-    public LiveCheckInView checkOutRecord(GymApiPrincipal principal, String recordId) {
-        return authorized(principal, token -> restClient.post()
-                .uri("/api/v1/operations/check-out/{id}", recordId)
-                .header(HttpHeaders.AUTHORIZATION, bearer(token))
-                .retrieve()
-                .body(LiveCheckInView.class));
-    }
-
     public LiveCheckInView manualCheckIn(GymApiPrincipal principal, ManualCheckInPayload payload) {
         return authorized(principal, token -> restClient.post()
                 .uri("/api/v1/operations/check-in")
@@ -304,6 +364,18 @@ public class GymApiMemberClient {
                 .body(payload)
                 .retrieve()
                 .body(LiveCheckInView.class));
+    }
+
+    public AccessScanView scanAccessQr(
+            GymApiPrincipal principal,
+            AccessScanPayload payload) {
+        return authorized(principal, token -> restClient.post()
+                .uri("/api/v1/turnstile/scan")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(AccessScanView.class));
     }
 
     public ReceptionistPage findReceptionists(GymApiPrincipal principal, String query, String status, String shift, int page) {
@@ -431,6 +503,8 @@ public class GymApiMemberClient {
             String notes,
             String role,
             String accountStatus,
+            String currentPackageName,
+            String currentPackageStatus,
             String membershipStatus,
             LocalDate membershipEndDate,
             boolean mustChangePassword,
@@ -451,6 +525,9 @@ public class GymApiMemberClient {
     }
 
     private record ActiveStatusPayload(boolean active) {
+    }
+
+    private record LockStatusPayload(boolean locked) {
     }
 
     private record RefreshPayload(String refreshToken) {
@@ -543,6 +620,9 @@ public class GymApiMemberClient {
             Integer ptSessionsIncluded) {
     }
 
+    public record PackageStatusPayload(String status) {
+    }
+
     public record CreateSubscriptionPayload(
             String packageId,
             LocalDate startDate) {
@@ -617,6 +697,7 @@ public class GymApiMemberClient {
     public record LiveCheckInView(
             String id,
             String memberId,
+            String personRole,
             String memberCode,
             String memberName,
             String memberPhone,
@@ -633,6 +714,18 @@ public class GymApiMemberClient {
             String statusCss,
             String manualReason,
             String performedByName) {
+    }
+
+    public record AccessScanPayload(String token, String gate) {
+    }
+
+    public record AccessScanView(
+            boolean success,
+            String message,
+            String personName,
+            String personRole,
+            boolean isCheckOut,
+            boolean accessGranted) {
     }
 
     public record OperationsDashboardView(

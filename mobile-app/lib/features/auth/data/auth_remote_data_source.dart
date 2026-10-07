@@ -45,8 +45,17 @@ class AuthRemoteDataSource {
   }) async =>
       (await _dio.get<dynamic>(path, queryParameters: queryParameters)).data;
 
-  Future<dynamic> post(String path, {Object? data, Options? options}) async =>
-      (await _dio.post<dynamic>(path, data: data, options: options)).data;
+  Future<dynamic> getPublic(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async => (await _dio.get<dynamic>(
+    path,
+    queryParameters: queryParameters,
+    options: Options(extra: {'skipAuth': true}),
+  )).data;
+
+  Future<dynamic> post(String path, {Object? data}) async =>
+      (await _dio.post<dynamic>(path, data: data)).data;
 
   Future<dynamic> put(String path, {Object? data}) async =>
       (await _dio.put<dynamic>(path, data: data)).data;
@@ -63,6 +72,14 @@ class AuthRemoteDataSource {
       options: Options(extra: {'skipAuth': true}),
     );
     return AuthSession.fromJson(response.data!);
+  }
+
+  Future<void> forgotPassword(String phone, String email) async {
+    await _dio.post<dynamic>(
+      '/api/v1/auth/forgot-password',
+      data: {'phone': phone.trim(), 'email': email.trim()},
+      options: Options(extra: {'skipAuth': true}),
+    );
   }
 
   Future<void> changePassword({

@@ -23,6 +23,8 @@ public record MemberResponse(
         String notes,
         UserRole role,
         AccountStatus accountStatus,
+        String currentPackageName,
+        String currentPackageStatus,
         MembershipStatus membershipStatus,
         LocalDate membershipEndDate,
         boolean mustChangePassword,
@@ -30,6 +32,12 @@ public record MemberResponse(
         Instant updatedAt) {
 
     public static MemberResponse from(Member member) {
+        return from(member, null);
+    }
+
+    public static MemberResponse from(
+            Member member,
+            com.gymmanagement.api.membership.entity.MemberSubscription subscription) {
         return new MemberResponse(
                 member.getId(),
                 member.getAccount().getId(),
@@ -44,18 +52,30 @@ public record MemberResponse(
                 member.getNotes(),
                 member.getAccount().getRole(),
                 accountStatus(member),
-                membershipStatus(member.getMembershipEndDate()),
-                member.getMembershipEndDate(),
+                subscription == null ? null : subscription.getMembershipPackage().getName(),
+                subscription == null ? null : subscription.getStatus().name(),
+                membershipStatus(subscription, member.getMembershipEndDate()),
+                subscription == null ? member.getMembershipEndDate() : subscription.getEndDate(),
                 member.getAccount().isMustChangePassword(),
                 member.getCreatedAt(),
                 member.getUpdatedAt());
     }
 
     private static AccountStatus accountStatus(Member member) {
-        return member.isActive() ? AccountStatus.ACTIVE : AccountStatus.ON_HOLD;
+        if (member.getAccount().isLocked() || !member.getAccount().isEnabled()) {
+            return AccountStatus.LOCKED;
+        }
+        return AccountStatus.ACTIVE;
     }
 
-    private static MembershipStatus membershipStatus(LocalDate endDate) {
+    private static MembershipStatus membershipStatus(
+            com.gymmanagement.api.membership.entity.MemberSubscription subscription,
+            LocalDate fallbackEndDate) {
+        if (subscription != null
+                && subscription.getStatus() == com.gymmanagement.api.membership.entity.SubscriptionStatus.ON_HOLD) {
+            return MembershipStatus.ACTIVE;
+        }
+        LocalDate endDate = subscription == null ? fallbackEndDate : subscription.getEndDate();
         if (endDate == null) {
             return MembershipStatus.NO_PACKAGE;
         }
