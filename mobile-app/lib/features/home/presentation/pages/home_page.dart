@@ -17,6 +17,7 @@ import '../../../gym/presentation/providers/gym_providers.dart';
 import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/inbody_history_page.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../membership/presentation/pages/membership_packages_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
@@ -49,6 +50,11 @@ class _HomePageState extends ConsumerState<HomePage> {
         ..add(0);
     }
     final isTrainer = user.role == UserRole.trainer;
+    final memberProfile = user.role == UserRole.member
+        ? ref.watch(profileProvider)
+        : null;
+    final canUseAccessQr =
+        memberProfile?.value?.activePackageStatus == 'ACTIVE';
     final pages = isTrainer
         ? <Widget>[
             _Dashboard(user: user, trainer: true, onNavigate: _navigate),
@@ -80,7 +86,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           }),
         ),
       ),
-      floatingActionButton: user.role == UserRole.member && selectedIndex == 0
+      floatingActionButton:
+          user.role == UserRole.member && selectedIndex == 0 && canUseAccessQr
           ? FloatingActionButton.extended(
               onPressed: () {
                 showDialog(
@@ -249,6 +256,7 @@ class _Dashboard extends ConsumerWidget {
     final bookings = trainer
         ? ref.watch(trainerBookingsProvider)
         : ref.watch(memberBookingsProvider);
+    final memberProfile = trainer ? null : ref.watch(profileProvider);
     final unreadNotifications =
         ref
             .watch(notificationsProvider)
@@ -259,6 +267,7 @@ class _Dashboard extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(notificationsProvider);
+        if (!trainer) ref.invalidate(profileProvider);
         return trainer
             ? ref.refresh(trainerBookingsProvider.future).then<void>((_) {})
             : ref.refresh(memberBookingsProvider.future).then<void>((_) {});
@@ -275,7 +284,13 @@ class _Dashboard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 15),
-          _HeroCard(trainer: trainer, bookings: bookings.value ?? const []),
+          _HeroCard(
+            trainer: trainer,
+            bookings: bookings.value ?? const [],
+            packageStatus: memberProfile?.value?.activePackageStatus,
+            profileLoading: memberProfile?.isLoading ?? false,
+            profileError: memberProfile?.hasError ?? false,
+          ),
           const SizedBox(height: 25),
           const SectionTitle('Tiện ích'),
           const SizedBox(height: 12),
@@ -565,9 +580,44 @@ class _Greeting extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.trainer, required this.bookings});
+  const _HeroCard({
+    required this.trainer,
+    required this.bookings,
+    this.packageStatus,
+    this.profileLoading = false,
+    this.profileError = false,
+  });
   final bool trainer;
   final List<PtBooking> bookings;
+  final String? packageStatus;
+  final bool profileLoading;
+  final bool profileError;
+
+  String get _memberTitle {
+    if (profileLoading) return 'ĐANG KIỂM TRA GÓI TẬP';
+    if (profileError) return 'KHÔNG THỂ TẢI GÓI TẬP';
+    if (packageStatus == 'ON_HOLD') return 'GÓI TẬP ĐANG BẢO LƯU';
+    if (packageStatus != 'ACTIVE') return 'CHƯA CÓ GÓI TẬP';
+    final remaining = bookings.isEmpty
+        ? null
+        : bookings.first.remainingPtSessions;
+    return remaining == null
+        ? 'SẴN SÀNG LUYỆN TẬP'
+        : '$remaining LƯỢT PT CÒN LẠI';
+  }
+
+  String get _memberSubtitle {
+    if (profileLoading) return 'Đang đồng bộ thông tin hội viên';
+    if (profileError) return 'Kéo xuống để tải lại thông tin gói tập';
+    if (packageStatus == 'ON_HOLD') {
+      return 'Mã vào cổng tạm khóa trong thời gian bảo lưu';
+    }
+    if (packageStatus != 'ACTIVE') {
+      return 'Đăng ký gói tập để bắt đầu luyện tập';
+    }
+    return 'Đặt lịch với huấn luyện viên phù hợp với bạn';
+  }
+
   @override
   Widget build(BuildContext context) {
     final pending = bookings
@@ -580,9 +630,6 @@ class _HeroCard extends StatelessWidget {
               item.startAt.isAfter(DateTime.now()),
         )
         .length;
-    final remaining = trainer || bookings.isEmpty
-        ? null
-        : bookings.first.remainingPtSessions;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -603,16 +650,12 @@ class _HeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            trainer ? 'TỔNG QUAN LỊCH DẠY' : 'GÓI PT HIỆN TẠI',
+            trainer ? 'TỔNG QUAN LỊCH DẠY' : 'GÓI TẬP HIỆN TẠI',
             style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11),
           ),
           const SizedBox(height: 11),
           Text(
-            trainer
-                ? '$confirmed BUỔI SẮP TỚI'
-                : remaining == null
-                ? 'SẴN SÀNG LUYỆN TẬP'
-                : '$remaining LƯỢT PT CÒN LẠI',
+            trainer ? '$confirmed BUỔI SẮP TỚI' : _memberTitle,
             style: const TextStyle(
               color: Colors.white,
               fontSize: 28,
@@ -621,9 +664,7 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 7),
           Text(
-            trainer
-                ? '$pending yêu cầu đang chờ xác nhận'
-                : 'Đặt lịch với huấn luyện viên phù hợp với bạn',
+            trainer ? '$pending yêu cầu đang chờ xác nhận' : _memberSubtitle,
             style: const TextStyle(color: Color(0xFFDCE8FF), fontSize: 11),
           ),
         ],
