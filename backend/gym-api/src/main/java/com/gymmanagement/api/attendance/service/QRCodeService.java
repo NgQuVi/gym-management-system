@@ -74,6 +74,17 @@ public class QRCodeService {
         if (!member.getAccount().isEnabled() || member.getAccount().isLocked()) {
             throw new IllegalStateException("Tài khoản hội viên đang bị khóa");
         }
+        LocalDate today = LocalDate.now(VIETNAM);
+        boolean hasActiveSubscription = subscriptionRepository
+                .findByMemberIdOrderByStartDateDesc(member.getId())
+                .stream()
+                .anyMatch(subscription -> subscription.getStatus() == SubscriptionStatus.ACTIVE
+                        && !today.isBefore(subscription.getStartDate())
+                        && !today.isAfter(subscription.getEndDate()));
+        if (!hasActiveSubscription) {
+            throw new IllegalStateException(
+                    "Hội viên chưa có gói tập đang hoạt động để tạo mã ra vào");
+        }
         List<QRCodeToken> activeTokens = qrCodeTokenRepository
                 .findByMemberIdAndStatus(member.getId(), QRCodeStatus.ACTIVE);
         Instant now = Instant.now();
