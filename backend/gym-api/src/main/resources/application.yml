@@ -70,7 +70,7 @@ springdoc:
 gym:
   api-base-url: ${GYM_API_BASE_URL:http://localhost:8081}
   cors:
-    allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*
+    allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*,http://127.0.0.1:*
 
 member:
   avatar-directory: ${MEMBER_AVATAR_DIRECTORY:./data/member-avatars}
@@ -94,5 +94,5 @@ vnpay:
 
 gemini:
   api:
-    key: ${GEMINI_API_KEY:AQ.Ab8RN6LS714VAldZZzTLTiURiypw5CVtRgoeA49YPolJ7c3JKw}
+    key: ${GEMINI_API_KEY:AQ.Ab8RN6JeirTHjdPcYsk6DyNhivhBoUiovAeVpbWDvF0YJxl1cQ}
     url: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent

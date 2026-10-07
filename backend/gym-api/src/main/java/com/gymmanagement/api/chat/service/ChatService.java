@@ -9,6 +9,7 @@ import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
 import com.gymmanagement.api.membership.entity.PackageStatus;
+import com.gymmanagement.api.chat.dto.ChatResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,14 +68,17 @@ public class ChatService {
     }
 
     @Transactional(readOnly = true)
-    public String getAiResponse(UUID accountId, String userMessage) {
+    public ChatResponse getAiResponse(UUID accountId, String userMessage, List<com.gymmanagement.api.chat.dto.ChatRequest.HistoryItem> history) {
         if (geminiApiKey == null || geminiApiKey.isEmpty() || "YOUR_GEMINI_API_KEY".equals(geminiApiKey)) {
-            return "Tính năng Chat AI đang bảo trì do chưa cấu hình API Key. Vui lòng thêm gemini.api.key vào file cấu hình hệ thống.";
+            return new ChatResponse("Tính năng Chat AI đang bảo trì do chưa cấu hình API Key. Vui lòng thêm gemini.api.key vào file cấu hình hệ thống.", null, null);
         }
 
-        // Lấy thông tin hội viên hiện tại từ database
         Member member = memberRepository.findByAccountId(accountId).orElse(null);
         StringBuilder contextBuilder = new StringBuilder(SYSTEM_KNOWLEDGE);
+        
+        contextBuilder.append("\n\nBẠN PHẢI LUÔN LUÔN TRẢ VỀ ĐỊNH DẠNG JSON (KHÔNG bọc trong ```json). Định dạng:\n");
+        contextBuilder.append("{\"reply\": \"Câu trả lời của bạn gửi cho khách\", \"action\": \"TÊN_HÀNH_ĐỘNG\", \"targetId\": \"ID_MỤC_TIÊU\"}\n");
+        contextBuilder.append("- action có thể là: NAVIGATE_TO_PT, NAVIGATE_TO_MEMBERSHIP, NAVIGATE_TO_BOOKING, NAVIGATE_TO_HISTORY. Nếu không cần điều hướng, để action là null.\n\n");
 
         contextBuilder.append("\n--- DANH SÁCH CÁC GÓI TẬP ĐANG BÁN ---\n");
         var activePackages = packageRepository.findByStatusOrderByNameAsc(PackageStatus.ACTIVE);
@@ -92,8 +96,6 @@ public class ChatService {
         if (member != null) {
             contextBuilder.append("\n--- THÔNG TIN HỘI VIÊN ĐANG CHAT ---\n");
             contextBuilder.append("- Tên hội viên: ").append(member.getFullName()).append("\n");
-            
-            // Lấy thông tin gói tập hiện tại
             var subscriptionOpt = subscriptionRepository.findFirstByMemberIdAndStatusOrderByEndDateDesc(member.getId(), SubscriptionStatus.ACTIVE);
             if (subscriptionOpt.isPresent()) {
                 MemberSubscription sub = subscriptionOpt.get();
@@ -105,29 +107,43 @@ public class ChatService {
             }
         }
 
-        contextBuilder.append("\n--- CÂU HỎI TỪ KHÁCH HÀNG ---\n");
-        contextBuilder.append(userMessage);
-
-        return callGeminiApi(contextBuilder.toString());
+        return callGeminiApi(contextBuilder.toString(), userMessage, history);
     }
 
-    private String callGeminiApi(String promptText) {
+    private ChatResponse callGeminiApi(String systemInstruction, String userMessage, List<com.gymmanagement.api.chat.dto.ChatRequest.HistoryItem> history) {
         try {
-            // Chuẩn bị payload theo chuẩn API của Gemini
+            java.util.ArrayList<Map<String, Object>> contents = new java.util.ArrayList<>();
+            
+            // Convert history to Gemini API format
+            if (history != null) {
+                for (var item : history) {
+                    Map<String, Object> historyPart = new HashMap<>();
+                    historyPart.put("text", item.text());
+                    Map<String, Object> historyContent = new HashMap<>();
+                    historyContent.put("role", "user".equals(item.role()) ? "user" : "model");
+                    historyContent.put("parts", List.of(historyPart));
+                    contents.add(historyContent);
+                }
+            }
+            
+            // Add current message with system instructions hidden inside
+            String fullPrompt = systemInstruction + "\n--- CÂU HỎI TỪ KHÁCH HÀNG ---\n" + userMessage;
             Map<String, Object> part = new HashMap<>();
-            part.put("text", promptText);
-
+            part.put("text", fullPrompt);
             Map<String, Object> content = new HashMap<>();
+            content.put("role", "user");
             content.put("parts", List.of(part));
+            contents.add(content);
 
             Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("contents", List.of(content));
+            requestBody.put("contents", contents);
 
             String jsonBody = objectMapper.writeValueAsString(requestBody);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(geminiApiUrl + "?key=" + geminiApiKey))
                     .header("Content-Type", "application/json")
+                    .timeout(java.time.Duration.ofSeconds(25))
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                     .build();
 
@@ -135,16 +151,33 @@ public class ChatService {
 
             if (response.statusCode() == 200) {
                 JsonNode rootNode = objectMapper.readTree(response.body());
-                return rootNode.path("candidates").get(0)
+                String rawText = rootNode.path("candidates").get(0)
                         .path("content").path("parts").get(0)
                         .path("text").asText();
+                
+                // Parse JSON response
+                try {
+                    // Remove markdown code blocks if AI still output them
+                    String cleanJson = rawText.replaceAll("(?s)^```json\\\\s*", "").replaceAll("(?s)\\\\s*```$", "").trim();
+                    JsonNode replyNode = objectMapper.readTree(cleanJson);
+                    String reply = replyNode.has("reply") ? replyNode.get("reply").asText() : rawText;
+                    String action = replyNode.hasNonNull("action") ? replyNode.get("action").asText() : null;
+                    String targetId = replyNode.hasNonNull("targetId") ? replyNode.get("targetId").asText() : null;
+                    return new ChatResponse(reply, action, targetId);
+                } catch (Exception parseEx) {
+                    // Fallback if not valid JSON
+                    return new ChatResponse(rawText, null, null);
+                }
+            } else if (response.statusCode() == 503) {
+                System.err.println("Gemini API Overloaded (503): " + response.body());
+                return new ChatResponse("Dạ hiện tại hệ thống AI đang có quá nhiều lượt truy cập. Anh/chị vui lòng thử lại sau ít phút nhé!", null, null);
             } else {
                 System.err.println("Gemini API Error: " + response.body());
-                return "Xin lỗi, hiện tại tôi không thể trả lời. (Lỗi từ server AI)";
+                return new ChatResponse("Xin lỗi, hiện tại tôi không thể trả lời. (Lỗi từ server AI)", null, null);
             }
         } catch (Exception e) {
             e.printStackTrace();
-            return "Xin lỗi, đã xảy ra sự cố kết nối với hệ thống AI.";
+            return new ChatResponse("Xin lỗi, đã xảy ra sự cố kết nối với hệ thống AI.", null, null);
         }
     }
 }

@@ -87,9 +87,49 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ),
               ],
             ),
-            child: _buildTextComposer(),
+            child: Column(
+              children: [
+                _buildQuickPrompts(ref.watch(chatContextProvider)),
+                _buildTextComposer(),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildQuickPrompts(String currentScreen) {
+    List<String> prompts = [];
+    if (currentScreen.contains('Lịch hẹn') || currentScreen.contains('PT')) {
+      prompts = ["Xem danh sách PT ở đâu?", "Thuê PT giá bao nhiêu?", "Đổi PT như nào?"];
+    } else if (currentScreen.contains('Gói tập') || currentScreen.contains('Tài khoản')) {
+      prompts = ["Gói của tôi bao giờ hết hạn?", "Nâng cấp gói thế nào?", "Làm sao để bảo lưu gói tập?"];
+    } else if (currentScreen.contains('Lịch sử')) {
+      prompts = ["Phân tích InBody gần nhất của tôi", "Tôi nên tập ngực hay lưng vào hôm nay?"];
+    } else {
+      prompts = ["Có những gói tập nào?", "Hướng dẫn sử dụng app", "Quét mã QR ở đâu?"];
+    }
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        itemCount: prompts.length,
+        itemBuilder: (context, index) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: ActionChip(
+              label: Text(prompts[index], style: const TextStyle(fontSize: 13, color: AppTheme.primary)),
+              onPressed: () => _handleSubmitted(prompts[index]),
+              backgroundColor: const Color(0xFFF4F5F7),
+              side: BorderSide(color: AppTheme.primary.withOpacity(0.3)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            ),
+          );
+        },
       ),
     );
   }
