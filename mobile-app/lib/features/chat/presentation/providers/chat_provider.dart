@@ -50,7 +50,7 @@ class ChatNotifier extends Notifier<ChatState> {
     return ChatState(
       messages: [
         ChatMessage(
-          text: 'Xin chào! Tôi là trợ lý AI của phòng Gym. Tôi có thể giúp gì cho bạn hôm nay?',
+          text: 'Xin chào! Mình là Chuyên viên tư vấn ảo của PulseFit Gym. Mình có thể hỗ trợ tư vấn bảng giá, các gói tập và dịch vụ phòng tập cho bạn hôm nay!',
           isUser: false,
         ),
       ],
@@ -70,24 +70,34 @@ class ChatNotifier extends Notifier<ChatState> {
 
     try {
       final dio = ref.read(authRemoteDataSourceProvider);
-      final currentScreen = ref.read(chatContextProvider);
-      final contextualMessage = '[Ngữ cảnh: Đang ở màn hình $currentScreen] $text';
       
       // Build history. The state.messages is reversed (newest first), so we need to reverse it back for API
-      // Also we skip the very first message which is just added, and maybe the initial greeting.
-      final historyRaw = state.messages.skip(1).take(10).toList().reversed.where((m) => m.text != 'Xin chào! Tôi là trợ lý AI của phòng Gym. Tôi có thể giúp gì cho bạn hôm nay?').toList();
+      // Also we skip the very first message which is just added, and the initial greeting.
+      final historyRaw = state.messages
+          .skip(1)
+          .take(10)
+          .toList()
+          .reversed
+          .where((m) => !m.text.startsWith('Xin chào!'))
+          .toList();
       final history = historyRaw.map((m) => {
         'role': m.isUser ? 'user' : 'model',
         'text': m.text,
       }).toList();
 
+      final auth = ref.read(authProvider).value;
+      final isAuthenticated = auth?.isAuthenticated ?? false;
+
       final responseData = await dio.post(
         '/api/v1/chat',
         data: {
-          'message': contextualMessage,
+          'message': text.trim(),
           'history': history,
         },
-        options: Options(receiveTimeout: const Duration(seconds: 60)),
+        options: Options(
+          receiveTimeout: const Duration(seconds: 60),
+          extra: isAuthenticated ? null : {'skipAuth': true},
+        ),
       );
 
       final replyText = responseData['reply'] as String;

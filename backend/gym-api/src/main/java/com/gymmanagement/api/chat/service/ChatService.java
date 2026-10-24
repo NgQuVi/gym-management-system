@@ -1,111 +1,103 @@
 package com.gymmanagement.api.chat.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.genai.Client;
+import com.google.genai.types.Content;
+import com.google.genai.types.GenerateContentConfig;
+import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.Part;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
+import com.gymmanagement.api.membership.entity.MembershipPackage;
+import com.gymmanagement.api.membership.entity.PackageStatus;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
-import com.gymmanagement.api.membership.entity.PackageStatus;
 import com.gymmanagement.api.chat.dto.ChatResponse;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.text.Normalizer;
-import java.util.Comparator;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ChatService {
 
-    @Value("${gemini.api.key:}")
-    private String geminiApiKey;
-
-    @Value("${gemini.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent}")
-    private String geminiApiUrl;
-
+    private final Client genAiClient;
+    private final String modelName;
     private final MemberRepository memberRepository;
     private final MemberSubscriptionRepository subscriptionRepository;
     private final MembershipPackageRepository packageRepository;
     private final FaqKnowledgeService faqKnowledgeService;
-    private final ObjectMapper objectMapper;
-    private final HttpClient httpClient;
 
     private static final String SYSTEM_KNOWLEDGE = """
-            Bạn là trợ lý ảo AI thông minh của hệ thống Gym Management System (ứng dụng di động dành cho Hội viên).
-            Nhiệm vụ của bạn là hỗ trợ hội viên giải đáp các thắc mắc về phòng gym, gói tập, lịch sử sử dụng, và HƯỚNG DẪN SỬ DỤNG APP.
+            Bạn là Chuyên viên tư vấn ảo của hệ thống phòng gym PulseFit.
+            Nhiệm vụ trọng tâm của bạn là tư vấn các gói tập, báo giá, thời hạn, ưu đãi, dịch vụ phòng gym và hỗ trợ khách hàng đăng ký hội viên mới.
             
-            --- HƯỚNG DẪN SỬ DỤNG ỨNG DỤNG CHO HỘI VIÊN ---
-            1. Check-in / Check-out: Hội viên nhấn nút "Check-in / Out" màu xanh ở dưới cùng màn hình Trang chủ để quét mã QR tại quầy lễ tân.
-            2. Xem thông tin gói tập & Bảo lưu: Vào tab "Tài khoản" -> Chọn "Gói tập của tôi" để xem hoặc yêu cầu bảo lưu (Hold) thẻ.
-            3. Mua gói tập mới: Vào mục "Tiện ích" trên Trang chủ -> "Gói tập", hoặc tab "Tài khoản" -> "Mua gói tập".
-            4. Đặt lịch PT: Nhấn vào tab "PT" ở thanh menu dưới cùng -> Chọn PT muốn tập -> Nhấn "Đặt lịch". Hoặc vào "Tiện ích" -> "Chọn PT".
-            5. Xem lịch sử tập luyện / Đo lường: Vào "Tiện ích" -> Chọn "Lịch sử tập" hoặc "Đo lường" (chỉ số cơ thể, cân nặng).
-            6. Xem lịch hẹn: Vào tab "Lịch hẹn" để xem các buổi tập PT đã đặt.
-            
-            Hãy trả lời bằng tiếng Việt, ngắn gọn, súc tích, lịch sự và thân thiện. Không được bịa đặt tính năng không có trong hướng dẫn.
+            --- NGUYÊN TẮC QUAN TRỌNG VỀ PHẠM VI TƯ VẤN ---
+            1. Bạn là Chatbot TƯ VẤN (tư vấn gói tập, giá dịch vụ, thông tin phòng tập, quyền lợi).
+            2. Giờ mở cửa của phòng gym PulseFit: Mở cửa từ 5g30 sáng đến 23g khuya tất cả các ngày trong tuần (kể cả ngày lễ). Khi khách hỏi về giờ mở cửa/đóng cửa, luôn trả lời từ 5g30 sáng đến 23g khuya.
+            3. Bạn KHÔNG hỗ trợ hướng dẫn chi tiết các thao tác nghiệp vụ nội bộ của app (như đặt lịch PT, xem số buổi còn lại, hủy lịch PT, quét mã QR check-in/out, bảo lưu thẻ).
+            4. Nếu khách hàng hỏi về các thao tác hoặc tính năng nội bộ trong app (đặt lịch PT, xem số buổi còn lại, xem gói tập cá nhân, bảo lưu thẻ...):
+               Hãy giải thích rằng đây là các tính năng dành cho Hội viên chính thức và yêu cầu người dùng phải ĐĂNG NHẬP vào ứng dụng để sử dụng.
+            5. Trả lời bằng tiếng Việt, ngắn gọn, súc tích (từ 2 - 4 câu), lịch sự, thân thiện và trung thực theo dữ liệu hệ thống.
             """;
 
-    public ChatService(MemberRepository memberRepository,
+    public ChatService(@org.springframework.lang.Nullable Client genAiClient,
+                       @Qualifier("geminiModelName") String modelName,
+                       MemberRepository memberRepository,
                        MemberSubscriptionRepository subscriptionRepository,
                        MembershipPackageRepository packageRepository,
-                       FaqKnowledgeService faqKnowledgeService,
-                       ObjectMapper objectMapper) {
+                       FaqKnowledgeService faqKnowledgeService) {
+        this.genAiClient = genAiClient;
+        this.modelName = modelName;
         this.memberRepository = memberRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.packageRepository = packageRepository;
         this.faqKnowledgeService = faqKnowledgeService;
-        this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newHttpClient();
     }
 
     @Transactional(readOnly = true)
     public ChatResponse getAiResponse(UUID accountId, String userMessage, List<com.gymmanagement.api.chat.dto.ChatRequest.HistoryItem> history) {
-        Member member = memberRepository.findByAccountId(accountId).orElse(null);
+        Member member = accountId != null ? memberRepository.findByAccountId(accountId).orElse(null) : null;
         var activePackages = packageRepository.findByStatusOrderByNameAsc(PackageStatus.ACTIVE);
         var subscriptionOpt = member == null
                 ? java.util.Optional.<MemberSubscription>empty()
                 : subscriptionRepository.findFirstByMemberIdAndStatusOrderByEndDateDesc(member.getId(), SubscriptionStatus.ACTIVE);
 
-        var deterministicReply = deterministicReply(userMessage, activePackages, subscriptionOpt.orElse(null));
+        // Tầng 1: Deterministic — chỉ giữ lại các thao tác nhanh về app, không chặn câu hỏi tư vấn
+        var deterministicReply = deterministicReply(userMessage, subscriptionOpt.orElse(null));
         if (deterministicReply != null) return new ChatResponse(deterministicReply, null, null);
 
-        var faqAnswer = faqKnowledgeService.findAnswer(userMessage);
-        if (faqAnswer.isPresent()) return new ChatResponse(faqAnswer.get(), null, null);
+        // Tầng 2 (Thay thế FAQ cũ): Toàn bộ tri thức nghiệp vụ đã được chuyển vào prompts/Context.md
+        // để Gemini AI phân tích câu hỏi và trả lời thông minh, tự nhiên theo đúng ngữ cảnh thực tế.
 
-        if (geminiApiKey == null || geminiApiKey.isBlank() || "YOUR_GEMINI_API_KEY".equals(geminiApiKey)) {
-            return new ChatResponse("Mình có thể hỗ trợ về gói tập, PT, bảo lưu và QR. "
-                    + "Với câu hỏi cần tư vấn mở, trợ lý AI hiện chưa được cấu hình.", null, null);
-        }
-
+        // Tầng 3: Google Gen AI SDK — tư vấn thông minh dựa trên dữ liệu DB và Context.md
+        // Xây dựng System Instruction kết hợp quy tắc + dữ liệu gói tập từ DB + thông tin hội viên
         StringBuilder contextBuilder = new StringBuilder(SYSTEM_KNOWLEDGE)
                 .append("\n\n")
                 .append(ChatbotScenario.RULES);
 
-        contextBuilder.append("\n--- DANH SÁCH CÁC GÓI TẬP ĐANG BÁN ---\n");
+        // Phase 2 - Step 2.2: Context Builder — nạp dữ liệu gói tập từ DB
+        contextBuilder.append("\n--- DANH SÁCH CÁC GÓI TẬP ĐANG BÁN (DỮ LIỆU THỰC TẾ TỪ DATABASE) ---\n");
         if (activePackages.isEmpty()) {
             contextBuilder.append("- Hiện tại chưa có gói tập nào đang mở bán.\n");
         } else {
             for (var pkg : activePackages) {
-                contextBuilder.append("- ").append(pkg.getName())
-                              .append(" (").append(pkg.getDurationDays()).append(" ngày)")
-                              .append(": Giá ").append(pkg.getPrice()).append(" VNĐ. ")
-                              .append("Mô tả: ").append(pkg.getDescription()).append("\n");
+                contextBuilder.append("- **").append(pkg.getName()).append("** (Mã: ").append(pkg.getPackageCode()).append(")\n")
+                              .append("  + Giá: ").append(formatPrice(pkg.getPrice())).append("\n")
+                              .append("  + Thời hạn: ").append(pkg.getDurationDays()).append(" ngày\n")
+                              .append("  + Số buổi PT đi kèm: ").append(pkg.getPtSessionsIncluded()).append(" buổi\n")
+                              .append("  + Chi tiết quyền lợi: ").append(pkg.getDescription()).append("\n\n");
             }
         }
 
+        // Phase 2 - Step 2.3: Thông tin hội viên hiện tại
         if (member != null) {
             contextBuilder.append("\n--- THÔNG TIN HỘI VIÊN ĐANG CHAT ---\n");
             contextBuilder.append("- Tên hội viên: ").append(member.getFullName()).append("\n");
@@ -119,127 +111,144 @@ public class ChatService {
             }
         }
 
-        return callGeminiApi(contextBuilder.toString(), userMessage, history);
+        return callGeminiSdk(contextBuilder.toString(), userMessage, history, activePackages);
     }
 
-    private ChatResponse callGeminiApi(String systemInstruction, String userMessage, List<com.gymmanagement.api.chat.dto.ChatRequest.HistoryItem> history) {
+    /**
+     * Gọi Google Gemini API thông qua SDK chính thức com.google.genai.
+     * System Instruction được tách riêng hoàn toàn khỏi contents người dùng
+     * để ngăn chặn Prompt Injection.
+     */
+    private ChatResponse callGeminiSdk(String systemInstructionText, String userMessage,
+                                       List<com.gymmanagement.api.chat.dto.ChatRequest.HistoryItem> history,
+                                       List<MembershipPackage> activePackages) {
+        // Kiểm tra Client có khả dụng không (API Key có được cấu hình không)
+        if (genAiClient == null) {
+            return buildFallbackPackageAdvice(activePackages, userMessage);
+        }
+
         try {
-            java.util.ArrayList<Map<String, Object>> contents = new java.util.ArrayList<>();
-            
-            // Convert history to Gemini API format
-            if (history != null) {
-                for (var item : history) {
-                    Map<String, Object> historyPart = new HashMap<>();
-                    historyPart.put("text", item.text());
-                    Map<String, Object> historyContent = new HashMap<>();
-                    historyContent.put("role", "user".equals(item.role()) ? "user" : "model");
-                    historyContent.put("parts", List.of(historyPart));
-                    contents.add(historyContent);
-                }
-            }
-            
-            Map<String, Object> part = new HashMap<>();
-            part.put("text", userMessage);
-            Map<String, Object> content = new HashMap<>();
-            content.put("role", "user");
-            content.put("parts", List.of(part));
-            contents.add(content);
-
-            Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("contents", contents);
-            requestBody.put("system_instruction", Map.of(
-                    "parts", List.of(Map.of("text", systemInstruction))));
-
-            String jsonBody = objectMapper.writeValueAsString(requestBody);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(geminiApiUrl + "?key=" + geminiApiKey))
-                    .header("Content-Type", "application/json")
-                    .timeout(java.time.Duration.ofSeconds(60))
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+            // 1. Tạo System Instruction sử dụng Content + Part (chuẩn SDK)
+            Content systemInstruction = Content.builder()
+                    .parts(List.of(Part.fromText(systemInstructionText)))
                     .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            GenerateContentConfig config = GenerateContentConfig.builder()
+                    .systemInstruction(systemInstruction)
+                    .temperature(0.5f)
+                    .maxOutputTokens(350)
+                    .build();
 
-            if (response.statusCode() == 200) {
-                JsonNode rootNode = objectMapper.readTree(response.body());
-                String rawText = rootNode.path("candidates").get(0)
-                        .path("content").path("parts").get(0)
-                        .path("text").asText();
-                
-                return new ChatResponse(rawText, null, null);
-            } else if (response.statusCode() == 503) {
-                System.err.println("Gemini API Overloaded (503): " + response.body());
-                return new ChatResponse("Trợ lý AI đang bận. Bạn vui lòng thử lại sau ít phút hoặc liên hệ lễ tân để được hỗ trợ.", null, null);
-            } else {
-                System.err.println("Gemini API Error: " + response.body());
-                return new ChatResponse("Mình chưa thể xử lý câu hỏi này lúc này. Bạn vui lòng thử lại hoặc liên hệ lễ tân để được hỗ trợ.", null, null);
+            // 2. Xây dựng danh sách Contents (lịch sử chat + tin nhắn hiện tại)
+            List<Content> contents = new ArrayList<>();
+            if (history != null) {
+                for (var item : history) {
+                    contents.add(Content.builder()
+                            .role("user".equals(item.role()) ? "user" : "model")
+                            .parts(List.of(Part.fromText(item.text())))
+                            .build());
+                }
             }
+            contents.add(Content.builder()
+                    .role("user")
+                    .parts(List.of(Part.fromText(userMessage)))
+                    .build());
+
+            // 3. Gọi model thông qua SDK
+            GenerateContentResponse response = genAiClient.models.generateContent(
+                    modelName,
+                    contents,
+                    config
+            );
+
+            String replyText = response.text();
+            if (replyText == null || replyText.isBlank()) {
+                return buildFallbackPackageAdvice(activePackages, userMessage);
+            }
+
+            return new ChatResponse(replyText, null, null);
+
         } catch (Exception e) {
+            System.err.println("Google Gen AI SDK Error: " + e.getMessage());
             e.printStackTrace();
-            return new ChatResponse("Mình chưa thể kết nối trợ lý AI. Bạn vui lòng thử lại hoặc liên hệ lễ tân để được hỗ trợ.", null, null);
+            return buildFallbackPackageAdvice(activePackages, userMessage);
         }
     }
 
-    private String deterministicReply(
-            String message,
-            List<com.gymmanagement.api.membership.entity.MembershipPackage> packages,
-            MemberSubscription subscription) {
-        String query = normalize(message);
-        if (hasAny(query, "xin chao", "chao", "hello", "ban giup duoc gi", "tu van")) {
-            return "Chào bạn! Mình có thể hỗ trợ về gói tập, đặt lịch PT, bảo lưu, QR ra vào và lịch sử tập trên PulseFit. Bạn đang cần hỗ trợ mục nào?";
+    /**
+     * Phase 5 - Cơ chế Fallback: Khi AI không khả dụng, tự động render
+     * bảng giá gói tập từ Database để trả lời hội viên.
+     */
+    private ChatResponse buildFallbackPackageAdvice(List<MembershipPackage> packages, String userMessage) {
+        if (packages == null || packages.isEmpty()) {
+            return new ChatResponse("Mình có thể hỗ trợ về gói tập, PT, bảo lưu và QR. "
+                    + "Hệ thống tư vấn AI hiện chưa được cấu hình. Bạn vui lòng liên hệ lễ tân để được hỗ trợ.", null, null);
         }
-        if (hasAny(query, "huy goi", "huy the", "khong dung goi nua")) {
-            return "Bạn mở Tài khoản > Hủy gói tập, đọc thông báo và xác nhận nếu muốn tiếp tục. Nếu chỉ tạm nghỉ, bạn có thể dùng tính năng Bảo lưu. Chính sách hoàn tiền cần lễ tân xác nhận.";
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Hệ thống tư vấn AI đang bận. Dưới đây là **bảng giá và chi tiết các gói tập** hiện có tại phòng gym để bạn tham khảo:\n\n");
+
+        for (var pkg : packages) {
+            sb.append("**").append(pkg.getName()).append("**\n")
+              .append("- Giá: ").append(formatPrice(pkg.getPrice())).append("\n")
+              .append("- Thời hạn: ").append(pkg.getDurationDays()).append(" ngày\n")
+              .append("- Số buổi PT: ").append(pkg.getPtSessionsIncluded()).append(" buổi\n")
+              .append("- Mô tả: ").append(pkg.getDescription()).append("\n\n");
         }
-        if (hasAny(query, "bao luu", "tam nghi", "di cong tac")) {
-            return "Bạn vào Tài khoản > Bảo lưu gói tập hoặc Trang chủ > Bảo lưu, chọn ngày và lý do rồi gửi yêu cầu. Mỗi yêu cầu tối đa 3 tháng; đơn cần quản trị viên duyệt và chưa làm gói dừng ngay.";
+
+        sb.append("Bạn vui lòng liên hệ lễ tân để được tư vấn chuyên sâu hơn nhé!");
+        return new ChatResponse(sb.toString(), null, null);
+    }
+
+    /**
+     * Phase 3 — Deterministic Reply: Chỉ giữ lại các hướng dẫn thao tác app nhanh.
+     * ĐÃ LOẠI BỎ: Bắt từ khóa "goi nao", "danh sach goi", "bang gia", "gia goi", "goi tap"
+     * và logic extractBudget() để nhường toàn quyền tư vấn gói tập cho Gemini AI.
+     */
+    private String deterministicReply(String message, MemberSubscription subscription) {
+        String cleanMessage = message.replaceAll("\\[[^\\]]*\\]", "").trim();
+        String query = normalize(cleanMessage);
+
+        // Câu hỏi về giờ mở cửa, đóng cửa, thời gian hoạt động
+        if (hasAny(query, "mo cua", "dong cua", "gio mo", "gio dong", "gio hoat dong", "gio tap", "may gio", "gio lam viec")) {
+            return "Phòng gym PulseFit mở cửa từ 5g30 sáng đến 23g khuya tất cả các ngày trong tuần (kể cả ngày lễ) bạn nhé!";
+        }
+
+        // Nếu người dùng hỏi về gói tập, danh sách gói, giá cả, chi phí -> nhường 100% cho AI tư vấn từ DB!
+        if (hasAny(query, "goi", "gia", "phi", "bao nhieu", "danh sach", "co nhung", "dang ban", "tu van")) {
+            return null;
+        }
+
+        if (hasAny(query, "xin chao", "chao", "hello", "ban giup duoc gi")) {
+            return "Chào bạn! Mình là Trợ lý tư vấn của PulseFit Gym. Mình có thể hỗ trợ tư vấn các gói tập, báo giá và thông tin dịch vụ phòng tập. Bạn đang quan tâm đến gói tập nào bên mình?";
+        }
+        if (hasAny(query, "dat pt", "dat lich pt", "book pt", "huy lich", "huy buoi", "doi lich", "doi pt")) {
+            return "Tính năng đặt và quản lý lịch tập với Huấn luyện viên (PT) dành riêng cho Hội viên trong ứng dụng. Bạn vui lòng **Đăng nhập** vào tài khoản để sử dụng tính năng này nhé!";
+        }
+        if (hasAny(query, "so buoi con lai", "con bao nhieu buoi", "con may buoi", "so buoi pt")) {
+            return "Để kiểm tra số buổi tập PT còn lại, bạn vui lòng **Đăng nhập** vào tài khoản trên ứng dụng và kiểm tra tại mục Tài khoản > Gói tập của tôi nhé!";
         }
         if (hasAny(query, "qr", "check in", "check-in", "check out", "check-out")) {
-            return "Bạn mở Trang chủ > Check-in / Out để lấy QR. Mã có hiệu lực 30 giây, dùng một lần; tạo mã mới sẽ vô hiệu mã cũ. QR không trừ lượt PT.";
+            return "Mã QR ra vào phòng tập dành cho Hội viên đang có gói tập kích hoạt. Bạn vui lòng **Đăng nhập** vào ứng dụng để lấy mã QR tại Trang chủ nhé!";
         }
-        if (hasAny(query, "huy lich", "huy buoi", "doi lich", "doi pt")) {
-            return "Bạn có thể hủy lịch đang chờ hoặc đã xác nhận trước giờ bắt đầu ít nhất 60 phút tại Lịch hẹn. Hủy hợp lệ không trừ lượt PT. Hệ thống chưa đổi lịch trực tiếp; hãy hủy lịch cũ nếu đủ điều kiện rồi đặt lịch mới.";
-        }
-        if (hasAny(query, "dat pt", "dat lich", "book pt")) {
-            return "Bạn vào PT, chọn huấn luyện viên và khung giờ khả dụng rồi gửi yêu cầu. Lịch sẽ chờ PT xác nhận. Bạn cần gói còn hiệu lực, còn lượt PT và không trùng lịch.";
+        if (hasAny(query, "bao luu", "tam nghi", "di cong tac", "huy the")) {
+            return "Yêu cầu bảo lưu hoặc hủy gói tập là tính năng trong ứng dụng dành cho Hội viên. Bạn hãy **Đăng nhập** vào tài khoản và vào mục Tài khoản để gửi yêu cầu nhé!";
         }
         if (hasAny(query, "goi cua toi", "goi dang dung", "het han khi nao", "han su dung")) {
-            if (subscription == null) return "Hiện hệ thống chưa tìm thấy gói đang hoạt động của bạn. Bạn có thể xem Gói tập tại Tài khoản hoặc chọn mua gói mới.";
-            return "Bạn đang dùng gói %s, từ %s đến %s. Bạn cũng có thể xem chi tiết tại Tài khoản > Gói tập hiện tại."
+            if (subscription == null) {
+                return "Bạn cần **Đăng nhập** vào tài khoản Hội viên để kiểm tra gói tập cá nhân. Nếu bạn chưa có gói tập, mình có thể tư vấn bảng giá gói tập cho bạn ngay nhé!";
+            }
+            return "Bạn đang dùng gói %s, từ %s đến %s. Bạn cũng có thể xem chi tiết tại mục Tài khoản sau khi đăng nhập."
                     .formatted(subscription.getMembershipPackage().getName(), subscription.getStartDate(), subscription.getEndDate());
         }
-        BigDecimal budget = extractBudget(query);
-        if (budget != null) {
-            var matches = packages.stream().filter(item -> item.getPrice().compareTo(budget) <= 0).toList();
-            if (matches.isEmpty()) return "Với ngân sách %s, hiện chưa có gói đang mở bán phù hợp. Gói thấp nhất là %s."
-                    .formatted(formatPrice(budget), packageSummary(packages.stream().min(Comparator.comparing(item -> item.getPrice())).stream().toList()));
-            return "Với ngân sách %s, bạn có thể cân nhắc: %s. Bạn ưu tiên thời hạn hay số buổi PT?"
-                    .formatted(formatPrice(budget), packageSummary(matches));
-        }
-        if (hasAny(query, "goi nao", "danh sach goi", "bang gia", "gia goi", "goi tap")) {
-            return packages.isEmpty() ? "Hiện chưa có gói tập nào đang mở bán." : "Các gói đang mở bán: " + packageSummary(packages) + ". Bạn muốn so sánh gói nào?";
-        }
-        if (hasAny(query, "dia chi", "hotline", "gio mo cua", "dong cua", "ngay le")) {
-            return "Mình chưa có thông tin liên hệ hoặc giờ hoạt động chính thức đã được xác nhận. Bạn hãy hỏi lễ tân trước khi đến.";
+        if (hasAny(query, "dia chi", "hotline", "ngay le")) {
+            return "PulseFit Gym mở cửa từ 5g30 sáng đến 23g khuya tất cả các ngày trong tuần (kể cả ngày lễ). Quầy lễ tân luôn sẵn sàng hỗ trợ bạn trực tiếp tại cơ sở!";
         }
         return null;
     }
 
-    private BigDecimal extractBudget(String query) {
-        var matcher = java.util.regex.Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*(tr|trieu|m)\\b").matcher(query);
-        if (!matcher.find()) return null;
-        return new BigDecimal(matcher.group(1).replace(',', '.')).multiply(BigDecimal.valueOf(1_000_000));
-    }
-
-    private String packageSummary(List<com.gymmanagement.api.membership.entity.MembershipPackage> packages) {
-        return packages.stream().map(item -> "%s (%s, %d ngày, %d buổi PT)".formatted(
-                item.getName(), formatPrice(item.getPrice()), item.getDurationDays(), item.getPtSessionsIncluded()))
-                .reduce((left, right) -> left + "; " + right).orElse("chưa có gói");
-    }
-
     private String formatPrice(BigDecimal amount) {
-        return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0fđ", amount);
+        return String.format(Locale.forLanguageTag("vi-VN"), "%,.0fđ", amount);
     }
 
     private boolean hasAny(String value, String... keywords) {
@@ -249,6 +258,6 @@ public class ChatService {
 
     private String normalize(String value) {
         return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(java.util.Locale.ROOT).trim();
+                .toLowerCase(Locale.ROOT).trim();
     }
 }

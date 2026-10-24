@@ -77,55 +77,38 @@
     {
       "id": "CH009",
       "title": "Xem các gói tập",
-      "examples": [
-        "Có những gói nào?",
-        "Xem bảng giá ở đâu?"
-      ],
+      "examples": [],
       "answer": "Bạn mở ‘Trang chủ’ → ‘Gói tập’ để xem danh sách. Mỗi gói có tên, giá, thời gian sử dụng, mô tả và số buổi PT đi kèm."
     },
     {
       "id": "CH010",
       "title": "Hỏi giá một gói",
-      "examples": [
-        "Gói này bao nhiêu tiền?",
-        "Giá gói {tên gói}?"
-      ],
-      "answer": "Standard có giá 4.990.000đ cho 90 ngày và 10 buổi PT; Premium có giá 10.990.000đ cho 180 ngày và 60 buổi PT; VIP Member có giá 19.990.000đ cho 365 ngày và 120 buổi PT. Bạn muốn xem chi tiết gói nào?"
+      "examples": [],
+      "answer": "Bạn có thể xem giá chi tiết từng gói tại mục Gói tập trên ứng dụng, hoặc hỏi trợ lý AI để được tư vấn theo nhu cầu của bạn."
     },
     {
       "id": "CH011",
       "title": "Người mới nên chọn gói nào",
-      "examples": [
-        "Tôi mới tập, chọn gói nào?",
-        "Tư vấn gói phù hợp"
-      ],
+      "examples": [],
       "answer": "Bạn muốn tự tập hay có PT hướng dẫn? Bạn dự định sử dụng trong bao lâu và ngân sách khoảng bao nhiêu để mình hỗ trợ so sánh gói?"
     },
     {
       "id": "CH012",
       "title": "Muốn tập với PT",
-      "examples": [
-        "Muốn có người hướng dẫn",
-        "Gói nào có PT?"
-      ],
+      "examples": [],
       "answer": "Bạn nên xem các gói có số buổi PT đi kèm. Sau khi có gói đang hoạt động và còn lượt PT khả dụng, bạn có thể chọn PT và gửi yêu cầu đặt lịch trong ứng dụng."
     },
     {
       "id": "CH013",
       "title": "Tìm gói theo ngân sách",
-      "examples": [
-        "Có gói dưới một triệu không?",
-        "Gói nào rẻ nhất?"
-      ],
-      "answer": "gói có giá thấp nhất là Standard: 4.990.000đ, sử dụng 90 ngày, gồm 10 buổi PT. Với ngân sách dưới mức này, hiện chưa có gói đang hoạt động phù hợp trong dữ liệu. Bạn muốn xem chi tiết hay so sánh với gói khác?"
+      "examples": [],
+      "answer": "Bạn có thể hỏi trợ lý AI để được tư vấn gói phù hợp theo ngân sách và nhu cầu của bạn."
     },
     {
       "id": "CH014",
       "title": "So sánh hai gói",
-      "examples": [
-        "Hai gói này khác gì nhau?"
-      ],
-      "answer": "Standard: 4.990.000đ, 90 ngày, 10 buổi PT. Premium: 10.990.000đ, 180 ngày, 60 buổi PT. VIP Member: 19.990.000đ, 365 ngày, 120 buổi PT. Bạn ưu tiên ngân sách, thời gian sử dụng hay số buổi PT?"
+      "examples": [],
+      "answer": "Bạn có thể hỏi trợ lý AI để được so sánh chi tiết các gói tập theo dữ liệu mới nhất từ hệ thống."
     },
     {
       "id": "CH015",
