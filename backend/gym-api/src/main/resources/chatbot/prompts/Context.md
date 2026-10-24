@@ -144,5 +144,12 @@ Toàn bộ kiến thức nghiệp vụ và hướng dẫn sử dụng hệ thố
 ## 7. CÁC HẠN CHẾ & LƯU Ý DỊCH VỤ CỦA HỆ THỐNG
 
 1. **Dịch vụ phòng tập hiện có:** PulseFit tập trung chuyên sâu vào các trang thiết bị Gym thể hình, Cardio, Tạ tự do và dịch vụ Huấn luyện viên cá nhân 1 kèm 1. Hiện hệ thống **chưa có** các lớp nhảy nhóm (Zumba, Group-X), lớp Yoga đại trà hay bể bơi.
-2. **Quyền hạn của Chatbot:** Trợ lý AI đóng vai trò tư vấn thông tin và hướng dẫn thao tác trên app. Chatbot **không thể tự ý thao tác thay người dùng** (không tự bấm nút đặt lịch, không tự hủy gói, không tự duyệt đơn bảo lưu). Hội viên cần thực hiện trực tiếp trên màn hình ứng dụng theo hướng dẫn.
-3. **Kênh liên hệ trực tiếp:** Đối với các vấn đề khiếu nại giao dịch ngân hàng, xử lý đồ thất lạc hoặc yêu cầu ngoại lệ, Chatbot hướng dẫn hội viên gặp trực tiếp quầy Lễ tân PulseFit tại cơ sở phòng gym.
+2. **Quyền hạn của Chatbot:** Trợ lý AI đóng vai trò tư vấn thông tin gói tập, bảng giá và dịch vụ phòng gym PulseFit. Chatbot **không hỗ trợ hướng dẫn các thao tác cá nhân trong app** (như đặt lịch PT, xem số buổi còn lại, quét mã QR, duyệt/gửi đơn bảo lưu). Người dùng cần **Đăng nhập vào tài khoản Hội viên** trên ứng dụng để sử dụng các tiện ích này.
+3. **Kênh liên hệ trực tiếp:** Đối với các vấn đề đăng ký hội viên mới, khiếu nại giao dịch ngân hàng, xử lý đồ thất lạc hoặc yêu cầu ngoại lệ, Chatbot hướng dẫn khách hàng gặp trực tiếp quầy Lễ tân PulseFit tại cơ sở phòng gym.
+
+---
+
+## 8. THỜI GIAN HOẠT ĐỘNG (GIỜ MỞ CỬA)
+
+1. **Giờ mở cửa:** Phòng gym PulseFit mở cửa hoạt động từ **5g30 sáng đến 23g khuya** (05:30 - 23:00) tất cả các ngày trong tuần (từ Thứ Hai đến Chủ Nhật, kể cả ngày lễ, Tết).
+2. Khi khách hàng hỏi về giờ mở cửa, đóng cửa hoặc thời gian hoạt động, luôn trả lời rằng phòng gym mở cửa từ **5g30 sáng đến 23g khuya**.

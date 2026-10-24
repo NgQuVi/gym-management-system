@@ -36,18 +36,16 @@ public class ChatService {
     private final FaqKnowledgeService faqKnowledgeService;
 
     private static final String SYSTEM_KNOWLEDGE = """
-            Bạn là trợ lý ảo AI thông minh của hệ thống Gym Management System (ứng dụng di động dành cho Hội viên).
-            Nhiệm vụ của bạn là hỗ trợ hội viên giải đáp các thắc mắc về phòng gym, gói tập, lịch sử sử dụng, và HƯỚNG DẪN SỬ DỤNG APP.
+            Bạn là Chuyên viên tư vấn ảo của hệ thống phòng gym PulseFit.
+            Nhiệm vụ trọng tâm của bạn là tư vấn các gói tập, báo giá, thời hạn, ưu đãi, dịch vụ phòng gym và hỗ trợ khách hàng đăng ký hội viên mới.
             
-            --- HƯỚNG DẪN SỬ DỤNG ỨNG DỤNG CHO HỘI VIÊN ---
-            1. Check-in / Check-out: Hội viên nhấn nút "Check-in / Out" màu xanh ở dưới cùng màn hình Trang chủ để quét mã QR tại quầy lễ tân.
-            2. Xem thông tin gói tập & Bảo lưu: Vào tab "Tài khoản" -> Chọn "Gói tập của tôi" để xem hoặc yêu cầu bảo lưu (Hold) thẻ.
-            3. Mua gói tập mới: Vào mục "Tiện ích" trên Trang chủ -> "Gói tập", hoặc tab "Tài khoản" -> "Mua gói tập".
-            4. Đặt lịch PT: Nhấn vào tab "PT" ở thanh menu dưới cùng -> Chọn PT muốn tập -> Nhấn "Đặt lịch". Hoặc vào "Tiện ích" -> "Chọn PT".
-            5. Xem lịch sử tập luyện / Đo lường: Vào "Tiện ích" -> Chọn "Lịch sử tập" hoặc "Đo lường" (chỉ số cơ thể, cân nặng).
-            6. Xem lịch hẹn: Vào tab "Lịch hẹn" để xem các buổi tập PT đã đặt.
-            
-            Hãy trả lời bằng tiếng Việt, ngắn gọn, súc tích, lịch sự và thân thiện. Không được bịa đặt tính năng không có trong hướng dẫn.
+            --- NGUYÊN TẮC QUAN TRỌNG VỀ PHẠM VI TƯ VẤN ---
+            1. Bạn là Chatbot TƯ VẤN (tư vấn gói tập, giá dịch vụ, thông tin phòng tập, quyền lợi).
+            2. Giờ mở cửa của phòng gym PulseFit: Mở cửa từ 5g30 sáng đến 23g khuya tất cả các ngày trong tuần (kể cả ngày lễ). Khi khách hỏi về giờ mở cửa/đóng cửa, luôn trả lời từ 5g30 sáng đến 23g khuya.
+            3. Bạn KHÔNG hỗ trợ hướng dẫn chi tiết các thao tác nghiệp vụ nội bộ của app (như đặt lịch PT, xem số buổi còn lại, hủy lịch PT, quét mã QR check-in/out, bảo lưu thẻ).
+            4. Nếu khách hàng hỏi về các thao tác hoặc tính năng nội bộ trong app (đặt lịch PT, xem số buổi còn lại, xem gói tập cá nhân, bảo lưu thẻ...):
+               Hãy giải thích rằng đây là các tính năng dành cho Hội viên chính thức và yêu cầu người dùng phải ĐĂNG NHẬP vào ứng dụng để sử dụng.
+            5. Trả lời bằng tiếng Việt, ngắn gọn, súc tích (từ 2 - 4 câu), lịch sự, thân thiện và trung thực theo dữ liệu hệ thống.
             """;
 
     public ChatService(@org.springframework.lang.Nullable Client genAiClient,
@@ -66,7 +64,7 @@ public class ChatService {
 
     @Transactional(readOnly = true)
     public ChatResponse getAiResponse(UUID accountId, String userMessage, List<com.gymmanagement.api.chat.dto.ChatRequest.HistoryItem> history) {
-        Member member = memberRepository.findByAccountId(accountId).orElse(null);
+        Member member = accountId != null ? memberRepository.findByAccountId(accountId).orElse(null) : null;
         var activePackages = packageRepository.findByStatusOrderByNameAsc(PackageStatus.ACTIVE);
         var subscriptionOpt = member == null
                 ? java.util.Optional.<MemberSubscription>empty()
@@ -208,36 +206,44 @@ public class ChatService {
      * và logic extractBudget() để nhường toàn quyền tư vấn gói tập cho Gemini AI.
      */
     private String deterministicReply(String message, MemberSubscription subscription) {
-        String query = normalize(message);
+        String cleanMessage = message.replaceAll("\\[[^\\]]*\\]", "").trim();
+        String query = normalize(cleanMessage);
+
+        // Câu hỏi về giờ mở cửa, đóng cửa, thời gian hoạt động
+        if (hasAny(query, "mo cua", "dong cua", "gio mo", "gio dong", "gio hoat dong", "gio tap", "may gio", "gio lam viec")) {
+            return "Phòng gym PulseFit mở cửa từ 5g30 sáng đến 23g khuya tất cả các ngày trong tuần (kể cả ngày lễ) bạn nhé!";
+        }
+
+        // Nếu người dùng hỏi về gói tập, danh sách gói, giá cả, chi phí -> nhường 100% cho AI tư vấn từ DB!
+        if (hasAny(query, "goi", "gia", "phi", "bao nhieu", "danh sach", "co nhung", "dang ban", "tu van")) {
+            return null;
+        }
 
         if (hasAny(query, "xin chao", "chao", "hello", "ban giup duoc gi")) {
-            return "Chào bạn! Mình có thể hỗ trợ về gói tập, đặt lịch PT, bảo lưu, QR ra vào và lịch sử tập trên PulseFit. Bạn đang cần hỗ trợ mục nào?";
+            return "Chào bạn! Mình là Trợ lý tư vấn của PulseFit Gym. Mình có thể hỗ trợ tư vấn các gói tập, báo giá và thông tin dịch vụ phòng tập. Bạn đang quan tâm đến gói tập nào bên mình?";
         }
-        if (hasAny(query, "huy goi", "huy the", "khong dung goi nua")) {
-            return "Bạn mở Tài khoản > Hủy gói tập, đọc thông báo và xác nhận nếu muốn tiếp tục. Nếu chỉ tạm nghỉ, bạn có thể dùng tính năng Bảo lưu. Chính sách hoàn tiền cần lễ tân xác nhận.";
+        if (hasAny(query, "dat pt", "dat lich pt", "book pt", "huy lich", "huy buoi", "doi lich", "doi pt")) {
+            return "Tính năng đặt và quản lý lịch tập với Huấn luyện viên (PT) dành riêng cho Hội viên trong ứng dụng. Bạn vui lòng **Đăng nhập** vào tài khoản để sử dụng tính năng này nhé!";
         }
-        if (hasAny(query, "bao luu", "tam nghi", "di cong tac")) {
-            return "Bạn vào Tài khoản > Bảo lưu gói tập hoặc Trang chủ > Bảo lưu, chọn ngày và lý do rồi gửi yêu cầu. Mỗi yêu cầu tối đa 3 tháng; đơn cần quản trị viên duyệt và chưa làm gói dừng ngay.";
+        if (hasAny(query, "so buoi con lai", "con bao nhieu buoi", "con may buoi", "so buoi pt")) {
+            return "Để kiểm tra số buổi tập PT còn lại, bạn vui lòng **Đăng nhập** vào tài khoản trên ứng dụng và kiểm tra tại mục Tài khoản > Gói tập của tôi nhé!";
         }
         if (hasAny(query, "qr", "check in", "check-in", "check out", "check-out")) {
-            return "Bạn mở Trang chủ > Check-in / Out để lấy QR. Mã có hiệu lực 30 giây, dùng một lần; tạo mã mới sẽ vô hiệu mã cũ. QR không trừ lượt PT.";
+            return "Mã QR ra vào phòng tập dành cho Hội viên đang có gói tập kích hoạt. Bạn vui lòng **Đăng nhập** vào ứng dụng để lấy mã QR tại Trang chủ nhé!";
         }
-        if (hasAny(query, "huy lich", "huy buoi", "doi lich", "doi pt")) {
-            return "Bạn có thể hủy lịch đang chờ hoặc đã xác nhận trước giờ bắt đầu ít nhất 60 phút tại Lịch hẹn. Hủy hợp lệ không trừ lượt PT. Hệ thống chưa đổi lịch trực tiếp; hãy hủy lịch cũ nếu đủ điều kiện rồi đặt lịch mới.";
-        }
-        if (hasAny(query, "dat pt", "dat lich", "book pt")) {
-            return "Bạn vào PT, chọn huấn luyện viên và khung giờ khả dụng rồi gửi yêu cầu. Lịch sẽ chờ PT xác nhận. Bạn cần gói còn hiệu lực, còn lượt PT và không trùng lịch.";
+        if (hasAny(query, "bao luu", "tam nghi", "di cong tac", "huy the")) {
+            return "Yêu cầu bảo lưu hoặc hủy gói tập là tính năng trong ứng dụng dành cho Hội viên. Bạn hãy **Đăng nhập** vào tài khoản và vào mục Tài khoản để gửi yêu cầu nhé!";
         }
         if (hasAny(query, "goi cua toi", "goi dang dung", "het han khi nao", "han su dung")) {
-            if (subscription == null) return "Hiện hệ thống chưa tìm thấy gói đang hoạt động của bạn. Bạn có thể xem Gói tập tại Tài khoản hoặc chọn mua gói mới.";
-            return "Bạn đang dùng gói %s, từ %s đến %s. Bạn cũng có thể xem chi tiết tại Tài khoản > Gói tập hiện tại."
+            if (subscription == null) {
+                return "Bạn cần **Đăng nhập** vào tài khoản Hội viên để kiểm tra gói tập cá nhân. Nếu bạn chưa có gói tập, mình có thể tư vấn bảng giá gói tập cho bạn ngay nhé!";
+            }
+            return "Bạn đang dùng gói %s, từ %s đến %s. Bạn cũng có thể xem chi tiết tại mục Tài khoản sau khi đăng nhập."
                     .formatted(subscription.getMembershipPackage().getName(), subscription.getStartDate(), subscription.getEndDate());
         }
-        if (hasAny(query, "dia chi", "hotline", "gio mo cua", "dong cua", "ngay le")) {
-            return "Mình chưa có thông tin liên hệ hoặc giờ hoạt động chính thức đã được xác nhận. Bạn hãy hỏi lễ tân trước khi đến.";
+        if (hasAny(query, "dia chi", "hotline", "ngay le")) {
+            return "PulseFit Gym mở cửa từ 5g30 sáng đến 23g khuya tất cả các ngày trong tuần (kể cả ngày lễ). Quầy lễ tân luôn sẵn sàng hỗ trợ bạn trực tiếp tại cơ sở!";
         }
-        // KHÔNG còn bắt từ khóa "goi nao", "bang gia", "goi tap" hay extractBudget ở đây nữa.
-        // Mọi câu hỏi tư vấn gói dịch vụ sẽ được chuyển xuống AI xử lý.
         return null;
     }
 

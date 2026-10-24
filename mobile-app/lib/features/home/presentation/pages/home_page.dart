@@ -21,7 +21,6 @@ import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../membership/presentation/pages/membership_packages_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
-import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
 
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
@@ -358,10 +357,42 @@ class _Dashboard extends ConsumerWidget {
                   _Utility(
                     icon: Icons.smart_toy_outlined,
                     label: 'Trợ lý AI',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ChatPage()),
-                    ),
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          title: const Row(
+                            children: [
+                              Icon(Icons.smart_toy_outlined, color: AppTheme.primary),
+                              SizedBox(width: 8),
+                              Text(
+                                'Sắp ra mắt',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          content: const Text(
+                            'Tính năng Trợ lý AI Hướng dẫn sử dụng app đang được phát triển và sẽ sớm ra mắt trong các phiên bản tiếp theo!',
+                            style: TextStyle(fontSize: 14),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text(
+                                'Đã hiểu',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(width: 16),
                   _Utility(

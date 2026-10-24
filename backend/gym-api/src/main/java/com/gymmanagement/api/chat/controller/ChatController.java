@@ -28,11 +28,15 @@ public class ChatController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('MEMBER')")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Gửi tin nhắn cho AI Trợ lý")
+    @Operation(summary = "Gửi tin nhắn cho AI Trợ lý Tư vấn")
     public ChatResponse sendMessage(@Valid @RequestBody ChatRequest request, Authentication authentication) {
-        UUID accountId = UUID.fromString(authentication.getName());
+        UUID accountId = null;
+        if (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName())) {
+            try {
+                accountId = UUID.fromString(authentication.getName());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
         return chatService.getAiResponse(accountId, request.message(), request.history());
     }
 }

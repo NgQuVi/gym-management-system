@@ -32,7 +32,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Trợ lý AI Phòng Gym'),
+        title: const Text('Tư vấn dịch vụ & Gói tập'),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
       ),
@@ -100,16 +100,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   Widget _buildQuickPrompts(String currentScreen) {
-    List<String> prompts = [];
-    if (currentScreen.contains('Lịch hẹn') || currentScreen.contains('PT')) {
-      prompts = ["Xem danh sách PT ở đâu?", "Thuê PT giá bao nhiêu?", "Đổi PT như nào?"];
-    } else if (currentScreen.contains('Gói tập') || currentScreen.contains('Tài khoản')) {
-      prompts = ["Gói của tôi bao giờ hết hạn?", "Nâng cấp gói thế nào?", "Làm sao để bảo lưu gói tập?"];
-    } else if (currentScreen.contains('Lịch sử')) {
-      prompts = ["Phân tích InBody gần nhất của tôi", "Tôi nên tập ngực hay lưng vào hôm nay?"];
-    } else {
-      prompts = ["Có những gói tập nào?", "Hướng dẫn sử dụng app", "Quét mã QR ở đâu?"];
-    }
+    final prompts = [
+      "Tư vấn gói tập phù hợp",
+      "Bảng giá các gói tập?",
+      "Gói tập nào có kèm PT?",
+      "Cách đăng ký hội viên?",
+      "Phòng gym mở cửa mấy giờ?",
+    ];
 
     return Container(
       height: 48,
