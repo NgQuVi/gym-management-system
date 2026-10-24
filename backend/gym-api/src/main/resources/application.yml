@@ -14,6 +14,7 @@ spring:
     import:
       - optional:file:../../.env[.properties]
       - optional:file:.env[.properties]
+      - optional:classpath:application-local-secrets.yml
 
   thymeleaf:
     cache: false
@@ -94,5 +95,7 @@ vnpay:
 
 gemini:
   api:
-    key: ${GEMINI_API_KEY:AQ.Ab8RN6LS714VAldZZzTLTiURiypw5CVtRgoeA49YPolJ7c3JKw}
-    url: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent
+    # Keep the key only in .env or the deployment secret store, never in source control.
+    key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+
