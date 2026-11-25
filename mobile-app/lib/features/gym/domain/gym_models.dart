@@ -112,6 +112,7 @@ class PtBooking {
     required this.ratingStars,
     required this.reviewComment,
     required this.remainingPtSessions,
+    this.memberNotes,
   });
   final String id;
   final String memberId;
@@ -131,6 +132,7 @@ class PtBooking {
   final int? ratingStars;
   final String? reviewComment;
   final int? remainingPtSessions;
+  final String? memberNotes;
 
   factory PtBooking.fromJson(Map<String, dynamic> json) => PtBooking(
     id: json['id'] as String,
@@ -151,6 +153,7 @@ class PtBooking {
     ratingStars: (json['ratingStars'] as num?)?.toInt(),
     reviewComment: json['reviewComment'] as String?,
     remainingPtSessions: (json['remainingPtSessions'] as num?)?.toInt(),
+    memberNotes: json['memberNotes'] as String?,
   );
 }
 

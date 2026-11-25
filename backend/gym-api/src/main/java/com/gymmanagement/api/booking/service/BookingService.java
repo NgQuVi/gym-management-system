@@ -73,6 +73,11 @@ public class BookingService {
 
     @Transactional
     public BookingResponse create(UUID accountId, UUID availabilityId) {
+        return create(accountId, availabilityId, null);
+    }
+
+    @Transactional
+    public BookingResponse create(UUID accountId, UUID availabilityId, String notes) {
         expirePending();
         Member member = requireMember(accountId);
         if (!member.getAccount().isEnabled() || member.getAccount().isLocked()) {
@@ -96,11 +101,13 @@ public class BookingService {
                 member.getId(), ACTIVE, endAt, slot.getStartAt())) {
             throw new IllegalStateException("Bạn đã có lịch tập trùng khung giờ này");
         }
-        Booking booking = bookingRepository.save(new Booking(member, slot.getTrainer(), subscription, slot));
+        String cleanNotes = (notes != null && !notes.isBlank()) ? notes.trim() : null;
+        Booking booking = bookingRepository.save(new Booking(member, slot.getTrainer(), subscription, slot, cleanNotes));
         slot.setStatus(AvailabilityStatus.RESERVED);
+        String goalText = cleanNotes != null ? " Mục tiêu: " + cleanNotes + "." : "";
         notificationService.send(slot.getTrainer().getAccount(), "Yêu cầu đặt lịch PT mới",
                 member.getFullName() + " muốn đặt buổi tập vào " + formatSlot(slot)
-                        + ". Vui lòng xác nhận hoặc từ chối yêu cầu.", booking.getId());
+                        + "." + goalText + " Vui lòng xác nhận hoặc từ chối yêu cầu.", booking.getId());
         return toResponse(booking);
     }
 

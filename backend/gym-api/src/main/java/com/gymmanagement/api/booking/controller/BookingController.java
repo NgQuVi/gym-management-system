@@ -27,7 +27,7 @@ public class BookingController {
     @PostMapping
     @PreAuthorize("hasRole('MEMBER')")
     public BookingResponse create(Authentication auth, @Valid @RequestBody CreateBookingRequest request) {
-        return service.create(accountId(auth), request.availabilityId());
+        return service.create(accountId(auth), request.availabilityId(), request.notes());
     }
 
     @GetMapping("/me")

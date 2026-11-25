@@ -354,28 +354,13 @@ class _AvailabilityList extends ConsumerWidget {
     WidgetRef ref,
     AvailabilitySlot slot,
   ) async {
-    final accepted = await showDialog<bool>(
+    final goal = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Xác nhận đặt lịch'),
-        content: Text(
-          'Đặt lịch với ${trainer.fullName}\n${formatDateTime(slot.startAt)} - ${formatTime(slot.endAt)}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Để sau'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Đặt lịch'),
-          ),
-        ],
-      ),
+      builder: (context) => _BookingGoalDialog(trainer: trainer, slot: slot),
     );
-    if (accepted != true || !context.mounted) return;
+    if (goal == null || !context.mounted) return;
     try {
-      await ref.read(gymRepositoryProvider).book(slot.id);
+      await ref.read(gymRepositoryProvider).book(slot.id, notes: goal);
       ref.invalidate(trainerAvailabilityProvider(trainer.id));
       ref.invalidate(memberBookingsProvider);
       if (context.mounted) {
@@ -387,4 +372,96 @@ class _AvailabilityList extends ConsumerWidget {
       }
     }
   }
+}
+
+class _BookingGoalDialog extends StatefulWidget {
+  const _BookingGoalDialog({
+    required this.trainer,
+    required this.slot,
+  });
+
+  final TrainerInfo trainer;
+  final AvailabilitySlot slot;
+
+  @override
+  State<_BookingGoalDialog> createState() => _BookingGoalDialogState();
+}
+
+class _BookingGoalDialogState extends State<_BookingGoalDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Row(
+      children: [
+        Icon(Icons.calendar_today_rounded, color: AppTheme.primary, size: 20),
+        SizedBox(width: 8),
+        Text('Đặt lịch với PT', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ],
+    ),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F4FF),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.trainer.fullName,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${formatDateTime(widget.slot.startAt)} - ${formatTime(widget.slot.endAt)}',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF4D5365)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Mục tiêu tập luyện',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _controller,
+            maxLines: 3,
+            maxLength: 250,
+            decoration: InputDecoration(
+              hintText: 'Ví dụ: Tập cơ ngực & tay sau, giảm mỡ, cải thiện thể lực...',
+              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9AA1B2)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              contentPadding: const EdgeInsets.all(12),
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context, null),
+        child: const Text('Để sau'),
+      ),
+      FilledButton.icon(
+        onPressed: () => Navigator.pop(context, _controller.text.trim()),
+        icon: const Icon(Icons.send_rounded, size: 16),
+        label: const Text('Gửi yêu cầu'),
+      ),
+    ],
+  );
 }

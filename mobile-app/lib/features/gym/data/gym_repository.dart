@@ -67,8 +67,11 @@ class GymRepository {
   Future<void> reopenSlot(String id) =>
       _api.patch('/api/v1/trainers/me/availability/$id/reopen');
 
-  Future<void> book(String availabilityId) =>
-      _api.post('/api/v1/bookings', data: {'availabilityId': availabilityId});
+  Future<void> book(String availabilityId, {String? notes}) =>
+      _api.post('/api/v1/bookings', data: {
+        'availabilityId': availabilityId,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      });
 
   Future<List<PtBooking>> memberBookings() async =>
       _list(await _api.get('/api/v1/bookings/me'), PtBooking.fromJson);

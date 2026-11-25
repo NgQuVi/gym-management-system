@@ -15,7 +15,11 @@ import java.util.UUID;
 public final class BookingDtos {
     private BookingDtos() {}
 
-    public record CreateBookingRequest(@NotNull UUID availabilityId) {}
+    public record CreateBookingRequest(@NotNull UUID availabilityId, @Size(max = 500) String notes) {
+        public CreateBookingRequest(UUID availabilityId) {
+            this(availabilityId, null);
+        }
+    }
     public record ReasonRequest(@NotBlank @Size(max = 500) String reason) {}
     public record ReviewRequest(@Min(1) @Max(5) int ratingStars, @Size(max = 2000) String comment) {}
 
@@ -40,6 +44,7 @@ public final class BookingDtos {
             Instant completedAt,
             Integer ratingStars,
             String reviewComment,
+            String memberNotes,
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer remainingPtSessions) {
         public static BookingResponse of(Booking booking, Review review) {
             return from(booking, review, booking.getSubscription().getRemainingPtSessions());
@@ -63,7 +68,7 @@ public final class BookingDtos {
                     booking.getRejectionReason(), booking.getCancelReason(), booking.getConfirmedAt(),
                     booking.getCancelledAt(), booking.getCompletedAt(),
                     review == null ? null : review.getRatingStars(), review == null ? null : review.getComment(),
-                    remainingPtSessions);
+                    booking.getMemberNotes(), remainingPtSessions);
         }
     }
 }

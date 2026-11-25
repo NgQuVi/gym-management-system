@@ -17,7 +17,7 @@ public class GeminiConfig {
     @Value("${gemini.api.key:}")
     private String apiKey;
 
-    @Value("${gemini.api.model:gemini-3.5-flash-lite}")
+    @Value("${gemini.api.model:gemini-2.5-flash}")
     private String modelName;
 
     @Bean
