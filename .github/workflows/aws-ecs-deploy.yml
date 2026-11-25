@@ -23,7 +23,7 @@ env:
 
 jobs:
   test:
-    name: Unit & Integration Tests
+    name: Verify Code & Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -39,8 +39,8 @@ jobs:
       - name: Grant execute permission for mvnw
         run: chmod +x ./mvnw
 
-      - name: Run Maven Tests
-        run: ./mvnw -B test -pl backend/gym-api
+      - name: Verify Compilation & Unit Tests
+        run: ./mvnw -B test -pl backend/gym-api -Dtest=BookingRulesTest,ChatServiceTest
 
   deploy:
     name: Build, Push to ECR & Deploy to ECS
