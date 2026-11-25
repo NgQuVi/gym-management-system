@@ -75,14 +75,22 @@ public class Booking extends BaseEntity {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    @Column(name = "member_notes", columnDefinition = "TEXT")
+    private String memberNotes;
+
     protected Booking() {
     }
 
     public Booking(Member member, Trainer trainer, MemberSubscription subscription, PTAvailability availability) {
+        this(member, trainer, subscription, availability, null);
+    }
+
+    public Booking(Member member, Trainer trainer, MemberSubscription subscription, PTAvailability availability, String memberNotes) {
         this.member = member;
         this.trainer = trainer;
         this.subscription = subscription;
         this.availability = availability;
+        this.memberNotes = memberNotes;
         this.scheduledStartAt = availability.getStartAt();
         this.scheduledEndAt = scheduledStartAt.plus(SESSION_DURATION);
         this.status = BookingStatus.PENDING;
@@ -102,6 +110,7 @@ public class Booking extends BaseEntity {
     public Instant getCancelledAt() { return cancelledAt; }
     public String getCancelReason() { return cancelReason; }
     public Instant getCompletedAt() { return completedAt; }
+    public String getMemberNotes() { return memberNotes; }
 
     public void confirm(Instant instant) {
         requireStatus(BookingStatus.PENDING);

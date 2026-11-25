@@ -128,12 +128,14 @@ class _MemberBookingCard extends ConsumerWidget {
     final canReview =
         booking.status == BookingStatus.completed &&
         booking.ratingStars == null;
+    final hasWorkoutPlan =
+        booking.status == BookingStatus.confirmed ||
+        booking.status == BookingStatus.completed;
     final presentation = _BookingPresentation.from(booking.status);
     final day = booking.startAt.day.toString().padLeft(2, '0');
     final month = booking.startAt.month.toString().padLeft(2, '0');
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -146,9 +148,16 @@ class _MemberBookingCard extends ConsumerWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: hasWorkoutPlan ? () => _viewWorkout(context, ref) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
           Row(
             children: [
               Container(
@@ -260,6 +269,36 @@ class _MemberBookingCard extends ConsumerWidget {
               ),
             ),
           ],
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE8ECF4)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.flag_rounded, size: 15, color: AppTheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    (booking.memberNotes != null && booking.memberNotes!.trim().isNotEmpty)
+                        ? 'Mục tiêu: ${booking.memberNotes}'
+                        : 'Mục tiêu: Theo giáo án PT',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF334155),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (booking.status == BookingStatus.completed &&
               booking.ratingStars != null) ...[
             const SizedBox(height: 12),
@@ -277,11 +316,21 @@ class _MemberBookingCard extends ConsumerWidget {
               ],
             ),
           ],
-          if (canCancel || canReview) ...[
+          if (hasWorkoutPlan || canCancel || canReview) ...[
             const Divider(height: 22),
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                if (hasWorkoutPlan)
+                  OutlinedButton.icon(
+                    onPressed: () => _viewWorkout(context, ref),
+                    icon: const Icon(Icons.fitness_center_rounded, size: 16),
+                    label: const Text('Xem bài tập'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primary,
+                      side: const BorderSide(color: Color(0xFFC7D7FE)),
+                    ),
+                  ),
+                const Spacer(),
                 if (canCancel)
                   OutlinedButton.icon(
                     onPressed: () => _cancel(context, ref),
@@ -300,6 +349,21 @@ class _MemberBookingCard extends ConsumerWidget {
             ),
           ],
         ],
+      ),
+    ),
+  ),
+),
+);
+  }
+
+  Future<void> _viewWorkout(BuildContext context, WidgetRef ref) async {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => _MemberWorkoutModal(
+        booking: booking,
+        future: ref.read(gymRepositoryProvider).workout(booking.id),
       ),
     );
   }
@@ -513,5 +577,149 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       ),
       FilledButton(onPressed: _submit, child: const Text('Xác nhận')),
     ],
+  );
+}
+
+class _MemberWorkoutModal extends StatelessWidget {
+  const _MemberWorkoutModal({
+    required this.booking,
+    required this.future,
+  });
+
+  final PtBooking booking;
+  final Future<WorkoutLog> future;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: .72,
+      minChildSize: .45,
+      maxChildSize: .92,
+      builder: (context, controller) => FutureBuilder<WorkoutLog>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  'Không thể tải nội dung buổi tập: ${friendlyError(snapshot.error ?? 'Đã có lỗi xảy ra')}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              ),
+            );
+          }
+          final log = snapshot.data;
+          final exercises = log?.exercises ?? const [];
+
+          return ListView(
+            controller: controller,
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+            children: [
+              const Text(
+                'Giáo án buổi tập',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF202638),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                '${formatDate(booking.startAt)} · ${formatTime(booking.startAt)} – ${formatTime(booking.endAt)} · PT ${booking.trainerName}',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 18),
+              if (exercises.isEmpty)
+                const EmptyState(
+                  icon: Icons.edit_note_rounded,
+                  message: 'Huấn luyện viên chưa lên danh sách bài tập cho buổi này',
+                )
+              else
+                ...List.generate(
+                  exercises.length,
+                  (index) {
+                    final ex = exercises[index];
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE8ECF4)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppTheme.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${index + 1}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ex.exerciseName,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF202638),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Nhóm cơ: ${ex.muscleGroup}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: const Color(0xFFE8ECF4)),
+                            ),
+                            child: Text(
+                              '${ex.sets} hiệp × ${ex.reps} lần',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+            ],
+          );
+        },
+      ),
+    ),
   );
 }

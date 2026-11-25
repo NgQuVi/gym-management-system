@@ -233,6 +233,61 @@ class _TrainerBookingCard extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF6F8FE),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F8)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.flag_rounded, size: 16, color: AppTheme.primary),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Thông tin yêu cầu buổi tập:',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF202638),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  (booking.memberNotes != null && booking.memberNotes!.trim().isNotEmpty)
+                      ? booking.memberNotes!
+                      : 'Học viên chưa ghi chú mục tiêu riêng (Mặc định tập theo giáo án PT)',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: (booking.memberNotes != null && booking.memberNotes!.trim().isNotEmpty)
+                        ? const Color(0xFF0F4CD9)
+                        : const Color(0xFF64748B),
+                  ),
+                ),
+                if (booking.memberPhone.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.phone_outlined, size: 13, color: Color(0xFF73798B)),
+                      const SizedBox(width: 6),
+                      Text(
+                        'SĐT: ${booking.memberPhone}',
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
           if (booking.rejectionReason != null ||
               booking.cancelReason != null) ...[
             const SizedBox(height: 9),
@@ -432,6 +487,18 @@ class _TrainerBookingCard extends ConsumerWidget {
               ),
               title: const Text('Email'),
               subtitle: Text(booking.memberEmail),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.flag_outlined,
+                color: AppTheme.primary,
+              ),
+              title: const Text('Mục tiêu tập luyện'),
+              subtitle: Text(
+                (booking.memberNotes != null && booking.memberNotes!.trim().isNotEmpty)
+                    ? booking.memberNotes!
+                    : 'Chưa có ghi chú riêng',
+              ),
             ),
           ],
         ),

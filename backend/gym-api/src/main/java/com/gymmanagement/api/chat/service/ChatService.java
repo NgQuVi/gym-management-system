@@ -229,7 +229,7 @@ public class ChatService {
             return "Để kiểm tra số buổi tập PT còn lại, bạn vui lòng **Đăng nhập** vào tài khoản trên ứng dụng và kiểm tra tại mục Tài khoản > Gói tập của tôi nhé!";
         }
         if (hasAny(query, "qr", "check in", "check-in", "check out", "check-out")) {
-            return "Mã QR ra vào phòng tập dành cho Hội viên đang có gói tập kích hoạt. Bạn vui lòng **Đăng nhập** vào ứng dụng để lấy mã QR tại Trang chủ nhé!";
+            return "Mã QR ra vào phòng tập (Check-in / Out) dành cho Hội viên đang có gói tập kích hoạt. Bạn vui lòng **Đăng nhập** vào ứng dụng để lấy mã QR tại Trang chủ nhé!";
         }
         if (hasAny(query, "bao luu", "tam nghi", "di cong tac", "huy the")) {
             return "Yêu cầu bảo lưu hoặc hủy gói tập là tính năng trong ứng dụng dành cho Hội viên. Bạn hãy **Đăng nhập** vào tài khoản và vào mục Tài khoản để gửi yêu cầu nhé!";
