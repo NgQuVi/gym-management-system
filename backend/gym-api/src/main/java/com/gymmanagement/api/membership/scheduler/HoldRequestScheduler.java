@@ -35,7 +35,11 @@ public class HoldRequestScheduler {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void updateHoldStatuses() {
-        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        updateHoldStatuses(LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+    }
+
+    @Transactional
+    public void updateHoldStatuses(LocalDate today) {
         memberSubscriptionRepository.findByStatusAndEndDateBefore(SubscriptionStatus.ACTIVE, today)
                 .forEach(subscription -> subscription.setStatus(SubscriptionStatus.EXPIRED));
         memberSubscriptionRepository.findByStatusAndStartDateLessThanEqual(SubscriptionStatus.SCHEDULED, today)
@@ -43,28 +47,31 @@ public class HoldRequestScheduler {
         List<HoldRequest> approved = holdRequestRepository
                 .findByStatusOrderBySubmittedAtAsc(HoldRequestStatus.APPROVED);
         var requestsBySubscription = approved.stream().collect(
-                Collectors.groupingBy(req -> req.getSubscription().getId()));
+                Collectors.groupingBy(req -> req.getSubscription().getId() != null
+                        ? req.getSubscription().getId()
+                        : req.getSubscription()));
         for (List<HoldRequest> requests : requestsBySubscription.values()) {
             var subscription = requests.get(0).getSubscription();
-            boolean hasApprovedHold = requests.stream().anyMatch(req ->
-                    !req.isEndedEarly()
-                            && !today.isAfter(req.getRequestedEndDate()));
-            if (hasApprovedHold && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+
+            boolean holdActiveToday = requests.stream().anyMatch(req -> req.isActiveOn(today));
+            boolean allFinished = requests.stream().allMatch(req -> req.isFinishedOn(today));
+
+            if (holdActiveToday && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
                 subscription.beginApprovedHold();
                 memberSubscriptionRepository.save(subscription);
                 notificationService.sendSystemNotification(
                         subscription.getMember().getAccount(),
                         "Bắt đầu bảo lưu",
                         "Gói tập của bạn đã chuyển sang trạng thái bảo lưu.");
-            } else if (requests.stream().allMatch(req -> req.isEndedEarly()
-                            || today.isAfter(req.getRequestedEndDate()))
-                    && subscription.getStatus() == SubscriptionStatus.ON_HOLD) {
+            } else if (!holdActiveToday && subscription.getStatus() == SubscriptionStatus.ON_HOLD) {
                 subscription.finishApprovedHold();
                 memberSubscriptionRepository.save(subscription);
-                notificationService.sendSystemNotification(
-                        subscription.getMember().getAccount(),
-                        "Kết thúc bảo lưu",
-                        "Thời gian bảo lưu đã kết thúc. Gói tập của bạn đã hoạt động trở lại.");
+                if (allFinished) {
+                    notificationService.sendSystemNotification(
+                            subscription.getMember().getAccount(),
+                            "Kết thúc bảo lưu",
+                            "Thời gian bảo lưu đã kết thúc. Gói tập của bạn đã hoạt động trở lại.");
+                }
             }
         }
     }

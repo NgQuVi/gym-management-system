@@ -22,7 +22,15 @@ public class CorsConfig {
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
+        CorsConfiguration wsConfiguration = new CorsConfiguration();
+        wsConfiguration.setAllowedOriginPatterns(List.of("*"));
+        wsConfiguration.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        wsConfiguration.setAllowedHeaders(List.of("*"));
+        wsConfiguration.setAllowCredentials(true);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/ws", wsConfiguration);
+        source.registerCorsConfiguration("/ws/**", wsConfiguration);
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }

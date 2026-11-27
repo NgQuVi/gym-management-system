@@ -2,13 +2,16 @@ package com.gymmanagement.api.notification.service;
 
 import com.gymmanagement.api.auth.entity.AppUser;
 import com.gymmanagement.api.notification.dto.NotificationResponse;
+import com.gymmanagement.api.notification.dto.RealtimeNotificationMessage;
 import com.gymmanagement.api.notification.entity.Notification;
 import com.gymmanagement.api.notification.entity.NotificationType;
+import com.gymmanagement.api.notification.event.NotificationCreatedEvent;
 import com.gymmanagement.api.notification.repository.NotificationRepository;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,21 +19,42 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class NotificationService {
     private final NotificationRepository repository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public NotificationService(NotificationRepository repository) {
+    public NotificationService(
+            NotificationRepository repository,
+            ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public void send(AppUser recipient, String title, String content, UUID bookingId) {
-        repository.save(new Notification(recipient, NotificationType.BOOKING, title, content,
-                "BOOKING", bookingId));
+        Notification notification = new Notification(
+                recipient, NotificationType.BOOKING, title, content, "BOOKING", bookingId);
+        Notification saved = repository.saveAndFlush(notification);
+        publishCreatedEvent(saved != null ? saved : notification, recipient);
     }
 
     @Transactional
     public void sendSystemNotification(AppUser recipient, String title, String content) {
-        repository.save(new Notification(recipient, NotificationType.SYSTEM, title, content,
-                "SYSTEM", null));
+        Notification notification = new Notification(
+                recipient, NotificationType.SYSTEM, title, content, "SYSTEM", null);
+        Notification saved = repository.saveAndFlush(notification);
+        publishCreatedEvent(saved != null ? saved : notification, recipient);
+    }
+
+    private void publishCreatedEvent(Notification notification, AppUser recipient) {
+        if (notification.getId() != null && recipient != null && recipient.getId() != null) {
+            UUID recipientId = recipient.getId();
+            long unreadCount = repository.countByRecipientIdAndReadFalse(recipientId);
+            RealtimeNotificationMessage payload = new RealtimeNotificationMessage(
+                    "NOTIFICATION_CREATED",
+                    NotificationResponse.from(notification),
+                    unreadCount);
+            eventPublisher.publishEvent(
+                    new NotificationCreatedEvent(notification.getId(), recipientId, payload));
+        }
     }
 
     @Transactional(readOnly = true)

@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 @Service
@@ -52,13 +54,19 @@ public class AdminHoldRequestService {
         
         Admin admin = adminRepository.findByAccountId(currentAccountId).orElse(null);
 
-        request.approve(admin, "Đã duyệt trên cổng quản trị", Instant.now());
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        request.approve(admin, "Đã duyệt trên cổng quản trị", Instant.now(), today);
         request.getSubscription().getMember().setMembershipEndDate(
                 request.getSubscription().getEndDate());
         holdRequestRepository.save(request);
 
-        String message = String.format("Yêu cầu bảo lưu gói tập từ %s đến %s của bạn đã được duyệt.",
-                request.getRequestedStartDate(), request.getRequestedEndDate());
+        boolean startsNow = !today.isBefore(request.getRequestedStartDate());
+        String message = startsNow
+                ? String.format("Yêu cầu bảo lưu từ %s đến %s đã được duyệt. Gói tập của bạn đã chuyển sang trạng thái bảo lưu.",
+                        request.getRequestedStartDate(), request.getRequestedEndDate())
+                : String.format("Yêu cầu bảo lưu từ %s đến %s đã được duyệt. Gói tập vẫn hoạt động bình thường đến hết ngày %s.",
+                        request.getRequestedStartDate(), request.getRequestedEndDate(),
+                        request.getRequestedStartDate().minusDays(1));
         notificationService.sendSystemNotification(
                 request.getSubscription().getMember().getAccount(), "Phê duyệt bảo lưu", message);
     }

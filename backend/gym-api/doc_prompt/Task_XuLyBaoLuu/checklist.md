@@ -21,7 +21,9 @@ Tài liệu này cung cấp hướng dẫn lập trình chi tiết (step-by-step
 
 ## 2. Bước 3 - Trường hợp 1: Admin Phê duyệt (Xác nhận)
 
-**Mục tiêu:** Admin xác nhận yêu cầu. Hệ thống cập nhật trạng thái Member thành "Bảo lưu", ghi nhận ngày, lưu thông tin Admin duyệt, tính toán lại thời hạn gói tập và gửi thông báo. Khi ở trạng thái "Bảo lưu", các tính năng check-in/PT sẽ bị chặn (do logic check Member status ở các API đó).
+**Mục tiêu:** Admin xác nhận yêu cầu. Hệ thống ghi nhận ngày, lưu thông tin Admin duyệt, tính toán lại thời hạn gói tập và gửi thông báo. Khi ở trạng thái "Bảo lưu", các tính năng check-in/PT sẽ bị chặn (do logic check gói tập `ON_HOLD` ở các API đó).
+
+> **Lưu ý nghiệp vụ:** Gói chỉ chuyển sang Bảo lưu (`ON_HOLD`) khi tới `requestedStartDate` (nếu ngày bắt đầu ở tương lai thì giữ `ACTIVE` và để Scheduler tự bật vào 00:00 ngày `requestedStartDate`); lúc duyệt chỉ gia hạn `endDate`.
 
 ### Các bước thực hiện chi tiết:
 

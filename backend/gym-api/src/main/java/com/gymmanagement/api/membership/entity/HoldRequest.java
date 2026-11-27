@@ -97,15 +97,35 @@ public class HoldRequest extends BaseEntity {
     public LocalDate getActualEndDate() { return actualEndDate; }
     public boolean isEndedEarly() { return endedEarlyAt != null; }
 
-    public void approve(Admin admin, String note, Instant instant) {
+    public boolean isActiveOn(LocalDate date) {
+        return status == HoldRequestStatus.APPROVED
+                && endedEarlyAt == null
+                && !date.isBefore(requestedStartDate)
+                && !date.isAfter(requestedEndDate);
+    }
+
+    public boolean isUpcomingOn(LocalDate date) {
+        return status == HoldRequestStatus.APPROVED
+                && endedEarlyAt == null
+                && date.isBefore(requestedStartDate);
+    }
+
+    public boolean isFinishedOn(LocalDate date) {
+        return endedEarlyAt != null || date.isAfter(requestedEndDate);
+    }
+
+    public void approve(Admin admin, String note, Instant instant, LocalDate today) {
         if (status != HoldRequestStatus.PENDING) {
             throw new IllegalStateException("Chỉ có thể duyệt yêu cầu đang chờ xử lý");
+        }
+        if (today.isAfter(requestedEndDate)) {
+            throw new IllegalStateException("Đơn bảo lưu đã quá thời hạn, không thể duyệt");
         }
         processedBy = admin;
         adminNote = note;
         processedAt = instant;
         status = HoldRequestStatus.APPROVED;
-        subscription.applyApprovedHold(requestedStartDate, requestedEndDate);
+        subscription.applyApprovedHold(requestedStartDate, requestedEndDate, today);
     }
 
     public void reject(Admin admin, String rejectionReason, Instant instant) {
@@ -125,11 +145,17 @@ public class HoldRequest extends BaseEntity {
         if (resumeDate.isAfter(requestedEndDate)) {
             throw new IllegalStateException("Thời gian bảo lưu đã kết thúc");
         }
-        LocalDate unusedPeriodStart = resumeDate.isBefore(requestedStartDate)
-                ? requestedStartDate
-                : resumeDate;
+        if (resumeDate.isBefore(requestedStartDate)) {
+            long totalDays = java.time.temporal.ChronoUnit.DAYS.between(
+                    requestedStartDate, requestedEndDate) + 1;
+            subscription.cancelUpcomingHold(totalDays);
+            actualEndDate = null;
+            endedEarlyAt = instant;
+            adminNote = "Đã hủy bảo lưu trước ngày bắt đầu (" + resumeDate + ")";
+            return;
+        }
         long unusedDays = java.time.temporal.ChronoUnit.DAYS.between(
-                unusedPeriodStart, requestedEndDate) + 1;
+                resumeDate, requestedEndDate) + 1;
         subscription.finishApprovedHoldEarly(unusedDays);
         actualEndDate = resumeDate.minusDays(1);
         endedEarlyAt = instant;
