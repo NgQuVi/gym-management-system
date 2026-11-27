@@ -125,7 +125,7 @@ class AuthRemoteDataSource {
       return;
     }
 
-    final newToken = await _refreshAccessToken();
+    final newToken = await refreshAccessToken();
     if (newToken == null) {
       await _storage.clear();
       _sessionExpiredController.add(null);
@@ -142,7 +142,7 @@ class AuthRemoteDataSource {
     }
   }
 
-  Future<String?> _refreshAccessToken() async {
+  Future<String?> refreshAccessToken() async {
     if (_refreshCompleter != null) return _refreshCompleter!.future;
     final completer = Completer<String?>();
     _refreshCompleter = completer;

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../notification/data/notification_socket_client.dart';
 import '../../data/gym_repository.dart';
 import '../../domain/gym_models.dart';
 
@@ -32,9 +33,42 @@ final trainerSlotsProvider = FutureProvider<List<AvailabilitySlot>>(
   (ref) => ref.watch(gymRepositoryProvider).myAvailability(),
 );
 
-final notificationsProvider = FutureProvider<List<AppNotification>>(
-  (ref) => ref.watch(gymRepositoryProvider).notifications(),
-);
+final notificationsProvider =
+    AsyncNotifierProvider<NotificationsController, List<AppNotification>>(
+      NotificationsController.new,
+    );
+
+class NotificationsController extends AsyncNotifier<List<AppNotification>> {
+  @override
+  Future<List<AppNotification>> build() async {
+    final repository = ref.watch(gymRepositoryProvider);
+    final socket = ref.watch(notificationSocketProvider);
+    final pendingRealtime = <AppNotification>[];
+
+    final sub = socket.events.listen((event) {
+      final current = state.value;
+      if (current == null) {
+        if (!pendingRealtime.any((n) => n.id == event.notification.id)) {
+          pendingRealtime.insert(0, event.notification);
+        }
+        return;
+      }
+      if (current.any((n) => n.id == event.notification.id)) return;
+      state = AsyncData([event.notification, ...current]);
+    });
+    final resync = socket.reconnected.listen((_) => ref.invalidateSelf());
+    ref.onDispose(() {
+      sub.cancel();
+      resync.cancel();
+    });
+
+    final fetched = await repository.notifications();
+    final missing = pendingRealtime
+        .where((rt) => !fetched.any((item) => item.id == rt.id))
+        .toList();
+    return [...missing, ...fetched];
+  }
+}
 
 final memberWorkoutHistoryProvider = FutureProvider<List<WorkoutLog>>(
   (ref) => ref.watch(gymRepositoryProvider).memberWorkoutHistory(),

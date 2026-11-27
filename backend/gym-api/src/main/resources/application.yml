@@ -71,7 +71,7 @@ springdoc:
 gym:
   api-base-url: ${GYM_API_BASE_URL:http://localhost:8081}
   cors:
-    allowed-origin-patterns: http://localhost:*,http://10.0.2.2:*,http://127.0.0.1:*
+    allowed-origin-patterns: ${GYM_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://10.0.2.2:*,http://127.0.0.1:*,http://192.168.*:*}
 
 member:
   avatar-directory: ${MEMBER_AVATAR_DIRECTORY:./data/member-avatars}

@@ -121,12 +121,19 @@ public class MemberSubscription extends BaseEntity {
         remainingPtSessions--;
     }
 
-    public void applyApprovedHold(LocalDate requestedStartDate, LocalDate requestedEndDate) {
+    public void applyApprovedHold(LocalDate requestedStartDate,
+                                  LocalDate requestedEndDate,
+                                  LocalDate today) {
         long holdDays = java.time.temporal.ChronoUnit.DAYS.between(
                 requestedStartDate, requestedEndDate) + 1;
         this.endDate = this.endDate.plusDays(holdDays);
         this.frozenDaysTotal = Math.addExact(this.frozenDaysTotal, Math.toIntExact(holdDays));
-        this.status = SubscriptionStatus.ON_HOLD;
+
+        boolean holdStarted = !today.isBefore(requestedStartDate)
+                && !today.isAfter(requestedEndDate);
+        if (holdStarted) {
+            beginApprovedHold();
+        }
     }
 
     public void beginApprovedHold() {
@@ -139,6 +146,17 @@ public class MemberSubscription extends BaseEntity {
         if (status == SubscriptionStatus.ON_HOLD) {
             status = SubscriptionStatus.ACTIVE;
         }
+    }
+
+    public void cancelUpcomingHold(long holdDays) {
+        if (status != SubscriptionStatus.ACTIVE) {
+            throw new IllegalStateException("Gói tập không ở trạng thái hoạt động");
+        }
+        if (holdDays <= 0 || holdDays > frozenDaysTotal) {
+            throw new IllegalArgumentException("Số ngày hủy bảo lưu không hợp lệ");
+        }
+        endDate = endDate.minusDays(holdDays);
+        frozenDaysTotal = Math.subtractExact(frozenDaysTotal, Math.toIntExact(holdDays));
     }
 
     public void finishApprovedHoldEarly(long unusedHoldDays) {

@@ -7,8 +7,11 @@ import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/change_password_page.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/home/presentation/pages/home_page.dart';
+import '../features/notification/presentation/realtime_notification_listener.dart';
 
 final GlobalKey<NavigatorState> globalNavigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<ScaffoldMessengerState> globalMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
 
 class GymManagementApp extends ConsumerWidget {
   const GymManagementApp({super.key});
@@ -16,6 +19,7 @@ class GymManagementApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     navigatorKey: globalNavigatorKey,
+    scaffoldMessengerKey: globalMessengerKey,
     debugShowCheckedModeBanner: false,
     title: 'PulseFit',
     theme: AppTheme.light,
@@ -39,7 +43,7 @@ class GymManagementApp extends ConsumerWidget {
             if (auth.mustChangePassword) {
               return const ChangePasswordPage();
             }
-            return const HomePage();
+            return const RealtimeNotificationListener(child: HomePage());
           },
         ),
   );

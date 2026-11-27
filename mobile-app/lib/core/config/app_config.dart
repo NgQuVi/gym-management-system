@@ -10,4 +10,13 @@ abstract final class AppConfig {
     }
     return 'http://localhost:8081';
   }
+
+  static String get wsUrl {
+    final base = Uri.parse(apiBaseUrl);
+    final scheme = base.scheme == 'https' ? 'wss' : 'ws';
+    final cleanBasePath = base.path.endsWith('/')
+        ? base.path.substring(0, base.path.length - 1)
+        : base.path;
+    return base.replace(scheme: scheme, path: '$cleanBasePath/ws').toString();
+  }
 }

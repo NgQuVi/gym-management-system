@@ -12,3 +12,4 @@ public class GymApiApplication {
         SpringApplication.run(GymApiApplication.class, args);
     }
 }
+ 
