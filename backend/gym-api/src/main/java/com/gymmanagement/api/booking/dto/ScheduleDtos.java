@@ -1,6 +1,7 @@
 package com.gymmanagement.api.booking.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -60,5 +61,34 @@ public final class ScheduleDtos {
             int totalConfirmed,
             int totalPending,
             int totalCompleted
+    ) {}
+
+    /**
+     * Detailed read-only view of a single PT booking for Admin (AD-04 section 3).
+     */
+    public record ScheduleDetailResponse(
+            String bookingId,
+            String bookingCode,
+            String memberId,
+            String memberName,
+            String memberCode,
+            String memberPhone,
+            String memberAvatarUrl,
+            String trainerId,
+            String trainerName,
+            String trainerCode,
+            String trainerPhone,
+            String trainerAvatarUrl,
+            LocalDate trainingDate,
+            LocalTime startTime,
+            LocalTime endTime,
+            String status,
+            String statusLabel,
+            String statusCss,
+            LocalDateTime bookedAt,
+            LocalDateTime confirmedAt,
+            LocalDateTime cancelledAt,
+            String cancelReason,
+            boolean rejectedInsteadOfCancelled
     ) {}
 }

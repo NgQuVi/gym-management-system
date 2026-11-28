@@ -5,6 +5,7 @@ import com.gymmanagement.api.booking.entity.BookingStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -29,8 +30,20 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     List<Booking> findByTrainerIdAndStatusOrderByScheduledStartAtAsc(UUID trainerId, BookingStatus status);
 
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
+            "subscription", "subscription.membershipPackage", "availability", "cancelledBy"})
+    Optional<Booking> findWithDetailsById(UUID id);
+
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
             "subscription", "availability"})
     List<Booking> findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(Instant from, Instant to);
+
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
+            "subscription", "availability"})
+    List<Booking> findByScheduledStartAtGreaterThanEqualOrderByScheduledStartAtAsc(Instant from);
+
+    @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
+            "subscription", "availability"})
+    List<Booking> findByScheduledStartAtLessThanOrderByScheduledStartAtAsc(Instant to);
 
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
             "subscription", "subscription.membershipPackage", "availability"})

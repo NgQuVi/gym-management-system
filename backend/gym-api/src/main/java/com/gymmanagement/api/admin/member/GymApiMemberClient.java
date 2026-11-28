@@ -7,6 +7,7 @@ import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.function.Function;
@@ -255,29 +256,66 @@ public class GymApiMemberClient {
     }
 
     public ScheduleView weeklySchedule(GymApiPrincipal principal, String date, String trainerId, String status) {
-        var builder = UriComponentsBuilder.fromPath("/api/v1/schedule/weekly");
-        if (date != null && !date.isBlank()) builder.queryParam("date", date);
-        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
-        if (status != null && !status.isBlank()) builder.queryParam("status", status);
-        String uri = builder.toUriString();
+        return weeklySchedule(principal, date, null, trainerId, status);
+    }
+
+    public ScheduleView weeklySchedule(
+            GymApiPrincipal principal, String date, String keyword, String trainerId, String status) {
         return authorized(principal, token -> restClient.get()
-                .uri(uri)
+                .uri(uriBuilder -> uriBuilder
+                        .path("/api/v1/schedule/weekly")
+                        .queryParamIfPresent("date", optional(date))
+                        .queryParamIfPresent("keyword", optional(keyword))
+                        .queryParamIfPresent("trainerId", optional(trainerId))
+                        .queryParamIfPresent("status", optional(status))
+                        .build())
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .retrieve()
                 .body(ScheduleView.class));
     }
 
     public ScheduleView dailySchedule(GymApiPrincipal principal, String date, String trainerId, String status) {
-        var builder = UriComponentsBuilder.fromPath("/api/v1/schedule/daily");
-        if (date != null && !date.isBlank()) builder.queryParam("date", date);
-        if (trainerId != null && !trainerId.isBlank()) builder.queryParam("trainerId", trainerId);
-        if (status != null && !status.isBlank()) builder.queryParam("status", status);
-        String uri = builder.toUriString();
+        return dailySchedule(principal, date, null, trainerId, status);
+    }
+
+    public ScheduleView dailySchedule(
+            GymApiPrincipal principal, String date, String keyword, String trainerId, String status) {
         return authorized(principal, token -> restClient.get()
-                .uri(uri)
+                .uri(uriBuilder -> uriBuilder
+                        .path("/api/v1/schedule/daily")
+                        .queryParamIfPresent("date", optional(date))
+                        .queryParamIfPresent("keyword", optional(keyword))
+                        .queryParamIfPresent("trainerId", optional(trainerId))
+                        .queryParamIfPresent("status", optional(status))
+                        .build())
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .retrieve()
                 .body(ScheduleView.class));
+    }
+
+    public ScheduleView rangeSchedule(
+            GymApiPrincipal principal, String fromDate, String toDate,
+            String keyword, String trainerId, String status) {
+        return authorized(principal, token -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/api/v1/schedule/range")
+                        .queryParamIfPresent("fromDate", optional(fromDate))
+                        .queryParamIfPresent("toDate", optional(toDate))
+                        .queryParamIfPresent("keyword", optional(keyword))
+                        .queryParamIfPresent("trainerId", optional(trainerId))
+                        .queryParamIfPresent("status", optional(status))
+                        .build())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(ScheduleView.class));
+    }
+
+    public ScheduleDetailView getScheduleDetail(GymApiPrincipal principal, String bookingId) {
+        return authorized(principal, token -> restClient.get()
+                .uri("/api/v1/schedule/{bookingId}", bookingId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(ScheduleDetailView.class));
     }
 
     public OperationsDashboardView getOperationsDashboard(
@@ -666,6 +704,32 @@ public class GymApiMemberClient {
             int totalConfirmed,
             int totalPending,
             int totalCompleted) {
+    }
+
+    public record ScheduleDetailView(
+            String bookingId,
+            String bookingCode,
+            String memberId,
+            String memberName,
+            String memberCode,
+            String memberPhone,
+            String memberAvatarUrl,
+            String trainerId,
+            String trainerName,
+            String trainerCode,
+            String trainerPhone,
+            String trainerAvatarUrl,
+            LocalDate trainingDate,
+            LocalTime startTime,
+            LocalTime endTime,
+            String status,
+            String statusLabel,
+            String statusCss,
+            LocalDateTime bookedAt,
+            LocalDateTime confirmedAt,
+            LocalDateTime cancelledAt,
+            String cancelReason,
+            boolean rejectedInsteadOfCancelled) {
     }
 
     public record OperationalStatsView(

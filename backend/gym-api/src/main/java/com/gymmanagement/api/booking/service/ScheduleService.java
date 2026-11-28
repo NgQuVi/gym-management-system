@@ -1,15 +1,19 @@
 package com.gymmanagement.api.booking.service;
 
 import com.gymmanagement.api.booking.dto.ScheduleDtos.DayColumn;
+import com.gymmanagement.api.booking.dto.ScheduleDtos.ScheduleDetailResponse;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.ScheduleResponse;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.SlotEntry;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.TrainerRow;
 import com.gymmanagement.api.booking.entity.Booking;
 import com.gymmanagement.api.booking.entity.BookingStatus;
 import com.gymmanagement.api.booking.repository.BookingRepository;
+import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
+import java.text.Normalizer;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -20,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScheduleService {
 
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("vi-VN"));
+    private static final DateTimeFormatter DATE_FMT =
+            DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("vi-VN"));
 
     private final BookingRepository bookingRepository;
 
@@ -35,36 +41,30 @@ public class ScheduleService {
         this.bookingRepository = bookingRepository;
     }
 
+    public ScheduleResponse weeklySchedule(LocalDate anyDayInWeek, String trainerId, String status) {
+        return weeklySchedule(anyDayInWeek, null, trainerId, status);
+    }
+
     /**
      * Returns a weekly schedule starting at the Monday of the given date's week.
-     * Supports optional trainerId and status filtering.
+     * Supports optional keyword (PT name or employeeCode), trainerId and status filtering.
      */
     @Transactional(readOnly = true)
-    public ScheduleResponse weeklySchedule(LocalDate anyDayInWeek, String trainerId, String status) {
+    public ScheduleResponse weeklySchedule(
+            LocalDate anyDayInWeek, String keyword, String trainerId, String status) {
         LocalDate weekStart = anyDayInWeek.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate weekEnd   = weekStart.plusDays(6);
 
         Instant from = weekStart.atStartOfDay(VIETNAM).toInstant();
         Instant to   = weekEnd.plusDays(1).atStartOfDay(VIETNAM).toInstant();
 
-        List<Booking> bookings = bookingRepository
-                .findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to);
-
-        if (trainerId != null && !trainerId.isBlank()) {
-            bookings = bookings.stream()
-                    .filter(b -> b.getTrainer().getId().toString().equalsIgnoreCase(trainerId.trim()))
-                    .toList();
-        }
-        if (status != null && !status.isBlank()) {
-            bookings = bookings.stream()
-                    .filter(b -> b.getStatus().name().equalsIgnoreCase(status.trim()))
-                    .toList();
-        }
+        List<Booking> bookings = filterBookings(
+                bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to),
+                keyword, trainerId, status);
 
         LocalDate today = LocalDate.now(VIETNAM);
         List<LocalDate> days = weekStart.datesUntil(weekEnd.plusDays(1)).toList();
 
-        // Build columns
         List<DayColumn> columns = new ArrayList<>();
         for (LocalDate day : days) {
             Instant dayStart = day.atStartOfDay(VIETNAM).toInstant();
@@ -75,99 +75,192 @@ public class ScheduleService {
                               && b.getScheduledStartAt().isBefore(dayEnd))
                     .toList();
 
-            // Group by trainer, preserving first-appearance order
-            Map<String, List<Booking>> byTrainer = new LinkedHashMap<>();
-            for (Booking b : dayBookings) {
-                String tid = b.getTrainer().getId().toString();
-                byTrainer.computeIfAbsent(tid, k -> new ArrayList<>()).add(b);
-            }
-
-            List<TrainerRow> trainerRows = byTrainer.entrySet().stream()
-                    .map(entry -> {
-                        var trainer = entry.getValue().get(0).getTrainer();
-                        List<SlotEntry> slots = entry.getValue().stream()
-                                .map(b -> toSlot(b, VIETNAM))
-                                .toList();
-                        return new TrainerRow(
-                                trainer.getId().toString(),
-                                trainer.getAccount().getDisplayName(),
-                                trainer.getAvatarUrl(),
-                                slots
-                        );
-                    }).toList();
-
             String dayLabel  = day.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("vi-VN"));
             String dateLabel = DATE_FMT.format(day);
 
-            columns.add(new DayColumn(day, capitalize(dayLabel), dateLabel, day.equals(today), trainerRows));
+            columns.add(new DayColumn(day, capitalize(dayLabel), dateLabel, day.equals(today), groupByTrainer(dayBookings)));
         }
 
-        // Stats
-        int total     = bookings.size();
-        int confirmed = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.CONFIRMED).count();
-        int pending   = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.PENDING).count();
-        int completed = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.COMPLETED).count();
+        return buildResponse(weekStart, weekEnd, days, columns, bookings);
+    }
 
-        return new ScheduleResponse(weekStart, weekEnd, days, columns, total, confirmed, pending, completed);
+    public ScheduleResponse dailySchedule(LocalDate date, String trainerId, String status) {
+        return dailySchedule(date, null, trainerId, status);
     }
 
     /**
-     * Daily schedule – one specific date with optional trainerId and status filtering.
+     * Daily schedule – one specific date with optional keyword, trainerId and status filtering.
      */
     @Transactional(readOnly = true)
-    public ScheduleResponse dailySchedule(LocalDate date, String trainerId, String status) {
+    public ScheduleResponse dailySchedule(
+            LocalDate date, String keyword, String trainerId, String status) {
         Instant from = date.atStartOfDay(VIETNAM).toInstant();
         Instant to   = date.plusDays(1).atStartOfDay(VIETNAM).toInstant();
 
-        List<Booking> bookings = bookingRepository
-                .findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to);
+        List<Booking> bookings = filterBookings(
+                bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to),
+                keyword, trainerId, status);
 
-        if (trainerId != null && !trainerId.isBlank()) {
-            bookings = bookings.stream()
-                    .filter(b -> b.getTrainer().getId().toString().equalsIgnoreCase(trainerId.trim()))
-                    .toList();
+        LocalDate today = LocalDate.now(VIETNAM);
+        String dayLabel  = date.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("vi-VN"));
+        String dateLabel = DATE_FMT.format(date);
+        DayColumn col = new DayColumn(date, capitalize(dayLabel), dateLabel, date.equals(today), groupByTrainer(bookings));
+
+        return buildResponse(date, date, List.of(date), List.of(col), bookings);
+    }
+
+    /**
+     * Filters PT schedule across an arbitrary date range [fromDate, toDate] (AD-04 Step 3).
+     * Only generates DayColumns for dates that actually contain matching bookings.
+     */
+    @Transactional(readOnly = true)
+    public ScheduleResponse rangeSchedule(
+            LocalDate fromDate, LocalDate toDate, String keyword, String trainerId, String status) {
+        if (fromDate == null && toDate == null) {
+            return weeklySchedule(LocalDate.now(VIETNAM), keyword, trainerId, status);
         }
-        if (status != null && !status.isBlank()) {
-            bookings = bookings.stream()
-                    .filter(b -> b.getStatus().name().equalsIgnoreCase(status.trim()))
-                    .toList();
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc");
+        }
+
+        List<Booking> rawBookings;
+        if (fromDate != null && toDate != null) {
+            Instant from = fromDate.atStartOfDay(VIETNAM).toInstant();
+            Instant to   = toDate.plusDays(1).atStartOfDay(VIETNAM).toInstant();
+            rawBookings = bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to);
+        } else if (fromDate != null) {
+            Instant from = fromDate.atStartOfDay(VIETNAM).toInstant();
+            rawBookings = bookingRepository.findByScheduledStartAtGreaterThanEqualOrderByScheduledStartAtAsc(from);
+        } else {
+            Instant to = toDate.plusDays(1).atStartOfDay(VIETNAM).toInstant();
+            rawBookings = bookingRepository.findByScheduledStartAtLessThanOrderByScheduledStartAtAsc(to);
+        }
+
+        List<Booking> bookings = filterBookings(rawBookings, keyword, trainerId, status);
+
+        Map<LocalDate, List<Booking>> byDate = new LinkedHashMap<>();
+        for (Booking b : bookings) {
+            LocalDate d = b.getScheduledStartAt().atZone(VIETNAM).toLocalDate();
+            byDate.computeIfAbsent(d, k -> new ArrayList<>()).add(b);
         }
 
         LocalDate today = LocalDate.now(VIETNAM);
+        List<LocalDate> activeDays = new ArrayList<>(byDate.keySet());
+        List<DayColumn> columns = activeDays.stream().map(day -> {
+            String dayLabel = day.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("vi-VN"));
+            return new DayColumn(
+                    day, capitalize(dayLabel), DATE_FMT.format(day), day.equals(today),
+                    groupByTrainer(byDate.get(day)));
+        }).toList();
 
+        LocalDate effectiveStart = fromDate != null ? fromDate
+                : (!activeDays.isEmpty() ? activeDays.get(0) : toDate);
+        LocalDate effectiveEnd = toDate != null ? toDate
+                : (!activeDays.isEmpty() ? activeDays.get(activeDays.size() - 1) : fromDate);
+
+        return buildResponse(effectiveStart, effectiveEnd, activeDays, columns, bookings);
+    }
+
+    /**
+     * Returns full read-only details of a single PT booking (AD-04 section 3).
+     */
+    @Transactional(readOnly = true)
+    public ScheduleDetailResponse getBookingDetail(UUID bookingId) {
+        Booking b = bookingRepository.findWithDetailsById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch PT"));
+
+        var member  = b.getMember();
+        var trainer = b.getTrainer();
+        var startZoned = b.getScheduledStartAt().atZone(VIETNAM);
+        var endZoned   = b.getScheduledEndAt().atZone(VIETNAM);
+
+        boolean isRejected = b.getStatus() == BookingStatus.REJECTED && b.getCancelledAt() == null;
+        Instant cancelOrRejectInstant = b.getCancelledAt() != null ? b.getCancelledAt() : b.getRejectedAt();
+        String cancelOrRejectReason   = (b.getCancelReason() != null && !b.getCancelReason().isBlank())
+                ? b.getCancelReason()
+                : b.getRejectionReason();
+
+        return new ScheduleDetailResponse(
+                b.getId().toString(),
+                formatBookingCode(b.getId()),
+                member.getId().toString(),
+                member.getFullName(),
+                member.getMemberCode(),
+                member.getPhone(),
+                member.getAvatarUrl(),
+                trainer.getId().toString(),
+                trainer.getAccount().getDisplayName(),
+                trainer.getEmployeeCode(),
+                trainer.getAccount().getPhone(),
+                trainer.getAvatarUrl(),
+                startZoned.toLocalDate(),
+                startZoned.toLocalTime(),
+                endZoned.toLocalTime(),
+                b.getStatus().name(),
+                statusLabel(b.getStatus()),
+                statusCss(b.getStatus()),
+                toLocalDateTime(b.getCreatedAt()),
+                toLocalDateTime(b.getConfirmedAt()),
+                toLocalDateTime(cancelOrRejectInstant),
+                (cancelOrRejectReason != null && !cancelOrRejectReason.isBlank()) ? cancelOrRejectReason : null,
+                isRejected
+        );
+    }
+
+    // ─── helpers ────────────────────────────────────────────────────────────
+
+    private List<Booking> filterBookings(
+            List<Booking> bookings, String keyword, String trainerId, String status) {
+        String normalizedKeyword = normalizeForSearch(keyword);
+        return bookings.stream()
+                .filter(b -> trainerId == null || trainerId.isBlank()
+                        || b.getTrainer().getId().toString().equalsIgnoreCase(trainerId.trim()))
+                .filter(b -> status == null || status.isBlank()
+                        || b.getStatus().name().equalsIgnoreCase(status.trim()))
+                .filter(b -> normalizedKeyword.isEmpty() || matchesTrainer(b, normalizedKeyword))
+                .toList();
+    }
+
+    private boolean matchesTrainer(Booking b, String normalizedKeyword) {
+        String trainerName = normalizeForSearch(b.getTrainer().getAccount().getDisplayName());
+        String trainerCode = normalizeForSearch(b.getTrainer().getEmployeeCode());
+        return trainerName.contains(normalizedKeyword) || trainerCode.contains(normalizedKeyword);
+    }
+
+    private String normalizeForSearch(String input) {
+        if (input == null || input.isBlank()) return "";
+        String decomposed = Normalizer.normalize(input.trim(), Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{M}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private List<TrainerRow> groupByTrainer(List<Booking> bookings) {
         Map<String, List<Booking>> byTrainer = new LinkedHashMap<>();
         for (Booking b : bookings) {
-            String tid = b.getTrainer().getId().toString();
-            byTrainer.computeIfAbsent(tid, k -> new ArrayList<>()).add(b);
+            byTrainer.computeIfAbsent(b.getTrainer().getId().toString(), k -> new ArrayList<>()).add(b);
         }
+        return byTrainer.values().stream().map(group -> {
+            var trainer = group.get(0).getTrainer();
+            List<SlotEntry> slots = group.stream().map(b -> toSlot(b, VIETNAM)).toList();
+            return new TrainerRow(
+                    trainer.getId().toString(),
+                    trainer.getAccount().getDisplayName(),
+                    trainer.getAvatarUrl(),
+                    slots);
+        }).toList();
+    }
 
-        List<TrainerRow> trainerRows = byTrainer.entrySet().stream()
-                .map(entry -> {
-                    var trainer = entry.getValue().get(0).getTrainer();
-                    List<SlotEntry> slots = entry.getValue().stream()
-                            .map(b -> toSlot(b, VIETNAM))
-                            .toList();
-                    return new TrainerRow(
-                            trainer.getId().toString(),
-                            trainer.getAccount().getDisplayName(),
-                            trainer.getAvatarUrl(),
-                            slots
-                    );
-                }).toList();
-
-        String dayLabel  = date.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("vi-VN"));
-        String dateLabel = DATE_FMT.format(date);
-        DayColumn col = new DayColumn(date, capitalize(dayLabel), dateLabel, date.equals(today), trainerRows);
-
+    private ScheduleResponse buildResponse(
+            LocalDate start, LocalDate end, List<LocalDate> days,
+            List<DayColumn> columns, List<Booking> bookings) {
         int total     = bookings.size();
         int confirmed = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.CONFIRMED).count();
         int pending   = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.PENDING).count();
         int completed = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.COMPLETED).count();
-
-        return new ScheduleResponse(date, date, List.of(date), List.of(col), total, confirmed, pending, completed);
+        return new ScheduleResponse(start, end, days, columns, total, confirmed, pending, completed);
     }
-
-    // ─── helpers ────────────────────────────────────────────────────────────
 
     private SlotEntry toSlot(Booking b, ZoneId zone) {
         LocalTime start = b.getScheduledStartAt().atZone(zone).toLocalTime();
@@ -185,6 +278,14 @@ public class ScheduleService {
                 statusLabel(b.getStatus()),
                 statusCss(b.getStatus())
         );
+    }
+
+    private LocalDateTime toLocalDateTime(Instant instant) {
+        return instant == null ? null : instant.atZone(VIETNAM).toLocalDateTime();
+    }
+
+    private String formatBookingCode(UUID id) {
+        return "PTB-" + id.toString().substring(0, 8).toUpperCase(Locale.ROOT);
     }
 
     private String statusLabel(BookingStatus s) {
