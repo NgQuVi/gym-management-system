@@ -21,8 +21,4 @@ class ProfileRepository {
   Future<List<Map<String, dynamic>>> getInBodyHistory() {
     return _remoteDataSource.getInBodyHistory();
   }
-
-  Future<void> cancelSubscription(String subscriptionId) {
-    return _remoteDataSource.cancelSubscription(subscriptionId);
-  }
 }

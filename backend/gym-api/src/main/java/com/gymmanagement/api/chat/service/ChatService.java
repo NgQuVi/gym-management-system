@@ -231,8 +231,11 @@ public class ChatService {
         if (hasAny(query, "qr", "check in", "check-in", "check out", "check-out")) {
             return "Mã QR ra vào phòng tập (Check-in / Out) dành cho Hội viên đang có gói tập kích hoạt. Bạn vui lòng **Đăng nhập** vào ứng dụng để lấy mã QR tại Trang chủ nhé!";
         }
-        if (hasAny(query, "bao luu", "tam nghi", "di cong tac", "huy the")) {
-            return "Yêu cầu bảo lưu hoặc hủy gói tập là tính năng trong ứng dụng dành cho Hội viên. Bạn hãy **Đăng nhập** vào tài khoản và vào mục Tài khoản để gửi yêu cầu nhé!";
+        if (hasAny(query, "bao luu", "tam nghi", "di cong tac")) {
+            return "Yêu cầu bảo lưu gói tập là tính năng trong ứng dụng dành cho Hội viên. Bạn hãy **Đăng nhập** vào tài khoản và vào mục Tài khoản để gửi yêu cầu nhé!";
+        }
+        if (hasAny(query, "huy the")) {
+            return "Hệ thống hiện không hỗ trợ hội viên tự hủy gói tập trên ứng dụng. Nếu bạn chỉ tạm nghỉ một thời gian, bạn có thể dùng tính năng **Bảo lưu gói tập** hoặc liên hệ trực tiếp quầy Lễ tân để được hỗ trợ nhé!";
         }
         if (hasAny(query, "goi cua toi", "goi dang dung", "het han khi nao", "han su dung")) {
             if (subscription == null) {

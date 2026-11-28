@@ -170,12 +170,4 @@ public class MemberSubscription extends BaseEntity {
         frozenDaysTotal = Math.subtractExact(frozenDaysTotal, Math.toIntExact(unusedHoldDays));
         status = SubscriptionStatus.ACTIVE;
     }
-
-    public void cancel() {
-        if (this.status == SubscriptionStatus.CANCELLED || this.status == SubscriptionStatus.EXPIRED) {
-            throw new IllegalStateException("Không thể hủy gói tập đã hủy hoặc đã hết hạn");
-        }
-        this.status = SubscriptionStatus.CANCELLED;
-        this.endDate = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
-    }
 }

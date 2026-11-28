@@ -135,7 +135,7 @@
         "Tôi muốn hủy gói",
         "Không dùng gói nữa"
       ],
-      "answer": "Bạn mở ‘Tài khoản’ → ‘Hủy gói tập’, đọc thông báo và xác nhận nếu muốn tiếp tục. Thao tác này hủy gói hiện tại; nếu chỉ tạm nghỉ, bạn có thể tìm hiểu tính năng bảo lưu."
+      "answer": "Hệ thống hiện không hỗ trợ hội viên tự hủy gói tập trên ứng dụng. Nếu chỉ tạm nghỉ một thời gian, bạn có thể dùng tính năng bảo lưu gói tập hoặc liên hệ trực tiếp quầy lễ tân để được hỗ trợ."
     },
     {
       "id": "CH018",
@@ -572,7 +572,7 @@
       "id": "CH075",
       "title": "Hủy và hoàn tiền",
       "examples": [],
-      "answer": "Chức năng Hủy gói tập chỉ xử lý trạng thái gói trên hệ thống. Hiện tại chưa có chính sách hoàn tiền đã xác nhận, nên bạn hãy trao đổi với lễ tân trước khi hủy."
+      "answer": "Hệ thống hiện không hỗ trợ chức năng tự hủy gói tập hoặc hoàn tiền trực tuyến trên ứng dụng. Vui lòng liên hệ trực tiếp quầy lễ tân để được tư vấn và hỗ trợ."
     },
     {
       "id": "CH078",

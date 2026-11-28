@@ -49,20 +49,4 @@ class ProfileRemoteDataSource {
       throw Exception('Lấy lịch sử InBody thất bại');
     }
   }
-
-  Future<void> cancelSubscription(String subscriptionId) async {
-    try {
-      await _api.post(
-        '/api/v1/members/me/subscriptions/$subscriptionId/cancel',
-      );
-    } catch (e) {
-      if (e is DioException && e.response?.data is Map) {
-        final message = e.response!.data['message'];
-        if (message != null) {
-          throw Exception(message);
-        }
-      }
-      throw Exception('Hủy gói tập thất bại');
-    }
-  }
 }
