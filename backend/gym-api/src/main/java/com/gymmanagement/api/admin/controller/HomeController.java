@@ -1,10 +1,7 @@
 package com.gymmanagement.api.admin.controller;
 
 import com.gymmanagement.api.admin.member.GymApiMemberClient;
-import com.gymmanagement.api.admin.member.GymApiMemberClient.OperationsDashboardView;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,9 +29,10 @@ public class HomeController {
     public String admin(@AuthenticationPrincipal GymApiPrincipal principal, Model model) {
         addDashboardModel(model, principal, "Quản trị viên", "Khu vực quản trị hệ thống");
         try {
-            OperationsDashboardView ops = client.getOperationsDashboard(
-                    principal, DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.now()), null, null, null);
-            model.addAttribute("opsStats", ops.stats());
+            var stats = client.getTodayCheckInStats(principal);
+            if (stats != null) {
+                model.addAttribute("opsStats", stats);
+            }
         } catch (Exception ignored) {
             // Dashboard can still render even if operations service has error
         }
@@ -45,9 +43,10 @@ public class HomeController {
     public String staff(@AuthenticationPrincipal GymApiPrincipal principal, Model model) {
         addDashboardModel(model, principal, "Nhân viên lễ tân", "Khu vực vận hành phòng tập");
         try {
-            OperationsDashboardView ops = client.getOperationsDashboard(
-                    principal, DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.now()), null, null, null);
-            model.addAttribute("opsStats", ops.stats());
+            var stats = client.getTodayCheckInStats(principal);
+            if (stats != null) {
+                model.addAttribute("opsStats", stats);
+            }
         } catch (Exception ignored) {
             // Dashboard can still render even if operations service has error
         }

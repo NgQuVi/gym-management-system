@@ -14,4 +14,7 @@ public interface TrainerCheckInRecordRepository extends JpaRepository<TrainerChe
     @EntityGraph(attributePaths = {"trainer", "trainer.account"})
     List<TrainerCheckInRecord> findByCheckInTimeBetweenOrderByCheckInTimeDesc(
             Instant from, Instant to);
+
+    long countByCheckInTimeBetween(Instant from, Instant to);
+    long countByCheckInTimeBetweenAndCheckOutTimeIsNull(Instant from, Instant to);
 }

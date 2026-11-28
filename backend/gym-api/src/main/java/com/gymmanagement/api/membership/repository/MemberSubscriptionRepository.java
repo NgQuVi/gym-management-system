@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.repository.query.Param;
 
 public interface MemberSubscriptionRepository extends JpaRepository<MemberSubscription, UUID> {
+    @EntityGraph(attributePaths = "membershipPackage")
     List<MemberSubscription> findByMemberIdOrderByStartDateDesc(UUID memberId);
     List<MemberSubscription> findByMembershipPackageId(UUID packageId);
     @EntityGraph(attributePaths = "membershipPackage")

@@ -7,6 +7,7 @@ import com.gymmanagement.api.trainer.entity.Trainer;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -14,7 +15,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
-@Table(name = "body_measurements")
+@Table(name = "body_measurements", indexes = {
+        @Index(name = "idx_body_measurements_member_time", columnList = "member_id,measured_at")
+})
 public class BodyMeasurement extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "member_id", nullable = false)

@@ -80,9 +80,46 @@ public class CheckInService {
     }
 
     /**
+     * Lightweight summary stats using SQL COUNT queries for Home Dashboard.
+     */
+    @Transactional(readOnly = true)
+    public OperationalStatsResponse getTodaySummaryStats(LocalDate date) {
+        LocalDate targetDate = (date != null) ? date : LocalDate.now(VIETNAM);
+        Instant dayStart = targetDate.atStartOfDay(VIETNAM).toInstant();
+        Instant dayEnd = targetDate.plusDays(1).atStartOfDay(VIETNAM).toInstant();
+
+        long memberTotal = checkInRecordRepository.countByCheckInTimeBetween(dayStart, dayEnd);
+        long trainerTotal = trainerCheckInRecordRepository.countByCheckInTimeBetween(dayStart, dayEnd);
+        long todayCheckIns = memberTotal + trainerTotal;
+
+        long memberInside = checkInRecordRepository.countByCheckInTimeBetweenAndCheckOutTimeIsNull(dayStart, dayEnd);
+        long trainerInside = trainerCheckInRecordRepository.countByCheckInTimeBetweenAndCheckOutTimeIsNull(dayStart, dayEnd);
+        long currentlyInGym = memberInside + trainerInside;
+        long todayCheckOuts = Math.max(0, todayCheckIns - currentlyInGym);
+
+        int occupancyPercent = (int) Math.min(100, Math.round((double) currentlyInGym * 100 / DEFAULT_CAPACITY_LIMIT));
+        String occupancyStatus = occupancyPercent < 45 ? "Thông thoáng"
+                : (occupancyPercent < 75 ? "Bình thường" : (occupancyPercent < 90 ? "Đông đúc" : "Quá tải"));
+        String occupancyStatusCss = occupancyPercent < 75 ? "status-active"
+                : (occupancyPercent < 90 ? "status-on-hold" : "status-locked");
+
+        return new OperationalStatsResponse(
+                currentlyInGym,
+                todayCheckIns,
+                todayCheckOuts,
+                DEFAULT_CAPACITY_LIMIT,
+                occupancyPercent,
+                occupancyStatus,
+                occupancyStatusCss,
+                "17:00 - 19:00",
+                0
+        );
+    }
+
+    /**
      * Get full real-time operational dashboard for Admin.
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public OperationsDashboardResponse getOperationsDashboard(
             LocalDate date,
             String gateFilter,

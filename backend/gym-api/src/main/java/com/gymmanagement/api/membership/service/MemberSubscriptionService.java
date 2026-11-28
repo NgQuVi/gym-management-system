@@ -1,6 +1,7 @@
 package com.gymmanagement.api.membership.service;
 
 import com.gymmanagement.api.auth.entity.AppUser;
+import com.gymmanagement.api.auth.repository.AppUserRepository;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.dto.MemberSubscriptionResponse;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,16 +26,28 @@ public class MemberSubscriptionService {
     private final MemberRepository memberRepository;
     private final MembershipPackageRepository packageRepository;
     private final NotificationService notificationService;
+    private final AppUserRepository userRepository;
 
     public MemberSubscriptionService(
             MemberSubscriptionRepository subscriptionRepository,
             MemberRepository memberRepository,
             MembershipPackageRepository packageRepository,
             NotificationService notificationService) {
+        this(subscriptionRepository, memberRepository, packageRepository, notificationService, null);
+    }
+
+    @Autowired
+    public MemberSubscriptionService(
+            MemberSubscriptionRepository subscriptionRepository,
+            MemberRepository memberRepository,
+            MembershipPackageRepository packageRepository,
+            NotificationService notificationService,
+            AppUserRepository userRepository) {
         this.subscriptionRepository = subscriptionRepository;
         this.memberRepository = memberRepository;
         this.packageRepository = packageRepository;
         this.notificationService = notificationService;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +76,18 @@ public class MemberSubscriptionService {
                 .findFirst()
                 .or(() -> subscriptions.stream().findFirst())
                 .map(MemberSubscriptionResponse::from);
+    }
+
+    @Transactional
+    public MemberSubscriptionResponse createSubscription(
+            UUID memberId,
+            UUID packageId,
+            LocalDate startDate,
+            UUID createdByAccountId) {
+        AppUser createdBy = (createdByAccountId == null || userRepository == null)
+                ? null
+                : userRepository.findById(createdByAccountId).orElse(null);
+        return createSubscription(memberId, packageId, startDate, createdBy);
     }
 
     @Transactional

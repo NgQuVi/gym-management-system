@@ -25,7 +25,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Locale;
@@ -129,7 +131,18 @@ public class TrainerService {
 
     @Transactional(readOnly = true)
     public List<TrainerResponse> findAll() {
-        return trainerRepository.findAll().stream().map(this::toResponse).toList();
+        List<Trainer> trainers = trainerRepository.findAll();
+        if (trainers.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> trainerIds = trainers.stream().map(Trainer::getId).toList();
+        Map<UUID, ReviewSummary> summaries = loadReviewSummaries(trainerIds);
+        return trainers.stream()
+                .map(trainer -> {
+                    ReviewSummary summary = summaries.getOrDefault(trainer.getId(), ReviewSummary.EMPTY);
+                    return TrainerResponse.of(trainer, summary.averageRating(), summary.reviewCount());
+                })
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -262,9 +275,30 @@ public class TrainerService {
     }
 
     private TrainerResponse toResponse(Trainer trainer) {
-        var reviews = reviewRepository.findByBookingTrainerIdOrderByCreatedAtDesc(trainer.getId());
-        double average = reviews.stream().mapToInt(value -> value.getRatingStars()).average().orElse(0);
-        return TrainerResponse.of(trainer, average, reviews.size());
+        if (trainer.getId() == null) {
+            return TrainerResponse.of(trainer, 0, 0);
+        }
+        ReviewSummary summary = loadReviewSummaries(List.of(trainer.getId()))
+                .getOrDefault(trainer.getId(), ReviewSummary.EMPTY);
+        return TrainerResponse.of(trainer, summary.averageRating(), summary.reviewCount());
+    }
+
+    private Map<UUID, ReviewSummary> loadReviewSummaries(List<UUID> trainerIds) {
+        if (trainerIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, ReviewSummary> result = new HashMap<>();
+        for (Object[] row : reviewRepository.summarizeByTrainerIds(trainerIds)) {
+            UUID trainerId = (UUID) row[0];
+            double avg = row[1] instanceof Number n ? n.doubleValue() : 0.0;
+            long count = row[2] instanceof Number n ? n.longValue() : 0L;
+            result.put(trainerId, new ReviewSummary(avg, count));
+        }
+        return result;
+    }
+
+    private record ReviewSummary(double averageRating, long reviewCount) {
+        static final ReviewSummary EMPTY = new ReviewSummary(0.0, 0L);
     }
 
     private String clean(String value) {

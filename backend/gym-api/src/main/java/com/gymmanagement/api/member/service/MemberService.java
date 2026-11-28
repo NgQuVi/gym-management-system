@@ -263,11 +263,14 @@ public class MemberService {
     }
 
     private Specification<Member> accountStatusSpecification(AccountStatus status) {
-        return (root, query, builder) -> switch (status) {
-            case ACTIVE -> builder.and(builder.isTrue(root.join("account").get("enabled")),
-                    builder.isFalse(root.join("account").get("locked")));
-            case LOCKED -> builder.or(builder.isFalse(root.join("account").get("enabled")),
-                    builder.isTrue(root.join("account").get("locked")));
+        return (root, query, builder) -> {
+            var account = root.join("account");
+            return switch (status) {
+                case ACTIVE -> builder.and(builder.isTrue(account.get("enabled")),
+                        builder.isFalse(account.get("locked")));
+                case LOCKED -> builder.or(builder.isFalse(account.get("enabled")),
+                        builder.isTrue(account.get("locked")));
+            };
         };
     }
 
