@@ -1,3 +1,7 @@
+spring:
+  thymeleaf:
+    cache: false
+
 auth:
   demo-seed:
     enabled: ${AUTH_DEMO_SEED_ENABLED:true}

@@ -15,6 +15,11 @@ public interface ReceptionistRepository extends JpaRepository<Receptionist, UUID
     @EntityGraph(attributePaths = "account")
     Page<Receptionist> findAll(Specification<Receptionist> specification, Pageable pageable);
 
+    @Override
+    @EntityGraph(attributePaths = "account")
+    Optional<Receptionist> findById(UUID id);
+
+    @EntityGraph(attributePaths = "account")
     Optional<Receptionist> findByAccountId(UUID accountId);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

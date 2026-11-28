@@ -19,6 +19,7 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "bookings", indexes = {
+        @Index(name = "idx_bookings_scheduled_start", columnList = "scheduled_start_at"),
         @Index(name = "idx_bookings_member_start", columnList = "member_id,scheduled_start_at"),
         @Index(name = "idx_bookings_trainer_start", columnList = "trainer_id,scheduled_start_at"),
         @Index(name = "idx_bookings_subscription_status", columnList = "subscription_id,status")
