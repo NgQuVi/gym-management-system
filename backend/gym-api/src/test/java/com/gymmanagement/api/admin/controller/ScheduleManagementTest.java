@@ -67,7 +67,7 @@ class ScheduleManagementTest {
     @Test
     void adminCanFilterScheduleByKeywordAndDateRange() throws Exception {
         var auth = portal("ADMIN");
-        when(client.findTrainers(any())).thenReturn(List.of());
+        when(client.findTrainerOptions(any())).thenReturn(List.of());
         when(client.rangeSchedule(any(), eq("2026-11-01"), eq("2026-11-30"), eq("PT-001"), any(), any()))
                 .thenReturn(new ScheduleView(
                         LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30),

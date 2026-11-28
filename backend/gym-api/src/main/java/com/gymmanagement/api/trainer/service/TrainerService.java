@@ -11,8 +11,10 @@ import com.gymmanagement.api.booking.entity.PTAvailability;
 import com.gymmanagement.api.booking.repository.BookingRepository;
 import com.gymmanagement.api.booking.repository.PTAvailabilityRepository;
 import com.gymmanagement.api.booking.repository.ReviewRepository;
+import com.gymmanagement.api.shared.cache.AdminLookupCache;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import com.gymmanagement.api.shared.exception.DuplicateResourceException;
+import com.gymmanagement.api.trainer.dto.TrainerOption;
 import com.gymmanagement.api.trainer.dto.TrainerDtos.AvailabilityResponse;
 import com.gymmanagement.api.trainer.dto.TrainerDtos.CreateTrainerRequest;
 import com.gymmanagement.api.trainer.dto.TrainerDtos.RecurringAvailabilityRequest;
@@ -31,6 +33,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Locale;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -49,11 +53,32 @@ public class TrainerService {
     private final PasswordEncoder passwordEncoder;
     private final TemporaryPasswordGenerator passwordGenerator;
     private final EmailService emailService;
+    private final AdminLookupCache lookupCache;
 
     public TrainerService(TrainerRepository trainerRepository, PTAvailabilityRepository availabilityRepository,
                           BookingRepository bookingRepository, ReviewRepository reviewRepository,
                           AppUserRepository userRepository, PasswordEncoder passwordEncoder,
                           TemporaryPasswordGenerator passwordGenerator, EmailService emailService) {
+        this(trainerRepository, availabilityRepository, bookingRepository, reviewRepository,
+                userRepository, passwordEncoder, passwordGenerator, emailService, (AdminLookupCache) null);
+    }
+
+    @Autowired
+    public TrainerService(TrainerRepository trainerRepository, PTAvailabilityRepository availabilityRepository,
+                          BookingRepository bookingRepository, ReviewRepository reviewRepository,
+                          AppUserRepository userRepository, PasswordEncoder passwordEncoder,
+                          TemporaryPasswordGenerator passwordGenerator, EmailService emailService,
+                          ObjectProvider<AdminLookupCache> lookupCacheProvider) {
+        this(trainerRepository, availabilityRepository, bookingRepository, reviewRepository,
+                userRepository, passwordEncoder, passwordGenerator, emailService,
+                lookupCacheProvider == null ? null : lookupCacheProvider.getIfAvailable());
+    }
+
+    private TrainerService(TrainerRepository trainerRepository, PTAvailabilityRepository availabilityRepository,
+                           BookingRepository bookingRepository, ReviewRepository reviewRepository,
+                           AppUserRepository userRepository, PasswordEncoder passwordEncoder,
+                           TemporaryPasswordGenerator passwordGenerator, EmailService emailService,
+                           AdminLookupCache lookupCache) {
         this.trainerRepository = trainerRepository;
         this.availabilityRepository = availabilityRepository;
         this.bookingRepository = bookingRepository;
@@ -62,6 +87,7 @@ public class TrainerService {
         this.passwordEncoder = passwordEncoder;
         this.passwordGenerator = passwordGenerator;
         this.emailService = emailService;
+        this.lookupCache = lookupCache;
     }
 
     @Transactional
@@ -86,6 +112,7 @@ public class TrainerService {
                     clean(request.biography()));
             trainer.setAvatarUrl(clean(request.avatarUrl()));
             trainerRepository.saveAndFlush(trainer);
+            if (lookupCache != null) lookupCache.evictTrainerOptions();
             emailService.sendTrainerTemporaryPassword(email, account.getDisplayName(), phone, temporaryPassword);
             return toResponse(trainer);
         } catch (DataIntegrityViolationException exception) {
@@ -115,6 +142,10 @@ public class TrainerService {
             trainer.setAvatarUrl(clean(request.avatarUrl()));
             userRepository.flush();
             trainerRepository.flush();
+            if (lookupCache != null) {
+                lookupCache.evictTrainerOptions();
+                lookupCache.evictAccount(account.getId());
+            }
             return toResponse(trainer);
         } catch (DataIntegrityViolationException exception) {
             throw new DuplicateResourceException("Số điện thoại hoặc email đã được sử dụng", exception);
@@ -126,7 +157,19 @@ public class TrainerService {
         Trainer trainer = requireTrainer(trainerId);
         trainer.getAccount().setEnabled(active);
         if (active) trainer.getAccount().setLocked(false);
+        if (lookupCache != null) {
+            lookupCache.evictTrainerOptions();
+            lookupCache.evictAccount(trainer.getAccount().getId());
+        }
         return toResponse(trainer);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrainerOption> findAllOptions() {
+        if (lookupCache == null) {
+            return trainerRepository.findAllOptions();
+        }
+        return lookupCache.getOrLoadTrainerOptions(trainerRepository::findAllOptions);
     }
 
     @Transactional(readOnly = true)

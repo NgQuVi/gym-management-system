@@ -2,6 +2,7 @@ package com.gymmanagement.api.booking.service;
 
 import com.gymmanagement.api.auth.entity.AppUser;
 import com.gymmanagement.api.auth.entity.UserRole;
+import com.gymmanagement.api.booking.dto.ScheduleBookingRow;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.ScheduleDetailResponse;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.ScheduleResponse;
 import com.gymmanagement.api.booking.entity.Booking;
@@ -53,8 +54,8 @@ class ScheduleServiceTest {
         Booking b2 = sampleBooking("Trần Hoàng Nam", "PT-0002BBBB",
                 LocalDate.of(2026, 11, 28).atTime(10, 0).atZone(VIETNAM).toInstant());
 
-        when(bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(any(), any()))
-                .thenReturn(List.of(b1, b2));
+        when(bookingRepository.findScheduleRowsBetween(any(), any()))
+                .thenReturn(List.of(toRow(b1), toRow(b2)));
 
         ScheduleResponse byUnaccentedName = scheduleService.dailySchedule(
                 LocalDate.of(2026, 11, 28), "nguyen minh", null, null);
@@ -81,8 +82,8 @@ class ScheduleServiceTest {
         Booking b2 = sampleBooking("Nguyễn Minh Quân", "PT-0001AAAA",
                 LocalDate.of(2026, 11, 20).atTime(15, 0).atZone(VIETNAM).toInstant());
 
-        when(bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(any(), any()))
-                .thenReturn(List.of(b1, b2));
+        when(bookingRepository.findScheduleRowsBetween(any(), any()))
+                .thenReturn(List.of(toRow(b1), toRow(b2)));
 
         ScheduleResponse range = scheduleService.rangeSchedule(
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null, null, null);
@@ -158,5 +159,21 @@ class ScheduleServiceTest {
         ReflectionTestUtils.setField(booking, "id", UUID.randomUUID());
         ReflectionTestUtils.setField(booking, "createdAt", startAt.minusSeconds(86_400));
         return booking;
+    }
+
+    private ScheduleBookingRow toRow(Booking b) {
+        return new ScheduleBookingRow(
+                b.getId(),
+                b.getScheduledStartAt(),
+                b.getScheduledEndAt(),
+                b.getStatus(),
+                b.getMember().getId(),
+                b.getMember().getFullName(),
+                b.getMember().getPhone(),
+                b.getMember().getAvatarUrl(),
+                b.getTrainer().getId(),
+                b.getTrainer().getEmployeeCode(),
+                b.getTrainer().getAvatarUrl(),
+                b.getTrainer().getAccount().getDisplayName());
     }
 }

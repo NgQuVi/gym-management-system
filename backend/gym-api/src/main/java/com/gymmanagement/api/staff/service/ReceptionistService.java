@@ -6,6 +6,7 @@ import com.gymmanagement.api.auth.repository.AppUserRepository;
 import com.gymmanagement.api.auth.repository.RefreshTokenRepository;
 import com.gymmanagement.api.auth.service.TemporaryPasswordGenerator;
 import com.gymmanagement.api.auth.service.email.EmailService;
+import com.gymmanagement.api.shared.cache.AdminLookupCache;
 import com.gymmanagement.api.shared.exception.DuplicateResourceException;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import com.gymmanagement.api.staff.dto.ReceptionistDtos.*;
@@ -16,6 +17,8 @@ import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
@@ -39,11 +42,29 @@ public class ReceptionistService {
     private final EmailService email;
     private final TransactionTemplate transactions;
     private final boolean smtp;
+    private final AdminLookupCache lookupCache;
 
     public ReceptionistService(ReceptionistRepository receptionists, StaffRepository staff,
             AppUserRepository accounts, RefreshTokenRepository refreshTokens, PasswordEncoder encoder,
             TemporaryPasswordGenerator passwords, EmailService email, PlatformTransactionManager manager,
             @Value("${mail.delivery:console}") String delivery) {
+        this(receptionists, staff, accounts, refreshTokens, encoder, passwords, email, manager, delivery, (AdminLookupCache) null);
+    }
+
+    @Autowired
+    public ReceptionistService(ReceptionistRepository receptionists, StaffRepository staff,
+            AppUserRepository accounts, RefreshTokenRepository refreshTokens, PasswordEncoder encoder,
+            TemporaryPasswordGenerator passwords, EmailService email, PlatformTransactionManager manager,
+            @Value("${mail.delivery:console}") String delivery,
+            ObjectProvider<AdminLookupCache> lookupCacheProvider) {
+        this(receptionists, staff, accounts, refreshTokens, encoder, passwords, email, manager, delivery,
+                lookupCacheProvider == null ? null : lookupCacheProvider.getIfAvailable());
+    }
+
+    private ReceptionistService(ReceptionistRepository receptionists, StaffRepository staff,
+            AppUserRepository accounts, RefreshTokenRepository refreshTokens, PasswordEncoder encoder,
+            TemporaryPasswordGenerator passwords, EmailService email, PlatformTransactionManager manager,
+            String delivery, AdminLookupCache lookupCache) {
         this.receptionists = receptionists;
         this.staff = staff;
         this.accounts = accounts;
@@ -53,6 +74,7 @@ public class ReceptionistService {
         this.email = email;
         this.transactions = new TransactionTemplate(manager);
         this.smtp = "smtp".equals(delivery);
+        this.lookupCache = lookupCache;
     }
 
     @Transactional(readOnly = true)
@@ -119,6 +141,7 @@ public class ReceptionistService {
             accounts.flush();
             receptionists.flush();
         } catch (DataIntegrityViolationException ex) { throw duplicate(ex); }
+        if (lookupCache != null) lookupCache.evictAccount(account.getId());
         return ReceptionistResponse.from(receptionist);
     }
 
@@ -134,6 +157,7 @@ public class ReceptionistService {
             }
         }
         accounts.flush();
+        if (lookupCache != null) lookupCache.evictAccount(account.getId());
         return ReceptionistResponse.from(receptionist);
     }
 
@@ -147,6 +171,7 @@ public class ReceptionistService {
             account.invalidateCredentials();
             refreshTokens.deleteByUserId(account.getId());
             accounts.flush();
+            if (lookupCache != null) lookupCache.evictAccount(account.getId());
             return ReceptionistResponse.from(receptionist);
         });
         return deliver(response, password, "Đã đặt lại mật khẩu lễ tân.");

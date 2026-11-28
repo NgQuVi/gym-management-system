@@ -1,6 +1,8 @@
 package com.gymmanagement.api.admin.member;
 
+import java.time.Duration;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -19,6 +21,7 @@ public class MemberWebConfig implements WebMvcConfigurer {
             location += "/";
         }
         registry.addResourceHandler("/uploads/member-avatars/**")
-                .addResourceLocations(location);
+                .addResourceLocations(location)
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePublic());
     }
 }

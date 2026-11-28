@@ -99,7 +99,7 @@ public class OperationsManagementController {
         model.addAttribute("fromDate", fromDate == null ? "" : ISO.format(fromDate));
         model.addAttribute("toDate", toDate == null ? "" : ISO.format(toDate));
         try {
-            model.addAttribute("trainers", client.findTrainers(principal));
+            model.addAttribute("trainers", client.findTrainerOptions(principal));
             TrainingHistoryView history = client.getTrainingHistory(principal, query, trainerId, status,
                     fromDate == null ? null : ISO.format(fromDate),
                     toDate == null ? null : ISO.format(toDate));

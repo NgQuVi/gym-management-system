@@ -448,7 +448,7 @@
               <td>
                 <div class="member-cell">
                   <img th:if="${log.memberAvatarUrl() != null and !log.memberAvatarUrl().isBlank()}"
-                       th:src="${log.memberAvatarUrl()}" alt="">
+                       th:src="${log.memberAvatarUrl()}" alt="" loading="lazy" decoding="async">
                   <span th:unless="${log.memberAvatarUrl() != null and !log.memberAvatarUrl().isBlank()}"
                         th:text="${#strings.substring(log.memberName(), 0, 1)}">H</span>
                   <div>

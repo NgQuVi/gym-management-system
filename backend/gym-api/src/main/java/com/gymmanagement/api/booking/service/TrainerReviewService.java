@@ -6,35 +6,50 @@ import com.gymmanagement.api.booking.dto.TrainerReviewDtos.TrainerReviewStats;
 import com.gymmanagement.api.booking.entity.Review;
 import com.gymmanagement.api.booking.repository.ReviewRepository;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TrainerReviewService {
     private final ReviewRepository reviewRepository;
+    private final EntityManager entityManager;
 
-    public TrainerReviewService(ReviewRepository reviewRepository) {
+    public TrainerReviewService(ReviewRepository reviewRepository, EntityManager entityManager) {
         this.reviewRepository = reviewRepository;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
     public TrainerReviewResponse findAll(String query, UUID trainerId, Integer rating) {
-        List<Review> reviews = reviewRepository.findAll(
-                buildSpecification(query, trainerId, rating),
-                Sort.by(Sort.Direction.DESC, "createdAt"));
-        double average = reviews.isEmpty() ? 0 : reviews.stream().mapToInt(Review::getRatingStars).average().orElse(0);
-        TrainerReviewStats stats = new TrainerReviewStats(reviews.size(), Math.round(average * 10.0) / 10.0,
-                reviews.stream().filter(review -> review.getRatingStars() == 5).count(),
-                reviews.stream().filter(review -> review.getComment() != null && !review.getComment().isBlank()).count());
-        return new TrainerReviewResponse(reviews.stream().map(this::toItem).toList(), stats);
+        List<ReviewRow> rows = queryReviewRows(query, trainerId, rating);
+        double average = rows.isEmpty() ? 0
+                : rows.stream().mapToInt(ReviewRow::ratingStars).average().orElse(0);
+        TrainerReviewStats stats = new TrainerReviewStats(
+                rows.size(),
+                Math.round(average * 10.0) / 10.0,
+                rows.stream().filter(r -> r.ratingStars() == 5).count(),
+                rows.stream().filter(r -> r.comment() != null && !r.comment().isBlank()).count());
+        List<TrainerReviewItem> items = rows.stream()
+                .map(r -> new TrainerReviewItem(
+                        r.id().toString(),
+                        r.trainerId().toString(),
+                        r.trainerName(),
+                        r.trainerAvatarUrl(),
+                        r.memberName(),
+                        r.memberPhone(),
+                        r.ratingStars(),
+                        r.comment(),
+                        r.createdAt()))
+                .toList();
+        return new TrainerReviewResponse(items, stats);
     }
 
     @Transactional(readOnly = true)
@@ -43,30 +58,49 @@ public class TrainerReviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá")));
     }
 
-    private Specification<Review> buildSpecification(String query, UUID trainerId, Integer rating) {
-        return (root, cq, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            var booking = root.join("booking", JoinType.INNER);
-            if (trainerId != null) {
-                predicates.add(cb.equal(booking.get("trainer").get("id"), trainerId));
-            }
-            if (rating != null) {
-                predicates.add(cb.equal(root.get("ratingStars"), rating));
-            }
-            if (query != null && !query.isBlank()) {
-                String escaped = query.trim().toLowerCase(Locale.ROOT)
-                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-                String pattern = "%" + escaped + "%";
-                var member = booking.join("member", JoinType.LEFT);
-                var trainerAccount = booking.join("trainer", JoinType.LEFT).join("account", JoinType.LEFT);
-                predicates.add(cb.or(
-                        cb.like(cb.lower(member.get("fullName")), pattern, '\\'),
-                        cb.like(cb.lower(member.get("phone")), pattern, '\\'),
-                        cb.like(cb.lower(trainerAccount.get("displayName")), pattern, '\\'),
-                        cb.like(cb.lower(root.get("comment")), pattern, '\\')));
-            }
-            return cb.and(predicates.toArray(Predicate[]::new));
-        };
+    private List<ReviewRow> queryReviewRows(String query, UUID trainerId, Integer rating) {
+        var cb = entityManager.getCriteriaBuilder();
+        var cq = cb.createQuery(ReviewRow.class);
+        var root = cq.from(Review.class);
+        var booking = root.join("booking", JoinType.INNER);
+        var member = booking.join("member", JoinType.INNER);
+        var trainer = booking.join("trainer", JoinType.INNER);
+        var trainerAccount = trainer.join("account", JoinType.INNER);
+
+        cq.select(cb.construct(
+                ReviewRow.class,
+                root.get("id"),
+                trainer.get("id"),
+                trainerAccount.get("displayName"),
+                trainer.get("avatarUrl"),
+                member.get("fullName"),
+                member.get("phone"),
+                root.get("ratingStars"),
+                root.get("comment"),
+                root.get("createdAt")));
+
+        List<Predicate> predicates = new ArrayList<>();
+        if (trainerId != null) {
+            predicates.add(cb.equal(trainer.get("id"), trainerId));
+        }
+        if (rating != null) {
+            predicates.add(cb.equal(root.get("ratingStars"), rating));
+        }
+        if (query != null && !query.isBlank()) {
+            String escaped = query.trim().toLowerCase(Locale.ROOT)
+                    .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            String pattern = "%" + escaped + "%";
+            predicates.add(cb.or(
+                    cb.like(cb.lower(member.get("fullName")), pattern, '\\'),
+                    cb.like(cb.lower(member.get("phone")), pattern, '\\'),
+                    cb.like(cb.lower(trainerAccount.get("displayName")), pattern, '\\'),
+                    cb.like(cb.lower(root.get("comment")), pattern, '\\')));
+        }
+        if (!predicates.isEmpty()) {
+            cq.where(cb.and(predicates.toArray(Predicate[]::new)));
+        }
+        cq.orderBy(cb.desc(root.get("createdAt")));
+        return entityManager.createQuery(cq).getResultList();
     }
 
     private TrainerReviewItem toItem(Review review) {
@@ -75,5 +109,17 @@ public class TrainerReviewService {
                 booking.getTrainer().getAccount().getDisplayName(), booking.getTrainer().getAvatarUrl(),
                 booking.getMember().getFullName(), booking.getMember().getPhone(), review.getRatingStars(),
                 review.getComment(), review.getCreatedAt());
+    }
+
+    public record ReviewRow(
+            UUID id,
+            UUID trainerId,
+            String trainerName,
+            String trainerAvatarUrl,
+            String memberName,
+            String memberPhone,
+            int ratingStars,
+            String comment,
+            Instant createdAt) {
     }
 }

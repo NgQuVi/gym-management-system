@@ -1,5 +1,6 @@
 package com.gymmanagement.api.booking.repository;
 
+import com.gymmanagement.api.booking.dto.ScheduleBookingRow;
 import com.gymmanagement.api.booking.entity.Booking;
 import com.gymmanagement.api.booking.entity.BookingStatus;
 import java.time.Instant;
@@ -39,6 +40,48 @@ public interface BookingRepository extends JpaRepository<Booking, UUID>, JpaSpec
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
             "subscription", "subscription.membershipPackage", "availability", "cancelledBy"})
     Optional<Booking> findWithDetailsById(UUID id);
+
+    @Query("""
+            select new com.gymmanagement.api.booking.dto.ScheduleBookingRow(
+                b.id, b.scheduledStartAt, b.scheduledEndAt, b.status,
+                m.id, m.fullName, m.phone, m.avatarUrl,
+                t.id, t.employeeCode, t.avatarUrl, ta.displayName)
+            from Booking b
+            join b.member m
+            join b.trainer t
+            join t.account ta
+            where b.scheduledStartAt >= :from and b.scheduledStartAt < :to
+            order by b.scheduledStartAt asc
+            """)
+    List<ScheduleBookingRow> findScheduleRowsBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("""
+            select new com.gymmanagement.api.booking.dto.ScheduleBookingRow(
+                b.id, b.scheduledStartAt, b.scheduledEndAt, b.status,
+                m.id, m.fullName, m.phone, m.avatarUrl,
+                t.id, t.employeeCode, t.avatarUrl, ta.displayName)
+            from Booking b
+            join b.member m
+            join b.trainer t
+            join t.account ta
+            where b.scheduledStartAt >= :from
+            order by b.scheduledStartAt asc
+            """)
+    List<ScheduleBookingRow> findScheduleRowsFrom(@Param("from") Instant from);
+
+    @Query("""
+            select new com.gymmanagement.api.booking.dto.ScheduleBookingRow(
+                b.id, b.scheduledStartAt, b.scheduledEndAt, b.status,
+                m.id, m.fullName, m.phone, m.avatarUrl,
+                t.id, t.employeeCode, t.avatarUrl, ta.displayName)
+            from Booking b
+            join b.member m
+            join b.trainer t
+            join t.account ta
+            where b.scheduledStartAt < :to
+            order by b.scheduledStartAt asc
+            """)
+    List<ScheduleBookingRow> findScheduleRowsUntil(@Param("to") Instant to);
 
     @EntityGraph(attributePaths = {"member", "member.account", "trainer", "trainer.account",
             "subscription", "availability"})

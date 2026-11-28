@@ -14,6 +14,7 @@ import com.gymmanagement.api.member.dto.MemberResponse;
 import com.gymmanagement.api.member.dto.UpdateMemberRequest;
 import com.gymmanagement.api.member.dto.MemberProfileResponse;
 import com.gymmanagement.api.member.repository.MemberRepository;
+import com.gymmanagement.api.shared.cache.AdminLookupCache;
 import com.gymmanagement.api.shared.exception.DuplicateResourceException;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import java.time.LocalDate;
@@ -23,6 +24,8 @@ import java.util.Locale;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +50,7 @@ public class MemberService {
     private final BodyMeasurementRepository measurementRepository;
     private final MemberSubscriptionRepository subscriptionRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final AdminLookupCache lookupCache;
 
     public MemberService(
             MemberRepository memberRepository,
@@ -57,6 +61,38 @@ public class MemberService {
             BodyMeasurementRepository measurementRepository,
             MemberSubscriptionRepository subscriptionRepository,
             RefreshTokenRepository refreshTokenRepository) {
+        this(memberRepository, userRepository, passwordEncoder, passwordGenerator,
+                emailService, measurementRepository, subscriptionRepository,
+                refreshTokenRepository, (AdminLookupCache) null);
+    }
+
+    @Autowired
+    public MemberService(
+            MemberRepository memberRepository,
+            AppUserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            TemporaryPasswordGenerator passwordGenerator,
+            EmailService emailService,
+            BodyMeasurementRepository measurementRepository,
+            MemberSubscriptionRepository subscriptionRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            ObjectProvider<AdminLookupCache> lookupCacheProvider) {
+        this(memberRepository, userRepository, passwordEncoder, passwordGenerator,
+                emailService, measurementRepository, subscriptionRepository,
+                refreshTokenRepository,
+                lookupCacheProvider == null ? null : lookupCacheProvider.getIfAvailable());
+    }
+
+    private MemberService(
+            MemberRepository memberRepository,
+            AppUserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            TemporaryPasswordGenerator passwordGenerator,
+            EmailService emailService,
+            BodyMeasurementRepository measurementRepository,
+            MemberSubscriptionRepository subscriptionRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            AdminLookupCache lookupCache) {
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -65,6 +101,7 @@ public class MemberService {
         this.measurementRepository = measurementRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.lookupCache = lookupCache;
     }
 
     @Transactional(readOnly = true)
@@ -199,6 +236,7 @@ public class MemberService {
     public MemberResponse updateActiveStatus(UUID memberId, boolean active) {
         Member member = findMember(memberId);
         member.setActive(active);
+        if (lookupCache != null) lookupCache.evictAccount(member.getAccount().getId());
         return MemberResponse.from(member);
     }
 
@@ -235,6 +273,7 @@ public class MemberService {
                 refreshTokenRepository.deleteByUserId(account.getId());
             }
         }
+        if (lookupCache != null) lookupCache.evictAccount(account.getId());
         return MemberResponse.from(member);
     }
 
