@@ -93,17 +93,6 @@ public class MemberController {
         return measurementService.findByMember(member.getId());
     }
 
-    @PostMapping("/me/subscriptions/{subscriptionId}/cancel")
-    @PreAuthorize("hasAnyRole('MEMBER')")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Hội viên tự hủy gói tập hiện tại")
-    public MemberSubscriptionResponse cancelMySubscription(
-            @PathVariable UUID subscriptionId,
-            Authentication authentication) {
-        com.gymmanagement.api.member.entity.Member member = memberService.getMemberEntityByAccountId(UUID.fromString(authentication.getName()));
-        return subscriptionService.cancelSubscription(member.getId(), subscriptionId);
-    }
-
     public MemberController(
             MemberService memberService,
             MemberSubscriptionService subscriptionService,

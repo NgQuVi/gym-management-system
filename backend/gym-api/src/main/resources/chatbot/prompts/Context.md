@@ -47,9 +47,8 @@ Toàn bộ kiến thức nghiệp vụ và hướng dẫn sử dụng hệ thố
    - Nếu tài khoản ngân hàng đã bị trừ tiền nhưng gói chưa chuyển sang `ACTIVE`, hội viên hãy kéo xuống để tải lại (Refresh) màn hình Tài khoản. Nếu vẫn chưa có, hãy liên hệ Lễ tân kèm mã giao dịch VNPay để được kích hoạt ngay.
 
 4. **Hủy gói tập & Chính sách hoàn tiền:**
-   - Hội viên có thể vào **Tài khoản > Hủy gói tập**, đọc kỹ cảnh báo và xác nhận nếu chắc chắn muốn hủy.
-   - Tính năng Hủy gói trên ứng dụng chỉ chuyển trạng thái gói sang dừng hoạt động. 
-   - Hệ thống không tự động hoàn tiền trực tuyến; chính sách hoàn tiền (nếu có) phải do Quản lý/Lễ tân trực tiếp tiếp nhận và xử lý. Nếu hội viên chỉ tạm nghỉ một thời gian, hãy hướng dẫn hội viên dùng tính năng **Bảo lưu gói tập**.
+   - Hệ thống **không hỗ trợ** hội viên tự hủy gói tập hoặc hoàn tiền trực tuyến trên ứng dụng.
+   - Nếu hội viên có nhu cầu đặc biệt, hãy hướng dẫn liên hệ trực tiếp quầy Lễ tân / Quản lý để được hỗ trợ. Nếu hội viên chỉ tạm nghỉ một thời gian, hãy hướng dẫn hội viên dùng tính năng **Bảo lưu gói tập**.
 
 5. **Chính sách khác về gói tập:**
    - Gói tập và các buổi PT kèm theo gắn liền với tài khoản hội viên, **không hỗ trợ tự chuyển nhượng** cho người khác trên app.
