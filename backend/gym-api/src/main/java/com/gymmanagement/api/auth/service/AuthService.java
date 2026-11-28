@@ -13,6 +13,7 @@ import com.gymmanagement.api.auth.dto.RefreshTokenResponse;
 import com.gymmanagement.api.auth.repository.AppUserRepository;
 import com.gymmanagement.api.auth.repository.RefreshTokenRepository;
 import com.gymmanagement.api.auth.service.email.EmailService;
+import com.gymmanagement.api.shared.cache.AdminLookupCache;
 import com.gymmanagement.api.shared.security.InvalidTokenException;
 import com.gymmanagement.api.shared.security.JwtService;
 import io.jsonwebtoken.JwtException;
@@ -22,6 +23,8 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +37,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final TemporaryPasswordGenerator passwordGenerator;
     private final EmailService emailService;
+    private final AdminLookupCache lookupCache;
 
     public AuthService(AppUserRepository userRepository,
                        RefreshTokenRepository refreshTokenRepository,
@@ -41,12 +45,37 @@ public class AuthService {
                        JwtService jwtService,
                        TemporaryPasswordGenerator passwordGenerator,
                        EmailService emailService) {
+        this(userRepository, refreshTokenRepository, passwordEncoder, jwtService,
+                passwordGenerator, emailService, (AdminLookupCache) null);
+    }
+
+    @Autowired
+    public AuthService(AppUserRepository userRepository,
+                       RefreshTokenRepository refreshTokenRepository,
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService,
+                       TemporaryPasswordGenerator passwordGenerator,
+                       EmailService emailService,
+                       ObjectProvider<AdminLookupCache> lookupCacheProvider) {
+        this(userRepository, refreshTokenRepository, passwordEncoder, jwtService,
+                passwordGenerator, emailService,
+                lookupCacheProvider == null ? null : lookupCacheProvider.getIfAvailable());
+    }
+
+    private AuthService(AppUserRepository userRepository,
+                        RefreshTokenRepository refreshTokenRepository,
+                        PasswordEncoder passwordEncoder,
+                        JwtService jwtService,
+                        TemporaryPasswordGenerator passwordGenerator,
+                        EmailService emailService,
+                        AdminLookupCache lookupCache) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.passwordGenerator = passwordGenerator;
         this.emailService = emailService;
+        this.lookupCache = lookupCache;
     }
 
     @Transactional
@@ -138,6 +167,7 @@ public class AuthService {
         user.setMustChangePassword(true);
         user.invalidateCredentials();
         refreshTokenRepository.deleteByUserId(user.getId());
+        if (lookupCache != null) lookupCache.evictAccount(user.getId());
         emailService.sendPasswordReset(
                 user.getEmail(), user.getDisplayName(), user.getPhone(), temporaryPassword);
     }
@@ -157,6 +187,7 @@ public class AuthService {
         }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.setMustChangePassword(false);
+        if (lookupCache != null) lookupCache.evictAccount(user.getId());
     }
 
     @Transactional(readOnly = true)

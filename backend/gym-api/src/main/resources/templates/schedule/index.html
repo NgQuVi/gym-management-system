@@ -364,7 +364,7 @@
               <div class="trainer-group-header">
                 <div class="trainer-avatar-sm">
                   <img th:if="${trainerRow.trainerAvatarUrl() != null and !trainerRow.trainerAvatarUrl().isBlank()}"
-                       th:src="${trainerRow.trainerAvatarUrl()}" alt="">
+                       th:src="${trainerRow.trainerAvatarUrl()}" alt="" loading="lazy" decoding="async">
                   <span th:unless="${trainerRow.trainerAvatarUrl() != null and !trainerRow.trainerAvatarUrl().isBlank()}"
                         th:text="${#strings.substring(trainerRow.trainerName(), 0, 1)}">P</span>
                 </div>
@@ -385,7 +385,7 @@
                 <div class="slot-member">
                   <div class="member-avatar-xs">
                     <img th:if="${slot.memberAvatarUrl() != null and !slot.memberAvatarUrl().isBlank()}"
-                         th:src="${slot.memberAvatarUrl()}" alt="">
+                         th:src="${slot.memberAvatarUrl()}" alt="" loading="lazy" decoding="async">
                     <span th:unless="${slot.memberAvatarUrl() != null and !slot.memberAvatarUrl().isBlank()}"
                           th:text="${#strings.substring(slot.memberName(), 0, 1)}">M</span>
                   </div>
@@ -432,7 +432,7 @@
                       th:text="${col.dayLabel() + ', ' + #temporals.format(col.date(), 'dd/MM/yyyy')}">Thứ Hai, 01/10/2026</span>
                 <div class="trainer-avatar-sm">
                   <img th:if="${trainerRow.trainerAvatarUrl() != null and !trainerRow.trainerAvatarUrl().isBlank()}"
-                       th:src="${trainerRow.trainerAvatarUrl()}" alt="">
+                       th:src="${trainerRow.trainerAvatarUrl()}" alt="" loading="lazy" decoding="async">
                   <span th:unless="${trainerRow.trainerAvatarUrl() != null and !trainerRow.trainerAvatarUrl().isBlank()}"
                         th:text="${#strings.substring(trainerRow.trainerName(), 0, 1)}">P</span>
                 </div>
@@ -462,7 +462,7 @@
                         <div class="member-cell">
                           <div class="member-avatar-xs">
                             <img th:if="${slot.memberAvatarUrl() != null and !slot.memberAvatarUrl().isBlank()}"
-                                 th:src="${slot.memberAvatarUrl()}" alt="">
+                                 th:src="${slot.memberAvatarUrl()}" alt="" loading="lazy" decoding="async">
                             <span th:unless="${slot.memberAvatarUrl() != null and !slot.memberAvatarUrl().isBlank()}"
                                   th:text="${#strings.substring(slot.memberName(), 0, 1)}">M</span>
                           </div>

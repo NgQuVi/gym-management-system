@@ -57,7 +57,7 @@
           <tbody th:if="${history != null}">
             <tr th:each="training : ${history.sessions()}">
               <td><strong th:text="${#temporals.format(training.scheduledStartAt(), 'dd/MM/yyyy')}">01/10/2026</strong><small th:text="${#temporals.format(training.scheduledStartAt(), 'HH:mm') + ' – ' + #temporals.format(training.scheduledEndAt(), 'HH:mm')}">08:00 – 09:00</small></td>
-              <td><div class="member-cell"><img th:if="${training.memberAvatarUrl() != null and !training.memberAvatarUrl().isBlank()}" th:src="${training.memberAvatarUrl()}" alt=""><span th:unless="${training.memberAvatarUrl() != null and !training.memberAvatarUrl().isBlank()}" th:text="${#strings.substring(training.memberName(), 0, 1)}">H</span><div><strong th:text="${training.memberName()}">Hội viên</strong><small th:text="${training.memberPhone()}">090...</small></div></div></td>
+              <td><div class="member-cell"><img th:if="${training.memberAvatarUrl() != null and !training.memberAvatarUrl().isBlank()}" th:src="${training.memberAvatarUrl()}" alt="" loading="lazy" decoding="async"><span th:unless="${training.memberAvatarUrl() != null and !training.memberAvatarUrl().isBlank()}" th:text="${#strings.substring(training.memberName(), 0, 1)}">H</span><div><strong th:text="${training.memberName()}">Hội viên</strong><small th:text="${training.memberPhone()}">090...</small></div></div></td>
               <td th:text="${training.trainerName()}">PT</td>
               <td th:text="${training.packageName()}">Gói tập</td>
               <td><strong class="remaining-sessions" th:text="${training.remainingPtSessions()} + ' buổi'">0 buổi</strong><small>theo gói này</small></td>

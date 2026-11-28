@@ -32,6 +32,7 @@ import com.gymmanagement.api.membership.entity.MembershipPackage;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
+import com.gymmanagement.api.shared.cache.AdminLookupCache;
 import com.gymmanagement.api.staff.entity.Receptionist;
 import com.gymmanagement.api.staff.repository.ReceptionistRepository;
 import com.gymmanagement.api.trainer.entity.Trainer;
@@ -82,6 +83,7 @@ class AdminQueryPerformanceTest {
     @Autowired BodyMeasurementService bodyMeasurementService;
     @Autowired MemberService memberService;
     @Autowired GymApiMemberClient adminClient;
+    @Autowired AdminLookupCache lookupCache;
 
     @Autowired AppUserRepository userRepository;
     @Autowired TrainerRepository trainerRepository;
@@ -105,6 +107,7 @@ class AdminQueryPerformanceTest {
     void setUp() {
         stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         today = LocalDate.now(VIETNAM);
+        lookupCache.clearAll();
         seedDataset();
         entityManager.flush();
         entityManager.clear();
@@ -205,6 +208,50 @@ class AdminQueryPerformanceTest {
         assertThat(todayStats.todayCheckIns()).isEqualTo(10);
         // Không có bất kỳ câu query thừa nào vào app_users do JwtAuthenticationFilter lặp lại!
         assertThat(stats.getPrepareStatementCount()).isLessThanOrEqualTo(9);
+    }
+
+    @Test
+    void scheduleAndReviewPagesExecuteSingleSqlQueryWithWarmTrainerDropdownCache() {
+        var principal = new GymApiPrincipal(
+                adminAccount.getId().toString(),
+                "Admin Perf",
+                adminAccount.getPhone(),
+                adminAccount.getEmail(),
+                "ADMIN",
+                "in-process",
+                "in-process");
+
+        // Lần 1: nạp ấm cache dropdown TrainerOption (1 câu SQL mỏng 4 cột)
+        stats.clear();
+        var optionsFirst = adminClient.findTrainerOptions(principal);
+        assertThat(optionsFirst).hasSize(8);
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(1);
+
+        // Chuyển sang tab Xem Lịch PT: dropdown lấy từ RAM (0 SQL) + Slim Projection Lịch PT (đúng 1 SQL)
+        entityManager.clear();
+        stats.clear();
+        var optionsOnScheduleTab = adminClient.findTrainerOptions(principal);
+        var weeklySchedule = adminClient.weeklySchedule(principal, today.minusDays(2).toString(), null, null, null);
+        assertThat(optionsOnScheduleTab).hasSize(8);
+        assertThat(weeklySchedule).isNotNull();
+        assertThat(weeklySchedule.totalBookings()).isGreaterThan(0);
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(1);
+
+        // Chuyển sang tab Xem Đánh Giá PT: dropdown lấy từ RAM (0 SQL) + Slim Projection Review (đúng 1 SQL)
+        entityManager.clear();
+        stats.clear();
+        var optionsOnReviewTab = adminClient.findTrainerOptions(principal);
+        var reviews = adminClient.getTrainerReviews(principal, null, null, null);
+        assertThat(optionsOnReviewTab).hasSize(8);
+        assertThat(reviews.reviews()).hasSize(8);
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(1);
+
+        // Khi cập nhật trạng thái PT -> cache tự động evict ngay lập tức
+        adminClient.updateTrainerActiveStatus(principal, optionsFirst.get(0).id(), false);
+        entityManager.flush();
+        entityManager.clear();
+        var refreshedOptions = adminClient.findTrainerOptions(principal);
+        assertThat(refreshedOptions).anyMatch(opt -> !opt.active());
     }
 
     private void seedDataset() {

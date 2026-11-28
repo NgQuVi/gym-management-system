@@ -75,7 +75,7 @@ public class ScheduleManagementController {
                 effectiveView, target, fromDate, toDate, keyword, trainerId, status));
 
         try {
-            model.addAttribute("trainers", client.findTrainers(principal));
+            model.addAttribute("trainers", client.findTrainerOptions(principal));
             ScheduleView schedule = switch (effectiveView) {
                 case "range" -> client.rangeSchedule(
                         principal,

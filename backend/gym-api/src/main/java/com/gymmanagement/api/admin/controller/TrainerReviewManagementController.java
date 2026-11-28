@@ -24,7 +24,7 @@ public class TrainerReviewManagementController {
         model.addAttribute("roleName", "Quản trị viên"); model.addAttribute("phone", principal.phone()); model.addAttribute("fullName", principal.fullName());
         model.addAttribute("query", query == null ? "" : query); model.addAttribute("selectedTrainerId", trainerId == null ? "" : trainerId); model.addAttribute("selectedRating", rating == null ? "" : rating);
         try {
-            model.addAttribute("trainers", client.findTrainers(principal));
+            model.addAttribute("trainers", client.findTrainerOptions(principal));
             var reviews = client.getTrainerReviews(principal, query, trainerId, rating);
             model.addAttribute("reviews", reviews); model.addAttribute("stats", reviews.stats());
         } catch (MemberClientException e) { model.addAttribute("errorMessage", e.getMessage()); }

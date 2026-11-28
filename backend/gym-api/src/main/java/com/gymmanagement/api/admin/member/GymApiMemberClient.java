@@ -324,6 +324,12 @@ public class GymApiMemberClient {
                 .toList());
     }
 
+    public List<TrainerOptionView> findTrainerOptions(GymApiPrincipal principal) {
+        return execute(() -> trainerService.findAllOptions().stream()
+                .map(t -> new TrainerOptionView(t.id().toString(), t.fullName(), t.employeeCode(), t.active()))
+                .toList());
+    }
+
     public TrainerView findTrainer(GymApiPrincipal principal, String trainerId) {
         return execute(() -> toTrainerView(
                 trainerService.findById(parseUuid(trainerId, "Mã huấn luyện viên không hợp lệ"))));
@@ -975,6 +981,13 @@ public class GymApiMemberClient {
             int ptSessionsIncluded,
             String status,
             Instant createdAt) {
+    }
+
+    public record TrainerOptionView(
+            String id,
+            String fullName,
+            String employeeCode,
+            boolean active) {
     }
 
     public record TrainerView(

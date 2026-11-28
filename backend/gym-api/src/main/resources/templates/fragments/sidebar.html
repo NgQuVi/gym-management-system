@@ -36,6 +36,15 @@
       else if (field.validity.stepMismatch) field.setCustomValidity('Giá trị không đúng bước cho phép.');
       else if (field.validity.badInput) field.setCustomValidity('Vui lòng nhập một giá trị hợp lệ.');
     }, true);
+    document.querySelectorAll('.sidebar-nav a').forEach(function (link) {
+      link.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        document.querySelectorAll('.sidebar-nav a.is-active').forEach(function (el) {
+          el.classList.remove('is-active');
+        });
+        link.classList.add('is-active');
+      });
+    });
   </script>
 </aside>
 </body>

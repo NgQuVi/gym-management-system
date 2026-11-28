@@ -1,5 +1,6 @@
 package com.gymmanagement.api.booking.service;
 
+import com.gymmanagement.api.booking.dto.ScheduleBookingRow;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.DayColumn;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.ScheduleDetailResponse;
 import com.gymmanagement.api.booking.dto.ScheduleDtos.ScheduleResponse;
@@ -45,10 +46,6 @@ public class ScheduleService {
         return weeklySchedule(anyDayInWeek, null, trainerId, status);
     }
 
-    /**
-     * Returns a weekly schedule starting at the Monday of the given date's week.
-     * Supports optional keyword (PT name or employeeCode), trainerId and status filtering.
-     */
     @Transactional(readOnly = true)
     public ScheduleResponse weeklySchedule(
             LocalDate anyDayInWeek, String keyword, String trainerId, String status) {
@@ -58,8 +55,8 @@ public class ScheduleService {
         Instant from = weekStart.atStartOfDay(VIETNAM).toInstant();
         Instant to   = weekEnd.plusDays(1).atStartOfDay(VIETNAM).toInstant();
 
-        List<Booking> bookings = filterBookings(
-                bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to),
+        List<ScheduleBookingRow> bookings = filterBookings(
+                bookingRepository.findScheduleRowsBetween(from, to),
                 keyword, trainerId, status);
 
         LocalDate today = LocalDate.now(VIETNAM);
@@ -70,9 +67,9 @@ public class ScheduleService {
             Instant dayStart = day.atStartOfDay(VIETNAM).toInstant();
             Instant dayEnd   = day.plusDays(1).atStartOfDay(VIETNAM).toInstant();
 
-            List<Booking> dayBookings = bookings.stream()
-                    .filter(b -> !b.getScheduledStartAt().isBefore(dayStart)
-                              && b.getScheduledStartAt().isBefore(dayEnd))
+            List<ScheduleBookingRow> dayBookings = bookings.stream()
+                    .filter(b -> !b.scheduledStartAt().isBefore(dayStart)
+                              && b.scheduledStartAt().isBefore(dayEnd))
                     .toList();
 
             String dayLabel  = day.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("vi-VN"));
@@ -88,17 +85,14 @@ public class ScheduleService {
         return dailySchedule(date, null, trainerId, status);
     }
 
-    /**
-     * Daily schedule – one specific date with optional keyword, trainerId and status filtering.
-     */
     @Transactional(readOnly = true)
     public ScheduleResponse dailySchedule(
             LocalDate date, String keyword, String trainerId, String status) {
         Instant from = date.atStartOfDay(VIETNAM).toInstant();
         Instant to   = date.plusDays(1).atStartOfDay(VIETNAM).toInstant();
 
-        List<Booking> bookings = filterBookings(
-                bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to),
+        List<ScheduleBookingRow> bookings = filterBookings(
+                bookingRepository.findScheduleRowsBetween(from, to),
                 keyword, trainerId, status);
 
         LocalDate today = LocalDate.now(VIETNAM);
@@ -109,10 +103,6 @@ public class ScheduleService {
         return buildResponse(date, date, List.of(date), List.of(col), bookings);
     }
 
-    /**
-     * Filters PT schedule across an arbitrary date range [fromDate, toDate] (AD-04 Step 3).
-     * Only generates DayColumns for dates that actually contain matching bookings.
-     */
     @Transactional(readOnly = true)
     public ScheduleResponse rangeSchedule(
             LocalDate fromDate, LocalDate toDate, String keyword, String trainerId, String status) {
@@ -123,24 +113,24 @@ public class ScheduleService {
             throw new IllegalArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc");
         }
 
-        List<Booking> rawBookings;
+        List<ScheduleBookingRow> rawBookings;
         if (fromDate != null && toDate != null) {
             Instant from = fromDate.atStartOfDay(VIETNAM).toInstant();
             Instant to   = toDate.plusDays(1).atStartOfDay(VIETNAM).toInstant();
-            rawBookings = bookingRepository.findByScheduledStartAtBetweenOrderByScheduledStartAtAsc(from, to);
+            rawBookings = bookingRepository.findScheduleRowsBetween(from, to);
         } else if (fromDate != null) {
             Instant from = fromDate.atStartOfDay(VIETNAM).toInstant();
-            rawBookings = bookingRepository.findByScheduledStartAtGreaterThanEqualOrderByScheduledStartAtAsc(from);
+            rawBookings = bookingRepository.findScheduleRowsFrom(from);
         } else {
             Instant to = toDate.plusDays(1).atStartOfDay(VIETNAM).toInstant();
-            rawBookings = bookingRepository.findByScheduledStartAtLessThanOrderByScheduledStartAtAsc(to);
+            rawBookings = bookingRepository.findScheduleRowsUntil(to);
         }
 
-        List<Booking> bookings = filterBookings(rawBookings, keyword, trainerId, status);
+        List<ScheduleBookingRow> bookings = filterBookings(rawBookings, keyword, trainerId, status);
 
-        Map<LocalDate, List<Booking>> byDate = new LinkedHashMap<>();
-        for (Booking b : bookings) {
-            LocalDate d = b.getScheduledStartAt().atZone(VIETNAM).toLocalDate();
+        Map<LocalDate, List<ScheduleBookingRow>> byDate = new LinkedHashMap<>();
+        for (ScheduleBookingRow b : bookings) {
+            LocalDate d = b.scheduledStartAt().atZone(VIETNAM).toLocalDate();
             byDate.computeIfAbsent(d, k -> new ArrayList<>()).add(b);
         }
 
@@ -161,9 +151,6 @@ public class ScheduleService {
         return buildResponse(effectiveStart, effectiveEnd, activeDays, columns, bookings);
     }
 
-    /**
-     * Returns full read-only details of a single PT booking (AD-04 section 3).
-     */
     @Transactional(readOnly = true)
     public ScheduleDetailResponse getBookingDetail(UUID bookingId) {
         Booking b = bookingRepository.findWithDetailsById(bookingId)
@@ -209,21 +196,21 @@ public class ScheduleService {
 
     // ─── helpers ────────────────────────────────────────────────────────────
 
-    private List<Booking> filterBookings(
-            List<Booking> bookings, String keyword, String trainerId, String status) {
+    private List<ScheduleBookingRow> filterBookings(
+            List<ScheduleBookingRow> bookings, String keyword, String trainerId, String status) {
         String normalizedKeyword = normalizeForSearch(keyword);
         return bookings.stream()
                 .filter(b -> trainerId == null || trainerId.isBlank()
-                        || b.getTrainer().getId().toString().equalsIgnoreCase(trainerId.trim()))
+                        || b.trainerId().toString().equalsIgnoreCase(trainerId.trim()))
                 .filter(b -> status == null || status.isBlank()
-                        || b.getStatus().name().equalsIgnoreCase(status.trim()))
+                        || b.status().name().equalsIgnoreCase(status.trim()))
                 .filter(b -> normalizedKeyword.isEmpty() || matchesTrainer(b, normalizedKeyword))
                 .toList();
     }
 
-    private boolean matchesTrainer(Booking b, String normalizedKeyword) {
-        String trainerName = normalizeForSearch(b.getTrainer().getAccount().getDisplayName());
-        String trainerCode = normalizeForSearch(b.getTrainer().getEmployeeCode());
+    private boolean matchesTrainer(ScheduleBookingRow b, String normalizedKeyword) {
+        String trainerName = normalizeForSearch(b.trainerDisplayName());
+        String trainerCode = normalizeForSearch(b.trainerEmployeeCode());
         return trainerName.contains(normalizedKeyword) || trainerCode.contains(normalizedKeyword);
     }
 
@@ -236,47 +223,46 @@ public class ScheduleService {
                 .toLowerCase(Locale.ROOT);
     }
 
-    private List<TrainerRow> groupByTrainer(List<Booking> bookings) {
-        Map<String, List<Booking>> byTrainer = new LinkedHashMap<>();
-        for (Booking b : bookings) {
-            byTrainer.computeIfAbsent(b.getTrainer().getId().toString(), k -> new ArrayList<>()).add(b);
+    private List<TrainerRow> groupByTrainer(List<ScheduleBookingRow> bookings) {
+        Map<String, List<ScheduleBookingRow>> byTrainer = new LinkedHashMap<>();
+        for (ScheduleBookingRow b : bookings) {
+            byTrainer.computeIfAbsent(b.trainerId().toString(), k -> new ArrayList<>()).add(b);
         }
         return byTrainer.values().stream().map(group -> {
-            var trainer = group.get(0).getTrainer();
+            ScheduleBookingRow first = group.get(0);
             List<SlotEntry> slots = group.stream().map(b -> toSlot(b, VIETNAM)).toList();
             return new TrainerRow(
-                    trainer.getId().toString(),
-                    trainer.getAccount().getDisplayName(),
-                    trainer.getAvatarUrl(),
+                    first.trainerId().toString(),
+                    first.trainerDisplayName(),
+                    first.trainerAvatarUrl(),
                     slots);
         }).toList();
     }
 
     private ScheduleResponse buildResponse(
             LocalDate start, LocalDate end, List<LocalDate> days,
-            List<DayColumn> columns, List<Booking> bookings) {
+            List<DayColumn> columns, List<ScheduleBookingRow> bookings) {
         int total     = bookings.size();
-        int confirmed = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.CONFIRMED).count();
-        int pending   = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.PENDING).count();
-        int completed = (int) bookings.stream().filter(b -> b.getStatus() == BookingStatus.COMPLETED).count();
+        int confirmed = (int) bookings.stream().filter(b -> b.status() == BookingStatus.CONFIRMED).count();
+        int pending   = (int) bookings.stream().filter(b -> b.status() == BookingStatus.PENDING).count();
+        int completed = (int) bookings.stream().filter(b -> b.status() == BookingStatus.COMPLETED).count();
         return new ScheduleResponse(start, end, days, columns, total, confirmed, pending, completed);
     }
 
-    private SlotEntry toSlot(Booking b, ZoneId zone) {
-        LocalTime start = b.getScheduledStartAt().atZone(zone).toLocalTime();
-        LocalTime end   = b.getScheduledEndAt().atZone(zone).toLocalTime();
-        var member  = b.getMember();
+    private SlotEntry toSlot(ScheduleBookingRow b, ZoneId zone) {
+        LocalTime start = b.scheduledStartAt().atZone(zone).toLocalTime();
+        LocalTime end   = b.scheduledEndAt().atZone(zone).toLocalTime();
         return new SlotEntry(
-                b.getId().toString(),
-                member.getId().toString(),
-                member.getFullName(),
-                member.getPhone(),
-                member.getAvatarUrl(),
-                b.getTrainer().getAccount().getDisplayName(),
+                b.bookingId().toString(),
+                b.memberId().toString(),
+                b.memberFullName(),
+                b.memberPhone(),
+                b.memberAvatarUrl(),
+                b.trainerDisplayName(),
                 start, end,
-                b.getStatus().name(),
-                statusLabel(b.getStatus()),
-                statusCss(b.getStatus())
+                b.status().name(),
+                statusLabel(b.status()),
+                statusCss(b.status())
         );
     }
 
