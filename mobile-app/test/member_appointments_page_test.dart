@@ -10,6 +10,23 @@ import 'package:gym_mobile/features/gym/presentation/pages/member_appointments_p
 import 'package:gym_mobile/features/gym/presentation/providers/gym_providers.dart';
 
 void main() {
+  testWidgets('chat opens appointments with a readable empty state', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [memberBookingsProvider.overrideWith((_) async => [])],
+        child: MaterialApp(home: Scaffold(
+          appBar: AppBar(title: const Text('Lịch hẹn')),
+          body: const MemberAppointmentsPage(showHeading: false),
+        )),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final message = tester.widget<Text>(find.text('Bạn chưa có lịch tập sắp tới'));
+    expect(message.style?.fontSize, 14);
+    expect(find.text('Lịch hẹn'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('member can cancel a booking without a dialog lifecycle error', (
     tester,
   ) async {

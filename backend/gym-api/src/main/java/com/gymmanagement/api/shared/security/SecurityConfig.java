@@ -44,7 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/health", "/api/v1/system/modules").permitAll()
                         .requestMatchers("/api/v1/turnstile/**").hasAnyRole("ADMIN", "RECEPTIONIST")
                         .requestMatchers("/api/v1/payments/vnpay/return").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/chat").permitAll()
+                        .requestMatchers("/api/v1/chatbot/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) -> {

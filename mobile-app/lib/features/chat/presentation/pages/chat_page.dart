@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../membership/presentation/pages/membership_packages_page.dart';
+import '../../../gym/presentation/pages/member_trainers_page.dart';
+import '../../../gym/presentation/pages/member_appointments_page.dart';
+import '../../../gym/presentation/pages/notifications_page.dart';
+import '../../../membership/presentation/pages/membership_hold_request_page.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/pages/workout_history_page.dart';
+import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
+import '../../data/models/chat_message.dart';
+import 'public_packages_page.dart';
 import '../providers/chat_provider.dart';
 
 class ChatPage extends ConsumerStatefulWidget {
@@ -20,6 +30,31 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     ref.read(chatProvider.notifier).sendMessage(text);
   }
 
+  void _openAction(String key) {
+    final loggedIn = ref.read(authProvider).value?.isAuthenticated ?? false;
+    if (key == 'LOGIN') { Navigator.of(context).pop(); return; }
+    if (!loggedIn && key != 'VIEW_PACKAGES') return;
+    if (!loggedIn && key == 'VIEW_PACKAGES') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PublicPackagesPage()));
+      return;
+    }
+    if (key == 'MY_QR') { showDialog(context: context, builder: (_) => const CheckInQRDialog()); return; }
+    final Widget? page = switch (key) {
+      'VIEW_PACKAGES' || 'MY_PACKAGE' => const MembershipPackagesPage(),
+      'TRAINERS' => const MemberTrainersPage(),
+      'MY_BOOKINGS' => Scaffold(
+        appBar: AppBar(title: const Text('Lịch hẹn')),
+        body: const SafeArea(child: MemberAppointmentsPage(showHeading: false)),
+      ),
+      'HOLD_REQUEST' => const MembershipHoldRequestPage(),
+      'NOTIFICATIONS' => const NotificationsPage(),
+      'PROFILE' => const ProfilePage(),
+      'WORKOUT_HISTORY' => const WorkoutHistoryPage(),
+      _ => null,
+    };
+    if (page != null) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
   @override
   void dispose() {
     _textController.dispose();
@@ -32,7 +67,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tư vấn dịch vụ & Gói tập'),
+        title: const Text('Trợ lý hỗ trợ sử dụng ứng dụng'),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
       ),
@@ -56,7 +91,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               itemCount: chatState.messages.length,
               itemBuilder: (context, index) {
                 final message = chatState.messages[index];
-                return _buildMessageBubble(message.text, message.isUser);
+                return _buildMessageBubble(message);
               },
             ),
           ),
@@ -76,62 +111,32 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ],
               ),
             ),
+          if (chatState.error != null)
+            TextButton(onPressed: () {
+              final last = chatState.messages.where((m) => m.isUser).firstOrNull;
+              if (last != null) ref.read(chatProvider.notifier).sendMessage(last.text);
+            }, child: const Text('Thử lại')),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   offset: const Offset(0, -2),
                   blurRadius: 10,
                 ),
               ],
             ),
-            child: Column(
-              children: [
-                _buildQuickPrompts(ref.watch(chatContextProvider)),
-                _buildTextComposer(),
-              ],
-            ),
+            child: _buildTextComposer(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildQuickPrompts(String currentScreen) {
-    final prompts = [
-      "Tư vấn gói tập phù hợp",
-      "Bảng giá các gói tập?",
-      "Gói tập nào có kèm PT?",
-      "Cách đăng ký hội viên?",
-      "Phòng gym mở cửa mấy giờ?",
-    ];
-
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: prompts.length,
-        itemBuilder: (context, index) {
-          return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: ActionChip(
-              label: Text(prompts[index], style: const TextStyle(fontSize: 13, color: AppTheme.primary)),
-              onPressed: () => _handleSubmitted(prompts[index]),
-              backgroundColor: const Color(0xFFF4F5F7),
-              side: BorderSide(color: AppTheme.primary.withOpacity(0.3)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildMessageBubble(String text, bool isUser) {
+  Widget _buildMessageBubble(ChatMessage message) {
+    final text = message.text;
+    final isUser = message.isUser;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -159,19 +164,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   bottomRight: Radius.circular(isUser ? 0 : 16),
                 ),
               ),
-              child: isUser
-                  ? Text(
-                      text,
-                      style: const TextStyle(color: Colors.white, fontSize: 15),
-                    )
-                  : MarkdownBody(
-                      data: text,
-                      styleSheet: MarkdownStyleSheet(
-                        p: const TextStyle(color: Color(0xFF202638), fontSize: 15),
-                        listBullet: const TextStyle(color: Color(0xFF202638)),
-                        strong: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF202638)),
-                      ),
-                    ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(text, style: TextStyle(color: isUser ? Colors.white : const Color(0xFF202638), fontSize: 15)),
+                if (message.routeKey != null) TextButton(onPressed: () => _openAction(message.routeKey!), child: Text(message.actionLabel ?? 'Mở màn hình tương ứng')),
+              ]),
             ),
           ),
           if (isUser)

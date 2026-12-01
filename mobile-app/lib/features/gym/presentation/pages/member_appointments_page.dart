@@ -7,7 +7,8 @@ import '../providers/gym_providers.dart';
 import '../widgets/gym_widgets.dart';
 
 class MemberAppointmentsPage extends ConsumerStatefulWidget {
-  const MemberAppointmentsPage({super.key});
+  const MemberAppointmentsPage({super.key, this.showHeading = true});
+  final bool showHeading;
   @override
   ConsumerState<MemberAppointmentsPage> createState() =>
       _MemberAppointmentsPageState();
@@ -25,7 +26,7 @@ class _MemberAppointmentsPageState
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
         children: [
-          const Text(
+          if (widget.showHeading) const Text(
             'Lịch hẹn',
             style: TextStyle(
               fontSize: 24,
@@ -33,12 +34,12 @@ class _MemberAppointmentsPageState
               color: Color(0xFF202638),
             ),
           ),
-          const SizedBox(height: 5),
-          const Text(
+          if (widget.showHeading) const SizedBox(height: 5),
+          if (widget.showHeading) const Text(
             'Theo dõi và quản lý các buổi tập với PT',
             style: TextStyle(fontSize: 12, color: Color(0xFF73798B)),
           ),
-          const SizedBox(height: 16),
+          if (widget.showHeading) const SizedBox(height: 16),
           SegmentedButton<int>(
             segments: const [
               ButtonSegment(

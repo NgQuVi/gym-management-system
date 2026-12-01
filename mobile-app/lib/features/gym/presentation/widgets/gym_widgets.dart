@@ -43,7 +43,7 @@ class EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF73798B)),
+            style: const TextStyle(fontSize: 14, color: Color(0xFF73798B)),
           ),
         ],
       ),

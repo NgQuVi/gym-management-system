@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "ACCOUNT_01",
+      "title": "Đăng ký hội viên",
+      "answer": "Bạn vui lòng đến trực tiếp phòng gym để lễ tân hỗ trợ tạo tài khoản. Ứng dụng chưa hỗ trợ tự đăng ký.",
+      "routeKey": "LOGIN",
+      "roles": [
+        "GUEST",
+        "MEMBER"
+      ],
+      "aliases": [
+        "tạo tài khoản",
+        "đăng ký hội viên",
+        "không có tài khoản"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "ACCOUNT_02",
+      "title": "Đăng nhập",
+      "answer": "Dùng số điện thoại và mật khẩu đã được cấp tại màn hình đăng nhập. Nếu chưa nhận được thông tin, hãy liên hệ lễ tân.",
+      "routeKey": "LOGIN",
+      "roles": [
+        "GUEST",
+        "MEMBER"
+      ],
+      "aliases": [
+        "cách đăng nhập",
+        "đăng nhập bằng gì",
+        "số điện thoại đăng nhập"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "ACCOUNT_03",
+      "title": "Quên mật khẩu",
+      "answer": "Ở màn hình đăng nhập, chọn Quên mật khẩu và làm theo hướng dẫn. Nếu không truy cập được số điện thoại hoặc email đã đăng ký, hãy liên hệ lễ tân.",
+      "routeKey": "LOGIN",
+      "roles": [
+        "GUEST",
+        "MEMBER"
+      ],
+      "aliases": [
+        "quên mật khẩu",
+        "mất mật khẩu",
+        "không vào được tài khoản"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "ACCOUNT_04",
+      "title": "Đổi mật khẩu",
+      "answer": "Mở mục Tài khoản để đổi mật khẩu. Nếu hệ thống yêu cầu đổi mật khẩu lần đầu, hãy hoàn tất bước này trước khi sử dụng app.",
+      "routeKey": "PROFILE",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "đổi mật khẩu",
+        "mật khẩu lần đầu"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PACKAGE_01",
+      "title": "Xem gói tập",
+      "answer": "Bạn có thể xem danh sách gói tập và giá hiện hành tại mục Gói tập. Giá cụ thể được hiển thị từ hệ thống tại màn hình đó.",
+      "routeKey": "VIEW_PACKAGES",
+      "roles": [
+        "GUEST",
+        "MEMBER"
+      ],
+      "aliases": [
+        "xem gói tập",
+        "bảng giá",
+        "gói nào đang bán",
+        "giá gói tập",
+        "Xem gói tập"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PACKAGE_02",
+      "title": "Quyền lợi gói",
+      "answer": "Mở danh sách Gói tập rồi chọn một gói để xem thời hạn, quyền lợi và số buổi PT đi kèm.",
+      "routeKey": "VIEW_PACKAGES",
+      "roles": [
+        "GUEST",
+        "MEMBER"
+      ],
+      "aliases": [
+        "quyền lợi gói",
+        "chi tiết gói",
+        "gói có pt"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PACKAGE_03",
+      "title": "Gói của tôi",
+      "answer": "Mở Tài khoản để xem gói đang sử dụng, trạng thái và ngày hết hạn. Trợ lý không tự ước tính số ngày còn lại.",
+      "routeKey": "MY_PACKAGE",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "gói của tôi",
+        "gói đang dùng",
+        "còn bao nhiêu ngày",
+        "hết hạn khi nào"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PACKAGE_04",
+      "title": "Lượt PT còn lại",
+      "answer": "Mở thông tin gói đang dùng để xem lượt PT còn lại. Lượt chỉ giảm khi PT xác nhận hoàn thành buổi tập, không giảm khi vừa gửi yêu cầu đặt lịch.",
+      "routeKey": "MY_PACKAGE",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "số buổi pt còn lại",
+        "đặt lịch xong đã trừ",
+        "còn mấy buổi pt"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PACKAGE_05",
+      "title": "Gói không hiệu lực",
+      "answer": "Hãy kiểm tra trạng thái và ngày hết hạn trong mục Tài khoản. Nếu trạng thái không đúng như mong đợi, vui lòng liên hệ lễ tân.",
+      "routeKey": "MY_PACKAGE",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "gói hết hạn",
+        "gói không hiệu lực",
+        "không mở được qr"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "TRAINER_01",
+      "title": "Danh sách PT",
+      "answer": "Mở mục Huấn luyện viên từ trang chủ để xem danh sách, chuyên môn và thông tin công khai của PT.",
+      "routeKey": "TRAINERS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "danh sách pt",
+        "tìm pt",
+        "chuyên môn huấn luyện viên"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "TRAINER_02",
+      "title": "Lịch trống PT",
+      "answer": "Chọn PT trong danh sách rồi mở lịch khả dụng để xem khung giờ còn trống hiện tại.",
+      "routeKey": "TRAINERS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "lịch trống pt",
+        "pt rảnh lúc nào",
+        "xem giờ pt"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "BOOKING_01",
+      "title": "Đặt lịch PT",
+      "answer": "Mở Huấn luyện viên, chọn PT và khung giờ còn trống, rồi gửi yêu cầu đặt lịch. Gói cần có quyền PT và còn lượt; hãy chờ PT xác nhận.",
+      "routeKey": "TRAINERS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "cách đặt lịch pt",
+        "đặt pt",
+        "book pt",
+        "đặt lịch với huấn luyện viên"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "BOOKING_02",
+      "title": "Chưa xác nhận lịch",
+      "answer": "Yêu cầu đặt lịch chưa đồng nghĩa lịch đã được xác nhận. Hãy xem trạng thái trong Lịch hẹn và chờ PT xác nhận hoặc từ chối.",
+      "routeKey": "MY_BOOKINGS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "đặt lịch đã xác nhận chưa",
+        "tự động xác nhận lịch",
+        "chờ pt xác nhận"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "BOOKING_03",
+      "title": "Không đặt được lịch",
+      "answer": "Hãy kiểm tra gói còn hiệu lực và còn lượt PT, khung giờ còn trống, cũng như lịch hẹn hiện tại. Nếu vẫn lỗi, liên hệ lễ tân.",
+      "routeKey": "MY_BOOKINGS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "không đặt được lịch",
+        "hết lượt pt",
+        "giờ đã có người chọn"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "BOOKING_04",
+      "title": "Xem lịch hẹn",
+      "answer": "Mở tab Lịch hẹn để xem thời gian và trạng thái yêu cầu tập với PT.",
+      "routeKey": "MY_BOOKINGS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "xem lịch hẹn",
+        "xem lịch tập",
+        "trạng thái lịch"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "BOOKING_05",
+      "title": "Hủy lịch PT",
+      "answer": "Mở Lịch hẹn, chọn lịch đủ điều kiện và dùng thao tác Hủy. Hệ thống chỉ cho hội viên hủy trước giờ bắt đầu ít nhất 60 phút.",
+      "routeKey": "MY_BOOKINGS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "hủy lịch pt",
+        "hủy buổi tập",
+        "hủy trước bao lâu"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "QR_01",
+      "title": "Mở QR",
+      "answer": "Tại trang chủ hội viên, mở Mã vào cổng khi có gói đang hoạt động và đưa mã cho lễ tân quét.",
+      "routeKey": "MY_QR",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "mở mã qr",
+        "check in",
+        "quét qr vào",
+        "Cách quét QR"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "QR_02",
+      "title": "QR hết hạn",
+      "answer": "Mã QR có hiệu lực 30 giây. Nếu hết hạn, hãy lấy mã mới trên màn hình QR trước khi đưa lễ tân quét.",
+      "routeKey": "MY_QR",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "qr hết hạn",
+        "qr bao lâu",
+        "qr 30 giây"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "QR_03",
+      "title": "Quét QR khi ra",
+      "answer": "Khi ra về, bạn cần mở QR còn hiệu lực và đưa lễ tân quét. Chỉ khi quét check-out thành công thì giờ ra mới được ghi nhận.",
+      "routeKey": "MY_QR",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "check out",
+        "ra về có cần quét",
+        "quên quét qr khi ra"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "QR_04",
+      "title": "Ai quét QR",
+      "answer": "Lễ tân quét mã QR của hội viên tại phòng gym. Chatbot không thể quét mã hoặc thay đổi lịch sử ra vào.",
+      "routeKey": "MY_QR",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "ai quét qr",
+        "chatbot check out",
+        "quét mã ở đâu"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "HOLD_01",
+      "title": "Gửi bảo lưu",
+      "answer": "Mở mục Tài khoản và chọn yêu cầu bảo lưu cho gói đủ điều kiện. Sau khi gửi, yêu cầu còn chờ quản trị viên xét duyệt.",
+      "routeKey": "HOLD_REQUEST",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "gửi bảo lưu",
+        "tạm dừng gói",
+        "xin bảo lưu"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "HOLD_02",
+      "title": "Bảo lưu chờ duyệt",
+      "answer": "Gửi yêu cầu không tự động dừng gói tập. Chỉ khi quản trị viên duyệt thì bảo lưu mới có hiệu lực.",
+      "routeKey": "HOLD_REQUEST",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "bảo lưu đã được duyệt",
+        "gửi bảo lưu đã dừng chưa"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "NOTICE_01",
+      "title": "Thông báo",
+      "answer": "Mở mục Thông báo để xem cập nhật về lịch hẹn và các xử lý liên quan đến tài khoản.",
+      "routeKey": "NOTIFICATIONS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "xem thông báo",
+        "thông báo lịch"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "REVIEW_01",
+      "title": "Đánh giá PT",
+      "answer": "Bạn chỉ có thể đánh giá buổi tập đã hoàn thành và chưa được đánh giá. Mở tab Lịch hẹn, chọn buổi đã hoàn thành rồi chọn Đánh giá.",
+      "routeKey": "MY_BOOKINGS",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "đánh giá pt",
+        "đánh giá buổi chưa tập"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "HISTORY_01",
+      "title": "Lịch sử tập",
+      "answer": "Trên Trang chủ, chọn Tiện ích rồi chọn Lịch sử tập để xem các buổi đã hoàn thành cùng ghi chú do PT ghi nhận.",
+      "routeKey": "WORKOUT_HISTORY",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "nhật ký tập",
+        "lịch sử tập",
+        "ghi chú pt"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PROFILE_01",
+      "title": "Hồ sơ",
+      "answer": "Mở tab Tài khoản để xem và quản lý thông tin hồ sơ của bạn.",
+      "routeKey": "PROFILE",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "xem hồ sơ",
+        "thông tin cá nhân"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PAYMENT_01",
+      "title": "Mua gói",
+      "answer": "Bạn có thể xem gói trong ứng dụng. Để đăng ký hoặc gia hạn và xác nhận cách thanh toán hiện hành, vui lòng liên hệ lễ tân.",
+      "routeKey": "VIEW_PACKAGES",
+      "roles": [
+        "GUEST",
+        "MEMBER"
+      ],
+      "aliases": [
+        "mua gói",
+        "gia hạn gói",
+        "thanh toán online",
+        "vnpay"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "ACCOUNT_05",
+      "title": "Khách dùng app",
+      "answer": "Khách chưa có tài khoản có thể xem thông tin gói tập công khai và hỏi cách sử dụng ứng dụng. Để dùng chức năng hội viên, vui lòng đăng ký tại phòng gym.",
+      "routeKey": "VIEW_PACKAGES",
+      "roles": [
+        "GUEST"
+      ],
+      "aliases": [
+        "khách chưa đăng nhập",
+        "khách dùng app",
+        "chưa có tài khoản dùng được không"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "PACKAGE_06",
+      "title": "Nhiều gói tập",
+      "answer": "Vui lòng xem trạng thái từng gói trong Tài khoản hoặc hỏi lễ tân về điều kiện đăng ký thêm; chatbot không tự thay đổi gói.",
+      "routeKey": "MY_PACKAGE",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "nhiều gói tập",
+        "mua thêm gói"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "QR_05",
+      "title": "Lịch sử ra vào",
+      "answer": "Nếu cần xác nhận lần vào hoặc ra chưa được ghi nhận, hãy liên hệ lễ tân để kiểm tra dữ liệu ra vào trên hệ thống.",
+      "routeKey": "",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "lịch sử ra vào",
+        "quên check out"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    },
+    {
+      "id": "HISTORY_02",
+      "title": "Chỉ số cơ thể",
+      "answer": "Bạn có thể xem chỉ số cơ thể trong mục hồ sơ nếu PT đã cập nhật dữ liệu. Nếu chưa thấy dữ liệu, hãy hỏi PT hoặc lễ tân.",
+      "routeKey": "PROFILE",
+      "roles": [
+        "MEMBER"
+      ],
+      "aliases": [
+        "chỉ số cơ thể",
+        "inbody",
+        "cân nặng"
+      ],
+      "source": "Source audit: Flutter screen and backend API",
+      "status": "approved"
+    }
+  ]
+}

@@ -22,9 +22,9 @@ import '../../../membership/presentation/pages/membership_packages_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
 
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
-import '../../../profile/presentation/widgets/add_measurement_dialog.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -355,44 +355,11 @@ class _Dashboard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Utility(
-                    icon: Icons.smart_toy_outlined,
-                    label: 'Trợ lý AI',
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          title: const Row(
-                            children: [
-                              Icon(Icons.smart_toy_outlined, color: AppTheme.primary),
-                              SizedBox(width: 8),
-                              Text(
-                                'Sắp ra mắt',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          content: const Text(
-                            'Tính năng Trợ lý AI Hướng dẫn sử dụng app đang được phát triển và sẽ sớm ra mắt trong các phiên bản tiếp theo!',
-                            style: TextStyle(fontSize: 14),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: const Text(
-                                'Đã hiểu',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: 'Trợ lý',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const ChatPage()),
+                    ),
                   ),
                   const SizedBox(width: 16),
                   _Utility(
@@ -598,7 +565,12 @@ class _Greeting extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            user.role == UserRole.trainer ? 'PT' : 'MEMBER',
+            switch (user.role) {
+              UserRole.member => 'MEMBER',
+              UserRole.trainer => 'PT',
+              UserRole.receptionist => 'LỄ TÂN',
+              UserRole.admin => 'ADMIN',
+            },
             style: const TextStyle(
               fontSize: 9,
               color: AppTheme.primary,

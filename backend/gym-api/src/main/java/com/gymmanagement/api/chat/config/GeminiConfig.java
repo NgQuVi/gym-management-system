@@ -1,6 +1,8 @@
 package com.gymmanagement.api.chat.config;
 
 import com.google.genai.Client;
+import com.google.genai.types.HttpOptions;
+import com.google.genai.types.HttpRetryOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,17 +19,21 @@ public class GeminiConfig {
     @Value("${gemini.api.key:}")
     private String apiKey;
 
-    @Value("${gemini.api.model:gemini-2.5-flash}")
+    @Value("${gemini.api.model:gemini-3.5-flash-lite}")
     private String modelName;
 
     @Bean
     public Client googleGenAiClient() {
         try {
             if (apiKey != null && !apiKey.isBlank()) {
-                return Client.builder().apiKey(apiKey).build();
+                return Client.builder().apiKey(apiKey)
+                        .httpOptions(HttpOptions.builder().timeout(12000)
+                                .retryOptions(HttpRetryOptions.builder().attempts(1).build()).build())
+                        .build();
             }
             // SDK tự đọc từ biến môi trường GOOGLE_API_KEY hoặc GEMINI_API_KEY
-            return new Client();
+            return Client.builder().httpOptions(HttpOptions.builder().timeout(12000)
+                    .retryOptions(HttpRetryOptions.builder().attempts(1).build()).build()).build();
         } catch (Exception e) {
             System.err.println("Warning: Google Gen AI Client could not be initialized (No API Key found). Fallback mode will be used: " + e.getMessage());
             return null;
