@@ -62,6 +62,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
         } catch (JwtException | InvalidTokenException exception) {
             SecurityContextHolder.clearContext();
+            // Public chatbot questions remain available when a saved session has expired.
+            // The controller will treat this request as a guest and protect member data.
+            if ("/api/v1/chatbot/messages".equals(request.getRequestURI())
+                    || "/api/v1/chatbot/suggestions".equals(request.getRequestURI())) {
+                chain.doFilter(request, response);
+                return;
+            }
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"code\":\"INVALID_TOKEN\",\"message\":\"Token không hợp lệ hoặc đã hết hạn\"}");

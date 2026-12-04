@@ -20,11 +20,12 @@ class AppGuideTrainerRecommendationTest {
                 mock(MembershipPackageRepository.class), mock(TrainerRepository.class), true, false);
         guide.load();
 
-        assertThat(guide.suggestions("GUEST")).isEmpty();
-        assertThat(guide.suggestions("MEMBER")).isEmpty();
+        assertThat(guide.suggestions("GUEST")).hasSize(4);
+        assertThat(guide.suggestions("MEMBER")).hasSize(4);
+        assertThat(guide.suggestions("UNSUPPORTED")).isEmpty();
         var outside = guide.answer("Cách quét QR và đặt lịch PT?", "GUEST");
-        assertThat(outside.responseType()).isEqualTo("OUT_OF_SCOPE");
-        assertThat(outside.actions()).extracting(AppGuideService.Action::routeKey).containsExactly("VIEW_PACKAGES");
+        assertThat(outside.responseType()).isEqualTo("LOGIN_REQUIRED");
+        assertThat(outside.actions()).extracting(AppGuideService.Action::routeKey).containsExactly("LOGIN");
         assertThat(guide.answer("Gói tập của tôi còn bao lâu?", "GUEST").responseType())
                 .isEqualTo("LOGIN_REQUIRED");
     }

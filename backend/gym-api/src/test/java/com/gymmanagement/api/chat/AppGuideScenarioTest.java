@@ -18,7 +18,7 @@ class AppGuideScenarioTest {
     @Test
     void answersRealGymQuestionsWithRelevantActionsAndReadableText() {
         var scenarios = List.of(
-                new Scenario("GUEST", "Làm sao đăng ký tài khoản hội viên?", "VIEW_PACKAGES"),
+                new Scenario("GUEST", "Làm sao đăng ký tài khoản hội viên?", "LOGIN"),
                 new Scenario("GUEST", "Gói tập nào đang bán?", "VIEW_PACKAGES"),
                 new Scenario("GUEST", "Có 5 triệu thì nên chọn gói nào?", "VIEW_PACKAGES"),
                 new Scenario("MEMBER", "Tôi xem thông tin buổi tập ở đâu?", "WORKOUT_HISTORY"),
@@ -41,7 +41,7 @@ class AppGuideScenarioTest {
             assertThat(reply.actions()).extracting(AppGuideService.Action::routeKey)
                     .contains(scenario.route());
             if (scenario.question().contains("đăng ký tài khoản"))
-                assertThat(reply.responseType()).isEqualTo("OUT_OF_SCOPE");
+                assertThat(reply.responseType()).isEqualTo("FAQ_FALLBACK");
             if (scenario.question().contains("Đánh giá")) assertThat(reply.answer()).contains("đánh giá");
             if (scenario.question().contains("buổi tập ở đâu")) assertThat(reply.answer()).contains("Lịch sử tập");
             if (scenario.question().contains("Cách đặt lịch")) assertThat(reply.answer()).contains("chọn PT");

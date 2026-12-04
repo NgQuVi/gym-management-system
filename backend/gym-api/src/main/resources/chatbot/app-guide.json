@@ -489,8 +489,8 @@
     {
       "id": "HISTORY_02",
       "title": "Chỉ số cơ thể",
-      "answer": "Bạn có thể xem chỉ số cơ thể trong mục hồ sơ nếu PT đã cập nhật dữ liệu. Nếu chưa thấy dữ liệu, hãy hỏi PT hoặc lễ tân.",
-      "routeKey": "PROFILE",
+      "answer": "Trên Trang chủ, chọn Tiện ích rồi chọn Lịch sử Body để xem chỉ số cơ thể nếu PT đã cập nhật dữ liệu. Nếu chưa thấy dữ liệu, hãy hỏi PT hoặc lễ tân.",
+      "routeKey": "BODY_HISTORY",
       "roles": [
         "MEMBER"
       ],

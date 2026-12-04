@@ -9,6 +9,7 @@ import '../../../gym/presentation/pages/notifications_page.dart';
 import '../../../membership/presentation/pages/membership_hold_request_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/workout_history_page.dart';
+import '../../../profile/presentation/pages/inbody_history_page.dart';
 import '../../../profile/presentation/widgets/check_in_qr_dialog.dart';
 import '../../data/models/chat_message.dart';
 import 'public_packages_page.dart';
@@ -50,6 +51,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       'NOTIFICATIONS' => const NotificationsPage(),
       'PROFILE' => const ProfilePage(),
       'WORKOUT_HISTORY' => const WorkoutHistoryPage(),
+      'BODY_HISTORY' => const InBodyHistoryPage(),
       _ => null,
     };
     if (page != null) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -116,6 +118,35 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               final last = chatState.messages.where((m) => m.isUser).firstOrNull;
               if (last != null) ref.read(chatProvider.notifier).sendMessage(last.text);
             }, child: const Text('Thử lại')),
+          if (chatState.messages.length == 1)
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: (ref.watch(authProvider).value?.isAuthenticated ?? false
+                        ? const [
+                            'Ứng dụng có chức năng gì?',
+                            'Cách đặt lịch PT?',
+                            'Gói tập của tôi ở đâu?',
+                            'Mã QR hết hạn thì sao?',
+                          ]
+                        : const [
+                            'Có những gói tập nào?',
+                            'Gói nào phù hợp người mới?',
+                            'Làm sao đăng ký tài khoản?',
+                            'Ứng dụng có chức năng gì?',
+                          ])
+                    .map((question) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ActionChip(
+                            label: Text(question),
+                            onPressed: () => _handleSubmitted(question),
+                          ),
+                        ))
+                    .toList(),
+              ),
+            ),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,

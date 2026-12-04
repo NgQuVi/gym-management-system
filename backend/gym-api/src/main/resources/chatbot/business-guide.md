@@ -1,3 +1,6 @@
+## APP_OVERVIEW | Màn hình Flutter hội viên; FEATURE_AUDIT | MEMBER
+Ứng dụng hội viên có Trang chủ, Lịch hẹn và Tài khoản. Trang chủ có lối vào danh sách gói tập, Huấn luyện viên, Mã vào cổng, Thông báo và Tiện ích. Tiện ích dẫn đến Lịch sử tập. Tài khoản cho xem hồ sơ, thông tin gói đang sử dụng và yêu cầu bảo lưu khi đủ điều kiện. Chatbot chỉ hướng dẫn và tư vấn từ dữ liệu đã xác minh, không tự đặt lịch, thanh toán hoặc thay đổi tài khoản.
+
 ## ACCOUNT | QĐ1, QĐ3, QĐ4, HV-04, LT-03 | GUEST MEMBER
 Khách chưa có tài khoản cần đến phòng gym để lễ tân tạo tài khoản; app không tự đăng ký. Đăng nhập bằng số điện thoại và mật khẩu được cấp. Tài khoản dùng mật khẩu tạm có thể phải đổi mật khẩu ở lần đầu đăng nhập. Màn hình đăng nhập có chức năng quên mật khẩu. Hồ sơ hội viên ở tab Tài khoản; thông tin cá nhân nhạy cảm chỉ xem qua phiên của chính hội viên.
 
@@ -5,7 +8,7 @@ Khách chưa có tài khoản cần đến phòng gym để lễ tân tạo tài
 Khách và hội viên có thể xem danh sách gói tập công khai, giá hiện hành, thời hạn và quyền lợi. Giá và tên gói hiện bán phải lấy từ dữ liệu gói ACTIVE trong hệ thống, không lấy từ văn bản tĩnh. Khách mở danh sách gói từ màn hình đăng nhập; hội viên mở từ Trang chủ. Đăng ký hoặc gia hạn gói phụ thuộc luồng thanh toán đang khả dụng; nếu chưa xác minh một phương thức thanh toán cụ thể, hướng dẫn liên hệ lễ tân.
 
 ## MY_PACKAGE | QĐ6, CT1, CT3 | MEMBER
-Hội viên xem trạng thái, ngày bắt đầu, ngày hết hạn và lượt PT trong Tài khoản hoặc Gói tập của tôi. Không suy đoán số ngày hoặc lượt còn lại từ lời hỏi; cần dữ liệu tài khoản hiện hành. Lượt PT đã sử dụng chỉ tăng khi PT xác nhận buổi tập hoàn thành. Yêu cầu đặt lịch có thể giữ lượt khả dụng nhưng chưa trừ lượt đã sử dụng.
+Hội viên xem trạng thái, ngày bắt đầu, ngày hết hạn và lượt PT trong Tài khoản hoặc Gói tập của tôi. Không suy đoán số ngày hoặc lượt còn lại từ lời hỏi; cần dữ liệu tài khoản hiện hành. Khi PT xác nhận buổi tập hoàn thành, số lượt đã sử dụng tăng và số lượt còn lại giảm tương ứng. Yêu cầu đặt lịch có thể giữ lượt khả dụng nhưng chưa tính là buổi đã sử dụng. Không nói lượt PT còn lại tăng sau khi hoàn thành buổi tập.
 
 ## TRAINERS | QĐ9, QĐ10, HV-13, HV-14 | MEMBER
 Hội viên mở danh sách Huấn luyện viên từ Trang chủ, xem hồ sơ PT và lịch khả dụng. Chỉ các khung giờ thực sự còn trống trên hệ thống mới có thể chọn. Không tự đưa lịch trống cụ thể nếu không có dữ liệu thời gian thực.
@@ -29,7 +32,7 @@ Hội viên chỉ đánh giá PT sau buổi tập đã hoàn thành. Mở tab L�
 Hội viên mở Thông báo để xem cập nhật về lịch hẹn, gói tập và kết quả xử lý. Nội dung thông báo cá nhân phải xem từ tài khoản đang đăng nhập; chatbot không suy đoán trạng thái.
 
 ## HISTORY | QĐ8, QĐ14, HV-16 | MEMBER
-Trên Trang chủ hội viên, chọn Tiện ích rồi chọn Lịch sử tập để xem buổi PT đã ghi nhận, bài tập và ghi chú. Lịch sử tập không phải tab dưới cùng; các tab dưới cùng là Trang chủ, Lịch hẹn và Tài khoản. Chỉ số cơ thể/InBody phụ thuộc dữ liệu đã được PT nhập. Lịch sử check-in/check-out và giờ ra cần lấy từ hệ thống; nếu có sai lệch hãy liên hệ lễ tân, chatbot không chỉnh sửa bản ghi.
+Trên Trang chủ hội viên, chọn Tiện ích rồi chọn Lịch sử tập để xem buổi PT đã ghi nhận, bài tập và ghi chú. Lịch sử tập không phải tab dưới cùng; các tab dưới cùng là Trang chủ, Lịch hẹn và Tài khoản. Để xem chỉ số cơ thể/InBody đã được PT cập nhật, chọn Trang chủ > Tiện ích > Lịch sử Body. Lịch sử check-in/check-out và giờ ra cần lấy từ hệ thống; nếu có sai lệch hãy liên hệ lễ tân, chatbot không chỉnh sửa bản ghi.
 
 ## PAYMENT | QĐ26, QĐ28, LT-02 | GUEST MEMBER
 Văn bản mô tả cả thanh toán tại quầy và trực tuyến; khả năng dùng từng phương thức phụ thuộc màn hình và API hiện hành. Không khẳng định có thể mua mọi gói qua VNPay hoặc xác nhận giao dịch thành công nếu không có dữ liệu hệ thống. Chỉ trạng thái thanh toán đã xác thực mới có thể kích hoạt gói.
