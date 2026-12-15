@@ -7,6 +7,7 @@ import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.entity.MembershipStatus;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 public record MemberResponse(
@@ -73,18 +74,15 @@ public record MemberResponse(
             LocalDate fallbackEndDate) {
         if (subscription != null
                 && subscription.getStatus() == com.gymmanagement.api.membership.entity.SubscriptionStatus.ON_HOLD) {
-            return MembershipStatus.ACTIVE;
+            return MembershipStatus.ON_HOLD;
         }
         LocalDate endDate = subscription == null ? fallbackEndDate : subscription.getEndDate();
         if (endDate == null) {
             return MembershipStatus.NO_PACKAGE;
         }
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         if (endDate.isBefore(today)) {
             return MembershipStatus.EXPIRED;
-        }
-        if (!endDate.isAfter(today.plusDays(7))) {
-            return MembershipStatus.EXPIRING_SOON;
         }
         return MembershipStatus.ACTIVE;
     }
