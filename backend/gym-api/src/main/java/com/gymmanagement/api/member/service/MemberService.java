@@ -18,6 +18,7 @@ import com.gymmanagement.api.shared.cache.AdminLookupCache;
 import com.gymmanagement.api.shared.exception.DuplicateResourceException;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -314,12 +315,27 @@ public class MemberService {
     }
 
     private Specification<Member> membershipStatusSpecification(MembershipStatus status) {
-        LocalDate today = LocalDate.now();
-        return (root, query, builder) -> switch (status) {
-            case NO_PACKAGE -> builder.isNull(root.get("membershipEndDate"));
-            case ACTIVE -> builder.greaterThan(root.get("membershipEndDate"), today.plusDays(7));
-            case EXPIRING_SOON -> builder.between(root.get("membershipEndDate"), today, today.plusDays(7));
-            case EXPIRED -> builder.lessThan(root.get("membershipEndDate"), today);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return (root, query, builder) -> {
+            var onHoldSubquery = query.subquery(Integer.class);
+            var sub = onHoldSubquery.from(MemberSubscription.class);
+            onHoldSubquery.select(builder.literal(1))
+                    .where(
+                            builder.equal(sub.get("member"), root),
+                            builder.equal(sub.get("status"), SubscriptionStatus.ON_HOLD));
+
+            return switch (status) {
+                case NO_PACKAGE -> builder.and(
+                        builder.isNull(root.get("membershipEndDate")),
+                        builder.not(builder.exists(onHoldSubquery)));
+                case ACTIVE -> builder.and(
+                        builder.greaterThanOrEqualTo(root.get("membershipEndDate"), today),
+                        builder.not(builder.exists(onHoldSubquery)));
+                case ON_HOLD -> builder.exists(onHoldSubquery);
+                case EXPIRED -> builder.and(
+                        builder.lessThan(root.get("membershipEndDate"), today),
+                        builder.not(builder.exists(onHoldSubquery)));
+            };
         };
     }
 
