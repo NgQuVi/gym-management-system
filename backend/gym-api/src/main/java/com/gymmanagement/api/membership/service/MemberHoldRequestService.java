@@ -98,18 +98,45 @@ public class MemberHoldRequestService {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hội viên"));
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
-        HoldRequest request = holdRequestRepository
+        List<HoldRequest> approvedOpenRequests = holdRequestRepository
                 .findBySubscriptionMemberIdOrderBySubmittedAtDesc(memberId)
                 .stream()
                 .filter(item -> item.getStatus() == HoldRequestStatus.APPROVED)
                 .filter(item -> !item.isEndedEarly())
+                .toList();
+
+        HoldRequest request = approvedOpenRequests.stream()
+                .filter(item -> item.getSubscription().getStatus() == SubscriptionStatus.ON_HOLD)
                 .filter(item -> !today.isAfter(item.getRequestedEndDate()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Hội viên không có gói tập đang trong thời gian bảo lưu"));
-        request.endEarly(today, Instant.now());
-        member.setMembershipEndDate(request.getSubscription().getEndDate());
-        holdRequestRepository.save(request);
-        return HoldRequestResponse.from(request);
+                .or(() -> approvedOpenRequests.stream()
+                        .filter(item -> !today.isAfter(item.getRequestedEndDate()))
+                        .findFirst())
+                .orElse(null);
+
+        if (request != null) {
+            request.endEarly(today, Instant.now());
+            MemberSubscription sub = request.getSubscription();
+            member.setMembershipEndDate(sub.getEndDate());
+            subscriptionRepository.save(sub);
+            memberRepository.save(member);
+            holdRequestRepository.save(request);
+            return HoldRequestResponse.from(request);
+        }
+
+        HoldRequest overdueOnHoldRequest = approvedOpenRequests.stream()
+                .filter(item -> item.getSubscription().getStatus() == SubscriptionStatus.ON_HOLD)
+                .findFirst()
+                .orElse(null);
+        if (overdueOnHoldRequest != null) {
+            MemberSubscription sub = overdueOnHoldRequest.getSubscription();
+            sub.finishApprovedHold();
+            member.setMembershipEndDate(sub.getEndDate());
+            subscriptionRepository.save(sub);
+            memberRepository.save(member);
+            return HoldRequestResponse.from(overdueOnHoldRequest);
+        }
+
+        throw new IllegalStateException("Hội viên không có gói tập đang trong thời gian bảo lưu");
     }
 }

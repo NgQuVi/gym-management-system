@@ -14,6 +14,7 @@ import com.gymmanagement.api.auth.entity.AppUser;
 import com.gymmanagement.api.auth.entity.UserRole;
 import com.gymmanagement.api.member.entity.Gender;
 import com.gymmanagement.api.member.entity.Member;
+import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.entity.HoldRequest;
 import com.gymmanagement.api.membership.entity.HoldRequestStatus;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
@@ -21,8 +22,11 @@ import com.gymmanagement.api.membership.entity.MembershipPackage;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.HoldRequestRepository;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
+import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
 import com.gymmanagement.api.membership.scheduler.HoldRequestScheduler;
 import com.gymmanagement.api.membership.service.AdminHoldRequestService;
+import com.gymmanagement.api.membership.service.MemberHoldRequestService;
+import com.gymmanagement.api.membership.service.MemberSubscriptionService;
 import com.gymmanagement.api.notification.service.NotificationService;
 import com.gymmanagement.api.staff.entity.Admin;
 import com.gymmanagement.api.staff.repository.AdminRepository;
@@ -213,6 +217,149 @@ class HoldRequestLifecycleTest {
                 eq(f.memberAccount),
                 eq("Phê duyệt bảo lưu"),
                 contains("Gói tập vẫn hoạt động bình thường đến hết ngày " + futureStart.minusDays(1)));
+    }
+
+    @Test
+    void endEarlyPreservesRemaining61WorkoutDaysFromResumeDate() {
+        AppUser adminAcc = new AppUser("0900000099", "admin@test.local", "hash", UserRole.ADMIN, false);
+        AppUser memberAcc = new AppUser("0900000001", "member@test.local", "hash", UserRole.MEMBER, false);
+        Member member = new Member(
+                "Hội viên 3 tháng", memberAcc.getPhone(), memberAcc.getEmail(),
+                LocalDate.of(2000, 1, 1), Gender.MALE, "012345678901", "TP.HCM", null, memberAcc);
+        Admin admin = new Admin(adminAcc, "ADM-01", LocalDate.of(2025, 1, 1), "SUPER");
+        MembershipPackage pkg3M = new MembershipPackage(
+                "PKG-3M", "Gói 3 tháng", "90 ngày", 90, BigDecimal.valueOf(3_000_000), 10, adminAcc);
+
+        LocalDate start = LocalDate.of(2026, 11, 1);
+        LocalDate originalEnd = start.plusDays(89); // 2027-01-29 (tập 01/11..29/11 = 29 ngày, còn 61 ngày)
+        MemberSubscription sub = new MemberSubscription(member, pkg3M, adminAcc, start, originalEnd);
+        HoldRequest hold = new HoldRequest(
+                sub, LocalDate.of(2026, 11, 30), LocalDate.of(2027, 5, 30), "Bảo lưu 6 tháng");
+
+        hold.approve(admin, "Đã duyệt", Instant.now(), LocalDate.of(2026, 11, 30));
+        assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ON_HOLD);
+
+        LocalDate resumeDate = LocalDate.of(2026, 12, 16);
+        hold.endEarly(resumeDate, Instant.now());
+
+        assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        long remainingWorkoutDaysFromResume = ChronoUnit.DAYS.between(resumeDate, sub.getEndDate()) + 1;
+        assertThat(remainingWorkoutDaysFromResume).isEqualTo(61L);
+        assertThat(sub.getEndDate()).isEqualTo(LocalDate.of(2027, 2, 14));
+        assertThat(sub.getFrozenDaysTotal()).isEqualTo(16);
+        assertThat(hold.getActualEndDate()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    void renewWhileOnHoldIsBlockedInEntityAndSubscriptionService() {
+        Fixture f = new Fixture();
+        f.request.approve(f.admin, "Đã duyệt", Instant.now(), HOLD_START);
+        assertThat(f.subscription.getStatus()).isEqualTo(SubscriptionStatus.ON_HOLD);
+        LocalDate protectedEndDate = f.subscription.getEndDate();
+        int protectedFrozenDays = f.subscription.getFrozenDaysTotal();
+
+        MembershipPackage newPkg = new MembershipPackage(
+                "PKG-1M", "Gói 1 tháng", "30 ngày", 30, BigDecimal.valueOf(1_000_000), 0, f.memberAccount);
+
+        assertThatThrownBy(() -> f.subscription.renew(
+                newPkg, f.memberAccount, LocalDate.of(2026, 12, 10), LocalDate.of(2027, 1, 8)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("kết thúc bảo lưu sớm");
+        assertThat(f.subscription.getStatus()).isEqualTo(SubscriptionStatus.ON_HOLD);
+        assertThat(f.subscription.getEndDate()).isEqualTo(protectedEndDate);
+        assertThat(f.subscription.getFrozenDaysTotal()).isEqualTo(protectedFrozenDays);
+
+        MemberSubscriptionRepository subRepo = mock(MemberSubscriptionRepository.class);
+        MemberRepository memberRepo = mock(MemberRepository.class);
+        MembershipPackageRepository pkgRepo = mock(MembershipPackageRepository.class);
+        NotificationService notificationService = mock(NotificationService.class);
+        HoldRequestRepository holdRepo = mock(HoldRequestRepository.class);
+
+        UUID memberId = UUID.randomUUID();
+        UUID pkgId = UUID.randomUUID();
+        when(memberRepo.findById(memberId)).thenReturn(Optional.of(f.member));
+        when(pkgRepo.findById(pkgId)).thenReturn(Optional.of(newPkg));
+        when(subRepo.findByMemberIdOrderByStartDateDesc(memberId)).thenReturn(List.of(f.subscription));
+
+        MemberSubscriptionService subService = new MemberSubscriptionService(
+                subRepo, memberRepo, pkgRepo, notificationService, null, holdRepo);
+        assertThatThrownBy(() -> subService.createSubscription(memberId, pkgId, LocalDate.now(), (AppUser) null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("kết thúc bảo lưu sớm");
+    }
+
+    @Test
+    void validRenewalClosesOpenHoldRequestsAndSchedulerDoesNotRefreezeNewPackage() {
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate futureStart = today.plusDays(10);
+        LocalDate futureEnd = futureStart.plusMonths(6);
+        Fixture f = new Fixture(futureStart, futureEnd);
+        f.request.approve(f.admin, "Đã duyệt trước", Instant.now(), today);
+        assertThat(f.subscription.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+
+        UUID memberId = UUID.randomUUID();
+        UUID pkgId = UUID.randomUUID();
+        MembershipPackage newPkg = new MembershipPackage(
+                "PKG-3M", "Gói 3 tháng mới", "90 ngày", 90, BigDecimal.valueOf(3_000_000), 10, f.memberAccount);
+
+        MemberSubscriptionRepository subRepo = mock(MemberSubscriptionRepository.class);
+        MemberRepository memberRepo = mock(MemberRepository.class);
+        MembershipPackageRepository pkgRepo = mock(MembershipPackageRepository.class);
+        NotificationService notificationService = mock(NotificationService.class);
+        HoldRequestRepository holdRepo = mock(HoldRequestRepository.class);
+
+        when(memberRepo.findById(memberId)).thenReturn(Optional.of(f.member));
+        when(pkgRepo.findById(pkgId)).thenReturn(Optional.of(newPkg));
+        when(subRepo.findByMemberIdOrderByStartDateDesc(memberId)).thenReturn(List.of(f.subscription));
+        when(subRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(holdRepo.findBySubscriptionMemberIdOrderBySubmittedAtDesc(memberId)).thenReturn(List.of(f.request));
+
+        MemberSubscriptionService subService = new MemberSubscriptionService(
+                subRepo, memberRepo, pkgRepo, notificationService, null, holdRepo);
+        subService.createSubscription(memberId, pkgId, today, (AppUser) null);
+
+        assertThat(f.request.isEndedEarly()).isTrue();
+        assertThat(f.subscription.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(f.subscription.getFrozenDaysTotal()).isZero();
+
+        when(subRepo.findByStatusAndEndDateBefore(any(), any())).thenReturn(Collections.emptyList());
+        when(subRepo.findByStatusAndStartDateLessThanEqual(any(), any())).thenReturn(Collections.emptyList());
+        when(holdRepo.findByStatusOrderBySubmittedAtAsc(HoldRequestStatus.APPROVED)).thenReturn(List.of(f.request));
+
+        HoldRequestScheduler scheduler = new HoldRequestScheduler(holdRepo, subRepo, notificationService);
+        scheduler.updateHoldStatuses(futureStart);
+        assertThat(f.subscription.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
+    void endEarlySelfHealsLegacyOverwrittenSubscriptionWithZeroFrozenDays() {
+        AppUser adminAcc = new AppUser("0900000099", "admin@test.local", "hash", UserRole.ADMIN, false);
+        AppUser memberAcc = new AppUser("0912345678", "khachhang@test.local", "hash", UserRole.MEMBER, false);
+        Member member = new Member(
+                "Trần Khách Hàng", memberAcc.getPhone(), memberAcc.getEmail(),
+                LocalDate.of(2005, 2, 22), Gender.MALE, null, null, null, memberAcc);
+        Admin admin = new Admin(adminAcc, "ADM-01", LocalDate.of(2025, 1, 1), "SUPER");
+        MembershipPackage pkg1M = new MembershipPackage(
+                "PKG-1M", "Gói 1 tháng", "30 ngày", 30, BigDecimal.valueOf(1_000_000), 0, adminAcc);
+
+        MemberSubscription sub = new MemberSubscription(
+                member, pkg1M, adminAcc, LocalDate.of(2026, 11, 1), LocalDate.of(2027, 5, 1));
+        HoldRequest oldHold = new HoldRequest(
+                sub, LocalDate.of(2026, 11, 30), LocalDate.of(2027, 5, 30), "Bảo lưu cũ");
+        oldHold.approve(admin, "Đã duyệt", Instant.now(), LocalDate.of(2026, 11, 29));
+
+        // Mô phỏng dữ liệu cũ đã từng bị renew() đè ngày 01/12/2026 rồi bị Scheduler chuyển sang ON_HOLD
+        sub.renew(pkg1M, adminAcc, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 30));
+        sub.setStatus(SubscriptionStatus.ON_HOLD);
+        assertThat(sub.getFrozenDaysTotal()).isZero();
+
+        oldHold.endEarly(LocalDate.of(2026, 12, 16), Instant.now());
+
+        assertThat(sub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(sub.getFrozenDaysTotal()).isEqualTo(15); // 01/12/2026 -> 15/12/2026 = 15 ngày bị khóa
+        assertThat(sub.getEndDate()).isEqualTo(LocalDate.of(2027, 1, 14)); // 30/12/2026 + 15 ngày bù
+        assertThat(oldHold.isEndedEarly()).isTrue();
+        assertThat(oldHold.getActualEndDate()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
 
     private static final class Fixture {

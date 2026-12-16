@@ -104,6 +104,10 @@ public class MemberSubscription extends BaseEntity {
             AppUser renewedBy,
             LocalDate newStartDate,
             LocalDate newEndDate) {
+        if (this.status == SubscriptionStatus.ON_HOLD) {
+            throw new IllegalStateException(
+                    "Gói tập hiện đang được bảo lưu. Vui lòng kết thúc bảo lưu sớm trước khi đăng ký hoặc gia hạn gói mới");
+        }
         this.membershipPackage = replacement;
         this.createdBy = renewedBy;
         this.purchasedAt = Instant.now();
@@ -149,14 +153,16 @@ public class MemberSubscription extends BaseEntity {
     }
 
     public void cancelUpcomingHold(long holdDays) {
-        if (status != SubscriptionStatus.ACTIVE) {
+        if (status != SubscriptionStatus.ACTIVE && status != SubscriptionStatus.ON_HOLD) {
             throw new IllegalStateException("Gói tập không ở trạng thái hoạt động");
         }
-        if (holdDays <= 0 || holdDays > frozenDaysTotal) {
+        if (holdDays <= 0) {
             throw new IllegalArgumentException("Số ngày hủy bảo lưu không hợp lệ");
         }
-        endDate = endDate.minusDays(holdDays);
-        frozenDaysTotal = Math.subtractExact(frozenDaysTotal, Math.toIntExact(holdDays));
+        int deductibleDays = Math.min(Math.max(frozenDaysTotal, 0), Math.toIntExact(holdDays));
+        endDate = endDate.minusDays(deductibleDays);
+        frozenDaysTotal = Math.subtractExact(frozenDaysTotal, deductibleDays);
+        status = SubscriptionStatus.ACTIVE;
     }
 
     public void finishApprovedHoldEarly(long unusedHoldDays) {
@@ -169,5 +175,19 @@ public class MemberSubscription extends BaseEntity {
         endDate = endDate.minusDays(unusedHoldDays);
         frozenDaysTotal = Math.subtractExact(frozenDaysTotal, Math.toIntExact(unusedHoldDays));
         status = SubscriptionStatus.ACTIVE;
+    }
+
+    public void recoverHoldEarly(long actualFrozenDays) {
+        if (status != SubscriptionStatus.ON_HOLD) {
+            throw new IllegalStateException("Gói tập hiện không trong thời gian bảo lưu");
+        }
+        if (actualFrozenDays < 0) {
+            throw new IllegalArgumentException("Số ngày bảo lưu thực tế không hợp lệ");
+        }
+        int targetFrozenDays = Math.toIntExact(actualFrozenDays);
+        long deltaDays = (long) targetFrozenDays - this.frozenDaysTotal;
+        this.endDate = this.endDate.plusDays(deltaDays);
+        this.frozenDaysTotal = targetFrozenDays;
+        this.status = SubscriptionStatus.ACTIVE;
     }
 }

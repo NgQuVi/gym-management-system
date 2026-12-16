@@ -12,6 +12,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,6 +53,18 @@ public class HoldRequestScheduler {
                         : req.getSubscription()));
         for (List<HoldRequest> requests : requestsBySubscription.values()) {
             var subscription = requests.get(0).getSubscription();
+
+            if (subscription.getStatus() != SubscriptionStatus.ON_HOLD
+                    && subscription.getStartDate() != null
+                    && subscription.getFrozenDaysTotal() == 0) {
+                Instant now = Instant.now();
+                for (HoldRequest req : requests) {
+                    if (!req.isEndedEarly() && req.getRequestedStartDate().isBefore(subscription.getStartDate())) {
+                        req.closeForSubscriptionRenewal(today, now);
+                        holdRequestRepository.save(req);
+                    }
+                }
+            }
 
             boolean holdActiveToday = requests.stream().anyMatch(req -> req.isActiveOn(today));
             boolean allFinished = requests.stream().allMatch(req -> req.isFinishedOn(today));
