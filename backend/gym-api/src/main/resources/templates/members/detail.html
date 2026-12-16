@@ -33,9 +33,10 @@
     </section>
 
     <section th:if="${subscriptions != null}" class="member-section">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 12px; flex-wrap: wrap;">
         <h2 style="margin: 0;">Gói tập</h2>
-        <button type="button" class="primary-button" style="margin-top: 0; min-height: 38px; padding: 0 16px; font-size: 14px;" onclick="document.getElementById('addSubscriptionModal').showModal()">Đăng ký / gia hạn</button>
+        <button th:if="${member.currentPackageStatus != 'ON_HOLD'}" type="button" class="primary-button" style="margin-top: 0; min-height: 38px; padding: 0 16px; font-size: 14px;" onclick="document.getElementById('addSubscriptionModal').showModal()">Đăng ký / gia hạn</button>
+        <span th:if="${member.currentPackageStatus == 'ON_HOLD'}" style="font-size: 13px; color: var(--muted);">Đang bảo lưu — vui lòng kết thúc bảo lưu sớm trước khi đăng ký / gia hạn gói mới.</span>
       </div>
       <p th:if="${#lists.isEmpty(subscriptions)}">Hội viên chưa đăng ký gói tập nào.</p>
       <div th:unless="${#lists.isEmpty(subscriptions)}" class="table-card table-scroll">
@@ -111,7 +112,7 @@
       </div>
     </section>
 
-    <dialog id="addSubscriptionModal" class="modal">
+    <dialog th:if="${member.currentPackageStatus != 'ON_HOLD'}" id="addSubscriptionModal" class="modal">
       <div class="modal-content">
         <h3 style="margin-top: 0; margin-bottom: 8px; font-size: 18px;">Đăng ký / gia hạn gói tập</h3>
         <p style="margin:0 0 16px;color:var(--muted);font-size:13px;">Gói được chọn sẽ thay thế gói hiện tại và tính thời hạn từ ngày bắt đầu.</p>

@@ -5,13 +5,16 @@ import com.gymmanagement.api.auth.repository.AppUserRepository;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.dto.MemberSubscriptionResponse;
+import com.gymmanagement.api.membership.entity.HoldRequest;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
 import com.gymmanagement.api.membership.entity.MembershipPackage;
 import com.gymmanagement.api.membership.entity.PackageStatus;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
+import com.gymmanagement.api.membership.repository.HoldRequestRepository;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
 import com.gymmanagement.api.notification.service.NotificationService;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -27,13 +30,23 @@ public class MemberSubscriptionService {
     private final MembershipPackageRepository packageRepository;
     private final NotificationService notificationService;
     private final AppUserRepository userRepository;
+    private final HoldRequestRepository holdRequestRepository;
 
     public MemberSubscriptionService(
             MemberSubscriptionRepository subscriptionRepository,
             MemberRepository memberRepository,
             MembershipPackageRepository packageRepository,
             NotificationService notificationService) {
-        this(subscriptionRepository, memberRepository, packageRepository, notificationService, null);
+        this(subscriptionRepository, memberRepository, packageRepository, notificationService, null, null);
+    }
+
+    public MemberSubscriptionService(
+            MemberSubscriptionRepository subscriptionRepository,
+            MemberRepository memberRepository,
+            MembershipPackageRepository packageRepository,
+            NotificationService notificationService,
+            AppUserRepository userRepository) {
+        this(subscriptionRepository, memberRepository, packageRepository, notificationService, userRepository, null);
     }
 
     @Autowired
@@ -42,12 +55,14 @@ public class MemberSubscriptionService {
             MemberRepository memberRepository,
             MembershipPackageRepository packageRepository,
             NotificationService notificationService,
-            AppUserRepository userRepository) {
+            AppUserRepository userRepository,
+            HoldRequestRepository holdRequestRepository) {
         this.subscriptionRepository = subscriptionRepository;
         this.memberRepository = memberRepository;
         this.packageRepository = packageRepository;
         this.notificationService = notificationService;
         this.userRepository = userRepository;
+        this.holdRequestRepository = holdRequestRepository;
     }
 
     @Transactional(readOnly = true)
@@ -112,6 +127,24 @@ public class MemberSubscriptionService {
 
         List<MemberSubscription> memberSubscriptions =
                 subscriptionRepository.findByMemberIdOrderByStartDateDesc(memberId);
+        if (memberSubscriptions.stream().anyMatch(item -> item.getStatus() == SubscriptionStatus.ON_HOLD)) {
+            throw new IllegalStateException(
+                    "Gói tập hiện đang được bảo lưu. Vui lòng kết thúc bảo lưu sớm trước khi đăng ký hoặc gia hạn gói mới");
+        }
+
+        if (holdRequestRepository != null) {
+            Instant now = Instant.now();
+            List<HoldRequest> openRequests = holdRequestRepository
+                    .findBySubscriptionMemberIdOrderBySubmittedAtDesc(memberId)
+                    .stream()
+                    .filter(HoldRequest::isOpen)
+                    .toList();
+            if (!openRequests.isEmpty()) {
+                openRequests.forEach(req -> req.closeForSubscriptionRenewal(today, now));
+                holdRequestRepository.saveAll(openRequests);
+            }
+        }
+
         MemberSubscription subscription = memberSubscriptions.stream().findFirst().orElse(null);
         if (subscription == null) {
             subscription = new MemberSubscription(
@@ -122,7 +155,7 @@ public class MemberSubscriptionService {
 
         MemberSubscription selected = subscription;
         memberSubscriptions.stream()
-                .filter(item -> !item.getId().equals(selected.getId()))
+                .filter(item -> item != selected && !java.util.Objects.equals(item.getId(), selected.getId()))
                 .filter(item -> item.getStatus() == SubscriptionStatus.ACTIVE
                         || item.getStatus() == SubscriptionStatus.ON_HOLD
                         || item.getStatus() == SubscriptionStatus.SCHEDULED)

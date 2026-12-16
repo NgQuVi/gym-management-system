@@ -4,22 +4,27 @@ import com.gymmanagement.api.auth.entity.AppUser;
 import com.gymmanagement.api.auth.repository.AppUserRepository;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.repository.MemberRepository;
+import com.gymmanagement.api.membership.entity.HoldRequest;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
 import com.gymmanagement.api.membership.entity.MembershipPackage;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
+import com.gymmanagement.api.membership.repository.HoldRequestRepository;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
 import com.gymmanagement.api.notification.service.NotificationService;
 import com.gymmanagement.api.payment.config.PaymentConfig;
 import com.gymmanagement.api.shared.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -30,6 +35,7 @@ public class PaymentService {
     private final MemberRepository memberRepository;
     private final AppUserRepository userRepository;
     private final NotificationService notificationService;
+    private final HoldRequestRepository holdRequestRepository;
 
     public PaymentService(
             PaymentConfig paymentConfig,
@@ -38,12 +44,26 @@ public class PaymentService {
             MemberRepository memberRepository,
             AppUserRepository userRepository,
             NotificationService notificationService) {
+        this(paymentConfig, subscriptionRepository, packageRepository,
+                memberRepository, userRepository, notificationService, null);
+    }
+
+    @Autowired
+    public PaymentService(
+            PaymentConfig paymentConfig,
+            MemberSubscriptionRepository subscriptionRepository,
+            MembershipPackageRepository packageRepository,
+            MemberRepository memberRepository,
+            AppUserRepository userRepository,
+            NotificationService notificationService,
+            HoldRequestRepository holdRequestRepository) {
         this.paymentConfig = paymentConfig;
         this.subscriptionRepository = subscriptionRepository;
         this.packageRepository = packageRepository;
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.holdRequestRepository = holdRequestRepository;
     }
 
     @Transactional
@@ -61,7 +81,13 @@ public class PaymentService {
         LocalDate startDate = today;
         LocalDate endDate = startDate.plusDays(membershipPackage.getDurationDays() - 1L);
 
-        subscriptionRepository.findByMemberIdOrderByStartDateDesc(member.getId()).stream()
+        List<MemberSubscription> existingSubscriptions =
+                subscriptionRepository.findByMemberIdOrderByStartDateDesc(member.getId());
+        if (existingSubscriptions.stream().anyMatch(item -> item.getStatus() == SubscriptionStatus.ON_HOLD)) {
+            throw new IllegalStateException(
+                    "Gói tập hiện đang được bảo lưu. Vui lòng kết thúc bảo lưu sớm trước khi đăng ký hoặc gia hạn gói mới");
+        }
+        existingSubscriptions.stream()
                 .filter(item -> item.getStatus() == SubscriptionStatus.PENDING)
                 .forEach(subscriptionRepository::delete);
         
@@ -202,6 +228,22 @@ public class PaymentService {
                 sub.setStatus(SubscriptionStatus.ACTIVE);
                 subscriptionRepository.save(sub);
             } else {
+                if (activeSubscription.getStatus() == SubscriptionStatus.ON_HOLD) {
+                    activeSubscription.finishApprovedHold();
+                }
+                if (holdRequestRepository != null) {
+                    LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+                    Instant now = Instant.now();
+                    List<HoldRequest> openRequests = holdRequestRepository
+                            .findBySubscriptionMemberIdOrderBySubmittedAtDesc(member.getId())
+                            .stream()
+                            .filter(HoldRequest::isOpen)
+                            .toList();
+                    if (!openRequests.isEmpty()) {
+                        openRequests.forEach(req -> req.closeForSubscriptionRenewal(today, now));
+                        holdRequestRepository.saveAll(openRequests);
+                    }
+                }
                 activeSubscription.renew(
                         sub.getMembershipPackage(),
                         sub.getCreatedBy(),

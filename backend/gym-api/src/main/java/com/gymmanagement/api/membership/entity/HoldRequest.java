@@ -114,6 +114,29 @@ public class HoldRequest extends BaseEntity {
         return endedEarlyAt != null || date.isAfter(requestedEndDate);
     }
 
+    public boolean isOpen() {
+        return status == HoldRequestStatus.PENDING
+                || (status == HoldRequestStatus.APPROVED && endedEarlyAt == null);
+    }
+
+    public void closeForSubscriptionRenewal(LocalDate today, Instant instant) {
+        if (status == HoldRequestStatus.PENDING) {
+            this.status = HoldRequestStatus.REJECTED;
+            this.processedAt = instant;
+            this.rejectionReason = "Tự động đóng yêu cầu bảo lưu do đăng ký hoặc gia hạn gói tập mới";
+            this.adminNote = this.rejectionReason;
+        } else if (status == HoldRequestStatus.APPROVED && endedEarlyAt == null) {
+            if (!today.isBefore(requestedStartDate)) {
+                LocalDate lastHoldDay = today.minusDays(1);
+                this.actualEndDate = lastHoldDay.isBefore(requestedEndDate) ? lastHoldDay : requestedEndDate;
+            } else {
+                this.actualEndDate = null;
+            }
+            this.endedEarlyAt = instant;
+            this.adminNote = "Tự động kết thúc bảo lưu do đăng ký hoặc gia hạn gói tập mới";
+        }
+    }
+
     public void approve(Admin admin, String note, Instant instant, LocalDate today) {
         if (status != HoldRequestStatus.PENDING) {
             throw new IllegalStateException("Chỉ có thể duyệt yêu cầu đang chờ xử lý");
@@ -156,8 +179,20 @@ public class HoldRequest extends BaseEntity {
         }
         long unusedDays = java.time.temporal.ChronoUnit.DAYS.between(
                 resumeDate, requestedEndDate) + 1;
-        subscription.finishApprovedHoldEarly(unusedDays);
-        actualEndDate = resumeDate.minusDays(1);
+        if (subscription.getFrozenDaysTotal() >= unusedDays) {
+            subscription.finishApprovedHoldEarly(unusedDays);
+            actualEndDate = resumeDate.minusDays(1);
+        } else {
+            LocalDate subStart = subscription.getStartDate();
+            LocalDate effectiveFreezeStart = (subStart != null && subStart.isAfter(requestedStartDate))
+                    ? subStart
+                    : requestedStartDate;
+            long actualFrozenDays = resumeDate.isAfter(effectiveFreezeStart)
+                    ? java.time.temporal.ChronoUnit.DAYS.between(effectiveFreezeStart, resumeDate)
+                    : 0L;
+            subscription.recoverHoldEarly(actualFrozenDays);
+            actualEndDate = actualFrozenDays > 0 ? resumeDate.minusDays(1) : null;
+        }
         endedEarlyAt = instant;
         adminNote = "Đã kết thúc bảo lưu sớm ngày " + resumeDate;
     }

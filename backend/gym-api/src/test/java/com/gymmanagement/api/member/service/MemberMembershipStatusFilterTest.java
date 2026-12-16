@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
@@ -18,11 +22,14 @@ import com.gymmanagement.api.member.entity.Gender;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.entity.MembershipStatus;
 import com.gymmanagement.api.member.repository.MemberRepository;
+import com.gymmanagement.api.membership.entity.HoldRequest;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
 import com.gymmanagement.api.membership.entity.MembershipPackage;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
+import com.gymmanagement.api.membership.repository.HoldRequestRepository;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
 import com.gymmanagement.api.membership.repository.MembershipPackageRepository;
+import java.time.Instant;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -66,6 +73,7 @@ class MemberMembershipStatusFilterTest {
     @Autowired MemberRepository memberRepository;
     @Autowired MembershipPackageRepository packageRepository;
     @Autowired MemberSubscriptionRepository subscriptionRepository;
+    @Autowired HoldRequestRepository holdRequestRepository;
 
     private MockMvc mvc;
     private AppUser adminAccount;
@@ -166,6 +174,57 @@ class MemberMembershipStatusFilterTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Hội Viên Đã Hết Hạn")))
                 .andExpect(content().string(containsString("membership-expired")));
+    }
+
+    @Test
+    void detailPageHidesRenewalModalWhileOnHoldAndEndsLegacyOverwrittenHoldCleanly() throws Exception {
+        var auth = adminAuthentication();
+        LocalDate today = LocalDate.now(VIETNAM);
+        MembershipPackage pkg1M = packageRepository.save(new MembershipPackage(
+                "PKG-1M-TEST", "Gói 1 Tháng", "30 ngày", 30,
+                new BigDecimal("1000000"), 0, adminAccount));
+
+        Member skewedMember = createMember("Trần Khách Hàng", "0912345678", "khachhang@gym.local");
+        LocalDate subStart = today.minusDays(15);
+        LocalDate subEnd = subStart.plusDays(29);
+        MemberSubscription sub = subscriptionRepository.save(new MemberSubscription(
+                skewedMember, pkg1M, adminAccount, subStart, subEnd, SubscriptionStatus.ACTIVE));
+        HoldRequest hold = new HoldRequest(
+                sub, subStart.minusDays(1), subStart.plusMonths(6), "Bảo lưu gói cũ");
+        hold.approve(null, "Đã duyệt", Instant.now(), subStart.minusDays(1));
+        sub.finishApprovedHold();
+        // Mô phỏng trạng thái DB cũ đã bị renew() reset frozenDaysTotal = 0 rồi bị chuyển ON_HOLD
+        sub.renew(pkg1M, adminAccount, subStart, subEnd);
+        sub.setStatus(SubscriptionStatus.ON_HOLD);
+        subscriptionRepository.save(sub);
+        holdRequestRepository.save(hold);
+        skewedMember.setMembershipEndDate(subEnd);
+        memberRepository.save(skewedMember);
+        entityManager.flush();
+        entityManager.clear();
+
+        mvc.perform(get("/admin/members/" + skewedMember.getId()).with(authentication(auth)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Kết thúc bảo lưu sớm")))
+                .andExpect(content().string(not(containsString("id=\"addSubscriptionModal\""))));
+
+        mvc.perform(post("/admin/members/" + skewedMember.getId() + "/hold/end-early")
+                        .with(authentication(auth))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/members/" + skewedMember.getId()))
+                .andExpect(flash().attribute("successMessage",
+                        "Đã kết thúc bảo lưu sớm và kích hoạt lại gói tập."));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        MemberSubscription updatedSub = subscriptionRepository.findById(sub.getId()).orElseThrow();
+        Member updatedMember = memberRepository.findById(skewedMember.getId()).orElseThrow();
+        assertThat(updatedSub.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(updatedSub.getFrozenDaysTotal()).isEqualTo(15);
+        assertThat(updatedSub.getEndDate()).isEqualTo(subEnd.plusDays(15));
+        assertThat(updatedMember.getMembershipEndDate()).isEqualTo(subEnd.plusDays(15));
     }
 
     private Member createMember(String fullName, String phone, String email) {
