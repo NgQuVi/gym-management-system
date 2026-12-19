@@ -95,6 +95,9 @@ class MembershipPackagesPage extends ConsumerWidget {
         ),
         data: (data) {
           var filtered = data.where((p) {
+            if (p.status != 'ACTIVE') {
+              return false;
+            }
             if (filter == PackageFilter.purchased) {
               return profile?.activePackageId == p.id;
             }

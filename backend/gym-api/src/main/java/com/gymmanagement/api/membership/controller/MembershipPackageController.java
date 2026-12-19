@@ -33,8 +33,20 @@ public class MembershipPackageController {
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','MEMBER')")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Danh sách gói tập phòng gym")
-    public List<MembershipPackageResponse> findAll() {
-        return packageService.findAll();
+    public List<MembershipPackageResponse> findAll(Authentication authentication) {
+        if (isAdminOrReceptionist(authentication)) {
+            return packageService.findAll();
+        }
+        return packageService.findActive();
+    }
+
+    private boolean isAdminOrReceptionist(Authentication authentication) {
+        if (authentication == null || authentication.getAuthorities() == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .anyMatch(role -> "ROLE_ADMIN".equals(role) || "ROLE_RECEPTIONIST".equals(role));
     }
 
     @GetMapping("/public")
