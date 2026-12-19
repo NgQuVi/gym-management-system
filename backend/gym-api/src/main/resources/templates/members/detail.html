@@ -121,7 +121,8 @@
             <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Chọn gói tập <span style="color: #d64242;">*</span></label>
             <select name="packageId" required style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft);">
               <option value="" disabled selected>-- Chọn gói tập --</option>
-              <option th:each="pkg : ${packages}" 
+              <option th:each="pkg : ${packages}"
+                      th:if="${pkg.status() == 'ACTIVE'}"
                       th:value="${pkg.id()}" 
                       th:text="${pkg.name() + ' (' + pkg.durationDays() + ' ngày - ' + #numbers.formatDecimal(pkg.price(), 0, 'COMMA', 0, 'POINT') + 'đ)'}">
               </option>

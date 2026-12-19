@@ -9,6 +9,7 @@ import '../../../payment/presentation/providers/payment_provider.dart';
 import '../../data/models/membership_package_model.dart';
 
 import '../../../profile/presentation/providers/profile_provider.dart';
+import '../providers/membership_provider.dart';
 import '../widgets/package_artwork.dart';
 
 class MembershipPackageDetailPage extends ConsumerWidget {
@@ -196,6 +197,29 @@ class MembershipPackageDetailPage extends ConsumerWidget {
                     );
                   }
 
+                  if (pkg.status != 'ACTIVE') {
+                    return SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: null,
+                        icon: const Icon(Icons.pause_circle_outline_rounded),
+                        label: const Text(
+                          'GÓI TẬP TẠM NGƯNG KINH DOANH',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
                   final paymentState =
                       ref.watch(paymentProvider).value ?? PaymentState();
                   return SizedBox(
@@ -259,11 +283,13 @@ class MembershipPackageDetailPage extends ConsumerWidget {
                                   }
                                 }
                               } else {
+                                ref.invalidate(membershipPackagesProvider);
                                 if (context.mounted) {
                                   showMessage(
                                     context,
                                     ref.read(paymentProvider).value?.error ??
                                         'Đã có lỗi xảy ra',
+                                    error: true,
                                   );
                                 }
                               }

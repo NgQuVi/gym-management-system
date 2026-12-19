@@ -7,6 +7,7 @@ import com.gymmanagement.api.member.repository.MemberRepository;
 import com.gymmanagement.api.membership.entity.HoldRequest;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
 import com.gymmanagement.api.membership.entity.MembershipPackage;
+import com.gymmanagement.api.membership.entity.PackageStatus;
 import com.gymmanagement.api.membership.entity.SubscriptionStatus;
 import com.gymmanagement.api.membership.repository.HoldRequestRepository;
 import com.gymmanagement.api.membership.repository.MemberSubscriptionRepository;
@@ -73,6 +74,11 @@ public class PaymentService {
         
         MembershipPackage membershipPackage = packageRepository.findById(packageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy gói tập"));
+
+        if (membershipPackage.getStatus() != PackageStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Gói tập này hiện đang tạm ngưng kinh doanh, không thể đăng ký hoặc gia hạn");
+        }
 
         AppUser account = userRepository.findById(memberAccountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản"));

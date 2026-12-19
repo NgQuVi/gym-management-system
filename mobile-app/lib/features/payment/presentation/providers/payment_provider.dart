@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../gym/presentation/widgets/gym_widgets.dart';
 import '../../data/datasources/payment_remote_datasource.dart';
 import '../../data/repositories/payment_repository.dart';
 
@@ -37,7 +38,9 @@ class PaymentNotifier extends AsyncNotifier<PaymentState> {
       state = AsyncData(PaymentState(isLoading: false));
       return url;
     } catch (e) {
-      state = AsyncData(PaymentState(isLoading: false, error: e.toString()));
+      state = AsyncData(
+        PaymentState(isLoading: false, error: friendlyError(e)),
+      );
       return null;
     }
   }
