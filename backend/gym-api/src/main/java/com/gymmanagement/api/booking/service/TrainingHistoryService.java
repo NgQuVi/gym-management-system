@@ -41,6 +41,9 @@ public class TrainingHistoryService {
     @Transactional(readOnly = true)
     public TrainingHistoryResponse findAll(
             String query, UUID trainerId, BookingStatus status, Instant from, Instant to) {
+        if (from != null && to != null && !from.isBefore(to)) {
+            throw new IllegalArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+        }
         List<Booking> bookings = bookingRepository.findAll(
                 buildSpecification(query, trainerId, status, from, to),
                 Sort.by(Sort.Direction.DESC, "scheduledStartAt"));

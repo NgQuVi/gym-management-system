@@ -18,7 +18,7 @@
       </div>
     </header>
 
-    <div class="alert alert--error" th:if="${errorMessage != null}" th:text="${errorMessage}">Không thể tải dữ liệu.</div>
+    <div id="filterErrorAlert" class="alert alert--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Không thể tải dữ liệu.</div>
 
     <section class="history-kpis" th:if="${stats != null}">
       <article><small>Tổng buổi theo bộ lọc</small><strong th:text="${stats.total()}">0</strong></article>
@@ -43,8 +43,8 @@
         <option value="CANCELLED_BY_TRAINER" th:selected="${selectedStatus == 'CANCELLED_BY_TRAINER'}">PT đã hủy</option>
         <option value="EXPIRED" th:selected="${selectedStatus == 'EXPIRED'}">Đã hết hạn</option>
       </select>
-      <input type="date" name="fromDate" th:value="${fromDate}" title="Từ ngày">
-      <input type="date" name="toDate" th:value="${toDate}" title="Đến ngày">
+      <input id="fromDateInput" type="date" name="fromDate" th:value="${fromDate}" title="Từ ngày">
+      <input id="toDateInput" type="date" name="toDate" th:value="${toDate}" th:min="${!#strings.isEmpty(fromDate) ? fromDate : null}" title="Đến ngày">
       <button class="filter-button" type="submit">Lọc</button>
       <a class="clear-filter" th:href="@{/admin/operations/training-history}">Đặt lại</a>
     </form>
@@ -67,11 +67,86 @@
             </tr>
             <tr th:if="${history.sessions().isEmpty()}"><td class="empty-state" colspan="8">Không tìm thấy buổi tập phù hợp với điều kiện tra cứu.</td></tr>
           </tbody>
-          <tbody th:unless="${history != null}"><tr><td class="empty-state" colspan="8">Chưa thể tải lịch sử buổi tập.</td></tr></tbody>
+          <tbody th:unless="${history != null}"><tr><td class="empty-state" colspan="8" th:text="${errorMessage != null ? errorMessage : 'Chưa thể tải lịch sử buổi tập.'}">Chưa thể tải lịch sử buổi tập.</td></tr></tbody>
         </table>
       </div>
     </section>
   </main>
 </div>
+<script>
+  (function () {
+    const DATE_RANGE_ERROR = 'Ngày bắt đầu không được lớn hơn ngày kết thúc.';
+    const filterForm = document.querySelector('.history-filters');
+    const fromDateInput = document.getElementById('fromDateInput');
+    const toDateInput = document.getElementById('toDateInput');
+    const contentHeader = document.querySelector('.content-header');
+
+    if (!filterForm || !fromDateInput || !toDateInput) return;
+
+    function isInvalidRange() {
+      return Boolean(fromDateInput.value && toDateInput.value && fromDateInput.value > toDateInput.value);
+    }
+
+    function showFilterError(message) {
+      let alertEl = document.getElementById('filterErrorAlert');
+      if (!alertEl && contentHeader) {
+        alertEl = document.createElement('div');
+        alertEl.id = 'filterErrorAlert';
+        alertEl.className = 'alert alert--error';
+        alertEl.setAttribute('role', 'alert');
+        alertEl.dataset.clientError = 'true';
+        contentHeader.insertAdjacentElement('afterend', alertEl);
+      }
+      if (alertEl) {
+        alertEl.textContent = message;
+        alertEl.style.display = '';
+      }
+    }
+
+    function clearFilterError() {
+      const alertEl = document.getElementById('filterErrorAlert');
+      if (alertEl && (alertEl.dataset.clientError === 'true' || alertEl.textContent.trim() === DATE_RANGE_ERROR)) {
+        alertEl.remove();
+      }
+    }
+
+    function syncDateConstraints() {
+      fromDateInput.setCustomValidity('');
+      toDateInput.setCustomValidity('');
+      if (fromDateInput.value) {
+        toDateInput.min = fromDateInput.value;
+      } else {
+        toDateInput.removeAttribute('min');
+      }
+      if (!isInvalidRange()) {
+        clearFilterError();
+      }
+    }
+
+    fromDateInput.addEventListener('input', syncDateConstraints);
+    fromDateInput.addEventListener('change', syncDateConstraints);
+    toDateInput.addEventListener('input', syncDateConstraints);
+    toDateInput.addEventListener('change', syncDateConstraints);
+
+    toDateInput.addEventListener('invalid', function () {
+      if (toDateInput.validity.rangeUnderflow || isInvalidRange()) {
+        toDateInput.setCustomValidity(DATE_RANGE_ERROR);
+        showFilterError(DATE_RANGE_ERROR);
+      }
+    });
+
+    filterForm.addEventListener('submit', function (event) {
+      syncDateConstraints();
+      if (isInvalidRange()) {
+        event.preventDefault();
+        showFilterError(DATE_RANGE_ERROR);
+        toDateInput.setCustomValidity(DATE_RANGE_ERROR);
+        toDateInput.reportValidity();
+      }
+    });
+
+    syncDateConstraints();
+  })();
+</script>
 </body>
 </html>
