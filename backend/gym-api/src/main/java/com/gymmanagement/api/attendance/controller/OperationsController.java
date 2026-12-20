@@ -75,6 +75,9 @@ public class OperationsController {
             @RequestParam(required = false) BookingStatus status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+        }
         ZoneId vietnam = ZoneId.of("Asia/Ho_Chi_Minh");
         return trainingHistoryService.findAll(query, trainerId, status,
                 fromDate == null ? null : fromDate.atStartOfDay(vietnam).toInstant(),

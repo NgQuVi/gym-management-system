@@ -100,6 +100,10 @@ public class OperationsManagementController {
         model.addAttribute("toDate", toDate == null ? "" : ISO.format(toDate));
         try {
             model.addAttribute("trainers", client.findTrainerOptions(principal));
+            if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+                model.addAttribute("errorMessage", "Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+                return "operations/training-history";
+            }
             TrainingHistoryView history = client.getTrainingHistory(principal, query, trainerId, status,
                     fromDate == null ? null : ISO.format(fromDate),
                     toDate == null ? null : ISO.format(toDate));

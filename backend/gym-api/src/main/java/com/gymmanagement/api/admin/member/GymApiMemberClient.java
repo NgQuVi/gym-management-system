@@ -486,6 +486,9 @@ public class GymApiMemberClient {
             BookingStatus bookingStatus = parseEnum(BookingStatus.class, status, "Trạng thái lịch tập không hợp lệ");
             LocalDate parsedFrom = parseOptionalDate(fromDate, null);
             LocalDate parsedTo = parseOptionalDate(toDate, null);
+            if (parsedFrom != null && parsedTo != null && parsedFrom.isAfter(parsedTo)) {
+                throw new IllegalArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+            }
             Instant fromInstant = parsedFrom == null ? null : parsedFrom.atStartOfDay(VIETNAM).toInstant();
             Instant toInstant = parsedTo == null ? null : parsedTo.plusDays(1).atStartOfDay(VIETNAM).toInstant();
 
