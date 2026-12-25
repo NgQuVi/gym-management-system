@@ -1,6 +1,9 @@
 spring:
   thymeleaf:
     cache: false
+  jpa:
+    hibernate:
+      ddl-auto: update
 
 auth:
   demo-seed:

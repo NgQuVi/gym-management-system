@@ -11,7 +11,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"auth.demo-seed.enabled=false", "auth.bootstrap-admin.enabled=false", "chatbot.ai.enabled=false"})
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:app_guide_public_test;MODE=MySQL;DB_CLOSE_DELAY=-1",
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "auth.demo-seed.enabled=false",
+        "auth.bootstrap-admin.enabled=false",
+        "chatbot.ai.enabled=false"
+})
 @AutoConfigureMockMvc
 class AppGuidePublicAccessTest {
     @Autowired MockMvc mvc;

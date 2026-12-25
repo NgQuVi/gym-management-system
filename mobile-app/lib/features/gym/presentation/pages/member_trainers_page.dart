@@ -6,11 +6,25 @@ import '../../domain/gym_models.dart';
 import '../providers/gym_providers.dart';
 import '../widgets/gym_widgets.dart';
 
-class MemberTrainersPage extends ConsumerWidget {
+class MemberTrainersPage extends ConsumerStatefulWidget {
   const MemberTrainersPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MemberTrainersPage> createState() => _MemberTrainersPageState();
+}
+
+class _MemberTrainersPageState extends ConsumerState<MemberTrainersPage> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final trainers = ref.watch(trainersProvider);
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -30,6 +44,28 @@ class MemberTrainersPage extends ConsumerWidget {
               style: TextStyle(fontSize: 12, color: Color(0xFF73798B)),
             ),
             const SizedBox(height: 16),
+            TextField(
+              controller: _searchController,
+              onChanged: (value) =>
+                  setState(() => _query = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                labelText: 'Tìm huấn luyện viên',
+                hintText: 'Tên hoặc chuyên môn',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Xóa tìm kiếm',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 14),
             trainers.when(
               loading: () =>
                   const SizedBox(height: 300, child: LoadingOrError()),
@@ -40,16 +76,26 @@ class MemberTrainersPage extends ConsumerWidget {
                   onRetry: () => ref.invalidate(trainersProvider),
                 ),
               ),
-              data: (items) => items.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.sports_gymnastics,
-                      message: 'Danh sách huấn luyện viên đang được cập nhật',
-                    )
-                  : Column(
-                      children: items
-                          .map((trainer) => _TrainerCard(trainer: trainer))
-                          .toList(),
-                    ),
+              data: (items) {
+                final visible = items.where((trainer) {
+                  if (_query.isEmpty) return true;
+                  return trainer.fullName.toLowerCase().contains(_query) ||
+                      trainer.specialization.toLowerCase().contains(_query);
+                }).toList();
+                if (visible.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.sports_gymnastics,
+                    message: _query.isEmpty
+                        ? 'Danh sách huấn luyện viên đang được cập nhật'
+                        : 'Không tìm thấy huấn luyện viên phù hợp',
+                  );
+                }
+                return Column(
+                  children: visible
+                      .map((trainer) => _TrainerCard(trainer: trainer))
+                      .toList(),
+                );
+              },
             ),
           ],
         ),
@@ -250,7 +296,8 @@ class TrainerDetailPage extends ConsumerWidget {
               data: (items) => items.isEmpty
                   ? const EmptyState(
                       icon: Icons.event_busy_outlined,
-                      message: 'PT chưa có lịch khả dụng trong thời gian tới',
+                      message:
+                          'Huấn luyện viên chưa có lịch trống trong 7 ngày tới',
                     )
                   : _AvailabilityList(trainer: trainer, slots: items),
             ),
@@ -375,10 +422,7 @@ class _AvailabilityList extends ConsumerWidget {
 }
 
 class _BookingGoalDialog extends StatefulWidget {
-  const _BookingGoalDialog({
-    required this.trainer,
-    required this.slot,
-  });
+  const _BookingGoalDialog({required this.trainer, required this.slot});
 
   final TrainerInfo trainer;
   final AvailabilitySlot slot;
@@ -402,7 +446,10 @@ class _BookingGoalDialogState extends State<_BookingGoalDialog> {
       children: [
         Icon(Icons.calendar_today_rounded, color: AppTheme.primary, size: 20),
         SizedBox(width: 8),
-        Text('Đặt lịch với PT', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(
+          'Đặt lịch với PT',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
       ],
     ),
     content: SingleChildScrollView(
@@ -422,12 +469,18 @@ class _BookingGoalDialogState extends State<_BookingGoalDialog> {
               children: [
                 Text(
                   widget.trainer.fullName,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${formatDateTime(widget.slot.startAt)} - ${formatTime(widget.slot.endAt)}',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF4D5365)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF4D5365),
+                  ),
                 ),
               ],
             ),
@@ -443,9 +496,15 @@ class _BookingGoalDialogState extends State<_BookingGoalDialog> {
             maxLines: 3,
             maxLength: 250,
             decoration: InputDecoration(
-              hintText: 'Ví dụ: Tập cơ ngực & tay sau, giảm mỡ, cải thiện thể lực...',
-              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9AA1B2)),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              hintText:
+                  'Ví dụ: Tập cơ ngực & tay sau, giảm mỡ, cải thiện thể lực...',
+              hintStyle: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF9AA1B2),
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               contentPadding: const EdgeInsets.all(12),
             ),
           ),

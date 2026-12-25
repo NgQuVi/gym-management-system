@@ -102,8 +102,15 @@ class AccountPage extends ConsumerWidget {
                     Icons.verified_outlined,
                     'Chứng chỉ',
                     value.certificate.isEmpty
-                        ? 'Chưa cập nhật'
+                        ? 'Chưa cập nhật chứng chỉ'
                         : value.certificate,
+                  ),
+                  _ProfileRow(
+                    Icons.star_rounded,
+                    'Đánh giá trung bình',
+                    value.reviewCount == 0
+                        ? 'Chưa có đánh giá'
+                        : '${value.averageRating.toStringAsFixed(1)}/5 (${value.reviewCount} đánh giá)',
                   ),
                   _ProfileRow(
                     Icons.calendar_today_outlined,

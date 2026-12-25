@@ -174,7 +174,17 @@ public class TrainerService {
 
     @Transactional(readOnly = true)
     public List<TrainerResponse> findAll() {
-        List<Trainer> trainers = trainerRepository.findAll();
+        return toTrainerResponses(trainerRepository.findAll());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrainerResponse> findActive() {
+        return toTrainerResponses(trainerRepository.findAll().stream()
+                .filter(trainer -> trainer.getAccount().isEnabled() && !trainer.getAccount().isLocked())
+                .toList());
+    }
+
+    private List<TrainerResponse> toTrainerResponses(List<Trainer> trainers) {
         if (trainers.isEmpty()) {
             return List.of();
         }
@@ -230,18 +240,26 @@ public class TrainerService {
             throw new IllegalArgumentException("Chỉ có thể tạo lịch lặp trong tối đa 1 năm");
         }
         Trainer trainer = requireTrainerByAccount(accountId);
-        List<PTAvailability> created = new ArrayList<>();
+        List<Instant> requestedSlots = new ArrayList<>();
+        Instant now = Instant.now();
         for (LocalDate date = request.startDate(); !date.isAfter(request.endDate()); date = date.plusDays(1)) {
             if (!request.daysOfWeek().contains(date.getDayOfWeek())) continue;
             for (var time = request.startTime(); time.isBefore(request.endTime()); time = time.plusHours(1)) {
                 Instant startAt = date.atTime(time).atZone(VIETNAM).toInstant();
-                if (!startAt.isAfter(Instant.now())) continue;
-                Instant endAt = startAt.plus(PTAvailability.SLOT_DURATION);
-                if (!availabilityRepository.existsByTrainerIdAndStartAtLessThanAndEndAtGreaterThan(
-                        trainer.getId(), endAt, startAt)) {
-                    created.add(availabilityRepository.save(new PTAvailability(trainer, startAt)));
+                if (!startAt.isAfter(now)) {
+                    throw new IllegalArgumentException("Không thể tạo lịch trong quá khứ");
                 }
+                Instant endAt = startAt.plus(PTAvailability.SLOT_DURATION);
+                if (availabilityRepository.existsByTrainerIdAndStartAtLessThanAndEndAtGreaterThan(
+                        trainer.getId(), endAt, startAt)) {
+                    throw new IllegalArgumentException("Khung giờ đã tồn tại");
+                }
+                requestedSlots.add(startAt);
             }
+        }
+        List<PTAvailability> created = new ArrayList<>();
+        for (Instant startAt : requestedSlots) {
+            created.add(availabilityRepository.save(new PTAvailability(trainer, startAt)));
         }
         return created.stream().map(AvailabilityResponse::from).toList();
     }

@@ -19,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,8 +34,9 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "Đăng nhập bằng số điện thoại và mật khẩu")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public LoginResponse login(@Valid @RequestBody LoginRequest request,
+            @RequestHeader(value = "X-App-Role", required = false) String appRole) {
+        return authService.login(request, appRole);
     }
 
     @PostMapping("/refresh")

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 abstract final class AppConfig {
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const appRole = String.fromEnvironment('APP_ROLE');
+  static const trainerOnly = appRole == 'TRAINER';
 
   static String get apiBaseUrl {
     if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;

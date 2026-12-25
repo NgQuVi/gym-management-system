@@ -9,7 +9,16 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = {"auth.demo-seed.enabled=false", "auth.bootstrap-admin.enabled=false", "chatbot.ai.enabled=false"})
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:app_guide_scenario_test;MODE=MySQL;DB_CLOSE_DELAY=-1",
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "auth.demo-seed.enabled=false",
+        "auth.bootstrap-admin.enabled=false",
+        "chatbot.ai.enabled=false"
+})
 class AppGuideScenarioTest {
     @Autowired AppGuideService guide;
 

@@ -186,7 +186,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .status-active { color: #1d6a43; background: #eaf8f0; }
 .status-pending { color: #8a5700; background: #fff4e5; }
 .status-completed { color: #3f4b62; background: #eef1f6; }
-.status-on_hold, .status-on-hold { color: #8a5700; background: #fff4e5; }
+.status-on_hold, .status-on-hold, .membership-on_hold { color: #8a5700; background: #fff4e5; }
 .status-inactive { color: #686f7f; background: #eef0f4; }
 .status-locked, .membership-expired { color: #9a3030; background: #fff0f0; }
 .danger-button--soft { background:#fff1f2; color:#c52f3c; border:1px solid #fecdd3; box-shadow:none; }

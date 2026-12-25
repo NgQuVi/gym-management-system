@@ -14,7 +14,6 @@ spring:
     import:
       - optional:file:../../.env[.properties]
       - optional:file:.env[.properties]
-      - optional:classpath:application-local-secrets.yml
 
   thymeleaf:
     cache: ${THYMELEAF_CACHE:true}
@@ -44,7 +43,7 @@ spring:
       connection-timeout: 10000
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:

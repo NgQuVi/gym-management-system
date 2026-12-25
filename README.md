@@ -25,7 +25,7 @@ Web Admin không phải một service riêng. Giao diện, controller và tài n
 
 ## Clone và chạy lần đầu
 
-Yêu cầu: Git, JDK 21 và quyền truy cập một MySQL 8-compatible (MySQL local hoặc Aiven). Clone nhánh `develop`:
+Yêu cầu: Git, JDK 21 và quyền truy cập một cơ sở dữ liệu tương thích MySQL 8 (MySQL local hoặc TiDB Cloud Starter). Clone nhánh `develop`:
 
 ```powershell
 git clone --branch develop https://github.com/NgQuVi/gym-management-system.git
@@ -38,7 +38,7 @@ Tạo file cấu hình cá nhân từ file mẫu:
 Copy-Item .env.example .env
 ```
 
-Điền `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` và `GYM_DB_NAME` trong `.env` bằng thông tin ở trang **Aiven > MySQL service > Connection information**. Với Aiven, giữ `MYSQL_SSL_MODE=REQUIRED`. Ứng dụng tự nạp file này khi chạy từ thư mục gốc hoặc từ `backend/gym-api`.
+Điền `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` và `GYM_DB_NAME` trong `.env` bằng thông tin ở trang **TiDB Cloud > Connect**. Với TiDB Starter, đặt `MYSQL_SSL_MODE=VERIFY_IDENTITY`; tài khoản phải gồm cả tiền tố của instance. Ứng dụng tự nạp file này khi chạy từ thư mục gốc hoặc từ `backend/gym-api`.
 
 `JWT_SECRET` trong file mẫu là khóa development công khai để mọi người clone về có thể chạy ngay. Không dùng khóa này khi deploy production; production phải ghi đè bằng `AUTH_JWT_SECRET` riêng.
 
@@ -48,16 +48,18 @@ Sau đó chạy backend từ thư mục gốc:
 .\mvnw.cmd -pl backend/gym-api spring-boot:run
 ```
 
-Khi log có dòng `Started GymApiApplication`, kiểm tra `http://localhost:8080/actuator/health`; kết quả hợp lệ là `{"status":"UP"}`.
+Khi log có dòng `Started GymApiApplication`, kiểm tra `http://localhost:8081/actuator/health`; kết quả hợp lệ là `{"status":"UP"}`.
+
+Profile `dev` (mặc định) kiểm tra schema MySQL khi khởi động nhưng không tự chạy `ALTER TABLE`. Điều này tránh việc backend phải chờ khóa bảng trên database dùng chung. Nếu dùng database MySQL riêng và cần tạo/cập nhật schema, đặt `SPRING_PROFILES_ACTIVE=local` trước khi chạy. Với database dùng chung, cập nhật schema bằng migration có kiểm soát trước khi chạy backend.
 
 Web Admin và REST API dùng chung backend:
 
 | Thành phần | Địa chỉ |
 |---|---|
-| Web Admin | http://localhost:8080/login |
-| REST API | http://localhost:8080/api/v1 |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
-| Health check | http://localhost:8080/actuator/health |
+| Web Admin | http://localhost:8081/login |
+| REST API | http://localhost:8081/api/v1 |
+| Swagger UI | http://localhost:8081/swagger-ui.html |
+| Health check | http://localhost:8081/actuator/health |
 
 Ứng dụng Flutter:
 
@@ -67,10 +69,10 @@ flutter pub get
 flutter run
 ```
 
-API mặc định là `http://10.0.2.2:8080` trên Android Emulator và `http://localhost:8080` trên Web/desktop. Có thể thay đổi khi chạy:
+API mặc định là `http://10.0.2.2:8081` trên Android Emulator và `http://localhost:8081` trên Web/desktop. Có thể thay đổi khi chạy:
 
 ```powershell
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8081
 ```
 
 ## Tài khoản demo
@@ -82,9 +84,9 @@ Seeder chỉ chạy với profile `local`/`dev` khi `AUTH_DEMO_SEED_ENABLED=true
 | Member | `0900000001` | `Temp@12345` |
 | PT | `0900000002` | `Temp@12345` |
 | Lễ tân | `0900000003` | `Temp@12345` |
-| Admin | `admin` | `admin` |
+| Admin | `admin` | Giá trị `AUTH_DEMO_SEED_PASSWORD` |
 
-Chỉ dùng các tài khoản trên cho phát triển và kiểm thử.
+Chỉ dùng các tài khoản trên cho phát triển và kiểm thử. Với TiDB đã dựng cho dự án, thông tin đăng nhập Admin nằm trong file riêng trên máy; không dùng giá trị mặc định trong bảng này.
 
 ## Build và kiểm tra
 
@@ -98,8 +100,9 @@ flutter test
 
 ## Cấu hình và bảo mật
 
-- Chỉ commit `.env.example`; không commit `.env` hoặc thông tin kết nối MySQL/Aiven lên Git.
+- Chỉ commit `.env.example`; không commit `.env` hoặc thông tin đăng nhập database lên Git.
 - Có thể dùng các biến chuẩn `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` để ghi đè cấu hình `.env` trong CI/production.
+- Khi deploy trên ECS, lưu ba biến kết nối trên và `AUTH_JWT_SECRET` trong task definition/Secrets Manager; đặt `AUTH_DEMO_SEED_ENABLED=false`. Chỉ chuyển backend sang database mới sau khi đã tạo schema và xác minh dữ liệu.
 - `application-local-secrets.yml` cũ không còn được nạp; chuyển các giá trị của file đó sang `.env`.
 - Tắt demo seeder, thay toàn bộ mật khẩu mặc định và cấu hình JWT/SMTP riêng trước khi triển khai thật.
 - Dùng `MAIL_DELIVERY=console` nếu không cần gửi email SMTP thật.

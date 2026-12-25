@@ -1,3 +1,5 @@
+import '../../../core/config/app_config.dart';
+import '../domain/auth_user.dart';
 import '../domain/auth_session.dart';
 import 'auth_remote_data_source.dart';
 import 'auth_token_storage.dart';
@@ -10,19 +12,23 @@ class AuthRepository {
 
   Future<AuthSession> login(String phone, String password) async {
     final session = await _remote.login(phone, password);
-    try {
-      await _storage.save(session);
-    } catch (_) {
-      // The in-memory token cache is already populated by save(). A slow or
-      // temporarily blocked secure store must not turn a successful login
-      // into a failed first attempt.
+    if (AppConfig.trainerOnly && session.user.role != UserRole.trainer) {
+      throw StateError('Ứng dụng PT chỉ dành cho huấn luyện viên');
     }
+    await _storage.save(session);
     return session;
   }
 
   Future<AuthSession?> restoreSession() async {
     try {
-      return await _storage.read().timeout(const Duration(seconds: 3));
+      final session = await _storage.read().timeout(const Duration(seconds: 3));
+      if (AppConfig.trainerOnly &&
+          session != null &&
+          session.user.role != UserRole.trainer) {
+        await _storage.clear();
+        return null;
+      }
+      return session;
     } catch (_) {
       // A stale/corrupt browser storage entry must never keep the splash
       // screen spinning indefinitely. Fall back to a clean login quickly.

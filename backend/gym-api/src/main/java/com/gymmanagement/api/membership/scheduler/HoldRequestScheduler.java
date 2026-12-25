@@ -32,7 +32,7 @@ public class HoldRequestScheduler {
         this.notificationService = notificationService;
     }
 
-    @Scheduled(cron = "0 0 0 * * *")
+    @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void updateHoldStatuses() {
@@ -41,8 +41,6 @@ public class HoldRequestScheduler {
 
     @Transactional
     public void updateHoldStatuses(LocalDate today) {
-        memberSubscriptionRepository.findByStatusAndEndDateBefore(SubscriptionStatus.ACTIVE, today)
-                .forEach(subscription -> subscription.setStatus(SubscriptionStatus.EXPIRED));
         memberSubscriptionRepository.findByStatusAndStartDateLessThanEqual(SubscriptionStatus.SCHEDULED, today)
                 .forEach(subscription -> subscription.setStatus(SubscriptionStatus.ACTIVE));
         List<HoldRequest> approved = holdRequestRepository
@@ -87,5 +85,7 @@ public class HoldRequestScheduler {
                 }
             }
         }
+        memberSubscriptionRepository.findByStatusAndEndDateBefore(SubscriptionStatus.ACTIVE, today)
+                .forEach(subscription -> subscription.setStatus(SubscriptionStatus.EXPIRED));
     }
 }

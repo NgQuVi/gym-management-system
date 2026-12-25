@@ -6,8 +6,6 @@ import com.gymmanagement.api.admin.member.MemberClientException;
 import com.gymmanagement.api.admin.member.MemberForm;
 import com.gymmanagement.api.admin.security.GymApiPrincipal;
 import jakarta.validation.Valid;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,21 +24,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/{portal:admin|staff}/members")
 public class MemberManagementController {
-    private static final Map<String, String> ACCOUNT_STATUS_LABELS;
-    private static final Map<String, String> MEMBERSHIP_STATUS_LABELS;
-    static {
-        Map<String, String> accountLabels = new LinkedHashMap<>();
-        accountLabels.put("ACTIVE", "Đang hoạt động");
-        accountLabels.put("LOCKED", "Đã khóa");
-        ACCOUNT_STATUS_LABELS = Collections.unmodifiableMap(accountLabels);
-
-        Map<String, String> membershipLabels = new LinkedHashMap<>();
-        membershipLabels.put("NO_PACKAGE", "Chưa có gói");
-        membershipLabels.put("ACTIVE", "Đang sử dụng");
-        membershipLabels.put("ON_HOLD", "Đang bảo lưu");
-        membershipLabels.put("EXPIRED", "Đã hết hạn");
-        MEMBERSHIP_STATUS_LABELS = Collections.unmodifiableMap(membershipLabels);
-    }
+    private static final Map<String, String> ACCOUNT_STATUS_LABELS = Map.of(
+            "ACTIVE", "Đang hoạt động",
+            "LOCKED", "Đã khóa");
+    private static final Map<String, String> MEMBERSHIP_STATUS_LABELS = Map.of(
+            "NO_PACKAGE", "Chưa có gói",
+            "ACTIVE", "Đang sử dụng",
+            "ON_HOLD", "Đang bảo lưu",
+            "EXPIRING_SOON", "Sắp hết hạn",
+            "EXPIRED", "Đã hết hạn");
     private static final Map<String, String> SUBSCRIPTION_STATUS_LABELS = Map.of(
             "PENDING", "Chờ thanh toán",
             "SCHEDULED", "Chờ kích hoạt",

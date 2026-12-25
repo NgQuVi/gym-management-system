@@ -264,8 +264,6 @@ class _MemberBookingCard extends ConsumerWidget {
               ),
               child: Text(
                 booking.rejectionReason ?? booking.cancelReason!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 11, color: Color(0xFFB54747)),
               ),
             ),

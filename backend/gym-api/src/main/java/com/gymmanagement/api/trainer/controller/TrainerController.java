@@ -27,7 +27,11 @@ public class TrainerController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('MEMBER','ADMIN')")
-    public List<TrainerResponse> findAll() { return service.findAll(); }
+    public List<TrainerResponse> findAll(Authentication authentication) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        return admin ? service.findAll() : service.findActive();
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -59,7 +63,7 @@ public class TrainerController {
             @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
         Instant start = from == null ? Instant.now() : from;
         return service.findPublicAvailability(trainerId, start,
-                to == null ? start.plus(90, ChronoUnit.DAYS) : to);
+                to == null ? start.plus(7, ChronoUnit.DAYS) : to);
     }
 
     @GetMapping("/me/profile")

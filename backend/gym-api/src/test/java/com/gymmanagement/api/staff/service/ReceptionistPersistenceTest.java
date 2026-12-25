@@ -47,7 +47,10 @@ class ReceptionistPersistenceTest {
         assertThat(page.totalElements()).isEqualTo(2);
         assertThat(page.totalPages()).isEqualTo(2);
         assertThat(page.content()).hasSize(1);
-        assertThat(page.content().getFirst().employeeCode()).isEqualTo("LT-001");
+        var nextPage = service.findAll("NGUYỄN", "ACTIVE", "Sáng", 1, 1);
+        assertThat(nextPage.content()).hasSize(1);
+        assertThat(java.util.List.of(page.content().getFirst().employeeCode(),
+                nextPage.content().getFirst().employeeCode())).containsExactlyInAnyOrder("LT-001", "LT-003");
         assertThat(page.content().getFirst().fullName()).isEqualTo("Nguyễn An");
         assertThat(page.last()).isFalse();
         assertThat(service.findAll("%", null, null, 0, 15).totalElements()).isZero();

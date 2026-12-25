@@ -56,7 +56,6 @@ class AuthRemoteDataSource {
     options: Options(extra: {'skipAuth': true}),
   )).data;
 
-
   Future<dynamic> put(String path, {Object? data}) async =>
       (await _dio.put<dynamic>(path, data: data)).data;
 
@@ -69,7 +68,10 @@ class AuthRemoteDataSource {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/auth/login',
       data: {'phone': phone.trim(), 'password': password},
-      options: Options(extra: {'skipAuth': true}),
+      options: Options(
+        extra: {'skipAuth': true},
+        headers: AppConfig.trainerOnly ? {'X-App-Role': 'TRAINER'} : null,
+      ),
     );
     return AuthSession.fromJson(response.data!);
   }

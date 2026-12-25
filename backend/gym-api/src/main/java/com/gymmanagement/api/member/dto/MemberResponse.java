@@ -84,6 +84,9 @@ public record MemberResponse(
         if (endDate.isBefore(today)) {
             return MembershipStatus.EXPIRED;
         }
+        if (!endDate.isAfter(today.plusDays(7))) {
+            return MembershipStatus.EXPIRING_SOON;
+        }
         return MembershipStatus.ACTIVE;
     }
 }

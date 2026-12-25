@@ -16,7 +16,7 @@ public class MemberForm {
     private String fullName;
 
     @NotBlank(message = "Vui lòng nhập số điện thoại")
-    @Pattern(regexp = "^[0-9+]{9,15}$", message = "Số điện thoại không hợp lệ")
+    @Pattern(regexp = "^0[0-9]{9}$", message = "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0")
     private String phone;
 
     @NotBlank(message = "Vui lòng nhập email")

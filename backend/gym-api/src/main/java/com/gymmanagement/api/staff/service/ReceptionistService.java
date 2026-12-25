@@ -212,6 +212,10 @@ public class ReceptionistService {
         boolean emailUsed = accountId == null ? accounts.existsByEmail(request.email()) : accounts.existsByEmailAndIdNot(request.email(), accountId);
         if (phoneUsed) throw new DuplicateResourceException("Số điện thoại đã được sử dụng");
         if (emailUsed) throw new DuplicateResourceException("Email đã được sử dụng");
+        boolean codeUsed = id == null
+                ? staff.existsByEmployeeCode(request.employeeCode())
+                : staff.existsByEmployeeCodeAndIdNot(request.employeeCode(), id);
+        if (codeUsed) throw new DuplicateResourceException("Mã nhân viên đã được sử dụng");
     }
 
     private DuplicateResourceException duplicate(Exception ex) {

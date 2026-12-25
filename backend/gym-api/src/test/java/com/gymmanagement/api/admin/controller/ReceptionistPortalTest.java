@@ -50,7 +50,9 @@ class ReceptionistPortalTest {
         var auth = portal("ADMIN", false);
         var result = mvc.perform(get("/admin/receptionists/new").with(authentication(auth)))
                 .andExpect(status().isOk()).andExpect(view().name("receptionists/form")).andReturn();
-        assertThat(result.getResponse().getContentAsString()).contains("Tạo tài khoản lễ tân", "name=\"_csrf\"", "name=\"employeeCode\"");
+        assertThat(result.getResponse().getContentAsString())
+                .contains("Tạo tài khoản lễ tân", "name=\"_csrf\"", "name=\"phone\"", "name=\"hireDate\"")
+                .doesNotContain("name=\"employeeCode\"");
     }
 
     @Test void rendersListAndDetailWithRealTemplates() throws Exception {
@@ -58,7 +60,7 @@ class ReceptionistPortalTest {
         when(client.findReceptionists(any(), any(), any(), any(), anyInt()))
                 .thenReturn(new ReceptionistPage(List.of(person()), 0, 1, 1, true, true));
         mvc.perform(get("/admin/receptionists").with(authentication(auth)))
-                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("LT-001")))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Nguyễn An")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Trang 1 / 1"))));
         when(client.findReceptionist(any(), any())).thenReturn(person());
         mvc.perform(get("/admin/receptionists/" + profileId).with(authentication(auth)))

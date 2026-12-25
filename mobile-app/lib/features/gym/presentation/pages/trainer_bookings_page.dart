@@ -137,9 +137,10 @@ class _TrainerBookingsPageState extends ConsumerState<TrainerBookingsPage> {
               ),
               data: (items) {
                 final visible = tab == 0
-                    ? items
+                    ? (items
                           .where((item) => item.status == BookingStatus.pending)
                           .toList()
+                        ..sort((a, b) => a.startAt.compareTo(b.startAt)))
                     : items;
                 if (visible.isEmpty) {
                   return EmptyState(
@@ -247,7 +248,11 @@ class _TrainerBookingCard extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.flag_rounded, size: 16, color: AppTheme.primary),
+                    const Icon(
+                      Icons.flag_rounded,
+                      size: 16,
+                      color: AppTheme.primary,
+                    ),
                     const SizedBox(width: 8),
                     const Text(
                       'Thông tin yêu cầu buổi tập:',
@@ -261,13 +266,16 @@ class _TrainerBookingCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  (booking.memberNotes != null && booking.memberNotes!.trim().isNotEmpty)
+                  (booking.memberNotes != null &&
+                          booking.memberNotes!.trim().isNotEmpty)
                       ? booking.memberNotes!
                       : 'Học viên chưa ghi chú mục tiêu riêng (Mặc định tập theo giáo án PT)',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: (booking.memberNotes != null && booking.memberNotes!.trim().isNotEmpty)
+                    color:
+                        (booking.memberNotes != null &&
+                            booking.memberNotes!.trim().isNotEmpty)
                         ? const Color(0xFF0F4CD9)
                         : const Color(0xFF64748B),
                   ),
@@ -276,11 +284,18 @@ class _TrainerBookingCard extends ConsumerWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.phone_outlined, size: 13, color: Color(0xFF73798B)),
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 13,
+                        color: Color(0xFF73798B),
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         'SĐT: ${booking.memberPhone}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF64748B),
+                        ),
                       ),
                     ],
                   ),
@@ -489,13 +504,11 @@ class _TrainerBookingCard extends ConsumerWidget {
               subtitle: Text(booking.memberEmail),
             ),
             ListTile(
-              leading: const Icon(
-                Icons.flag_outlined,
-                color: AppTheme.primary,
-              ),
+              leading: const Icon(Icons.flag_outlined, color: AppTheme.primary),
               title: const Text('Mục tiêu tập luyện'),
               subtitle: Text(
-                (booking.memberNotes != null && booking.memberNotes!.trim().isNotEmpty)
+                (booking.memberNotes != null &&
+                        booking.memberNotes!.trim().isNotEmpty)
                     ? booking.memberNotes!
                     : 'Chưa có ghi chú riêng',
               ),

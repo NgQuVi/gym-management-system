@@ -329,9 +329,12 @@ public class MemberService {
                         builder.isNull(root.get("membershipEndDate")),
                         builder.not(builder.exists(onHoldSubquery)));
                 case ACTIVE -> builder.and(
-                        builder.greaterThanOrEqualTo(root.get("membershipEndDate"), today),
+                        builder.greaterThan(root.get("membershipEndDate"), today.plusDays(7)),
                         builder.not(builder.exists(onHoldSubquery)));
                 case ON_HOLD -> builder.exists(onHoldSubquery);
+                case EXPIRING_SOON -> builder.and(
+                        builder.between(root.get("membershipEndDate"), today, today.plusDays(7)),
+                        builder.not(builder.exists(onHoldSubquery)));
                 case EXPIRED -> builder.and(
                         builder.lessThan(root.get("membershipEndDate"), today),
                         builder.not(builder.exists(onHoldSubquery)));

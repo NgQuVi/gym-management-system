@@ -71,6 +71,7 @@ public class JwtService {
     private String generate(AppUser user, String tokenType, long expirationMs) {
         Instant now = Instant.now();
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(user.getId().toString())
                 .claim("phone", user.getPhone())
                 .claim("role", user.getRole().name())

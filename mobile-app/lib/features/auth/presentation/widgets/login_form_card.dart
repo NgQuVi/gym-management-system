@@ -36,16 +36,6 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
       );
       return;
     }
-    if (password.length < 8 ||
-        !RegExp(r'[A-Za-z]').hasMatch(password) ||
-        !RegExp(r'\d').hasMatch(password)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số.'),
-        ),
-      );
-      return;
-    }
     await ref.read(authProvider.notifier).login(phone, password);
   }
 

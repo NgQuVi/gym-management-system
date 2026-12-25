@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.scheduling.annotation.Scheduled;
 
 class HoldRequestLifecycleTest {
 
@@ -46,6 +47,26 @@ class HoldRequestLifecycleTest {
     private static final LocalDate SUB_END = LocalDate.of(2027, 10, 31);
     private static final LocalDate HOLD_START = LocalDate.of(2026, 12, 1);
     private static final LocalDate HOLD_END = LocalDate.of(2027, 6, 1);
+
+    @Test
+    void schedulerExpiresOnlyAfterEndDateAtVietnameseMidnight() throws Exception {
+        Fixture f = new Fixture();
+        HoldRequestRepository holdRepo = mock(HoldRequestRepository.class);
+        MemberSubscriptionRepository subRepo = mock(MemberSubscriptionRepository.class);
+        NotificationService notificationService = mock(NotificationService.class);
+        when(subRepo.findByStatusAndEndDateBefore(eq(SubscriptionStatus.ACTIVE), any()))
+                .thenAnswer(invocation -> f.subscription.getStatus() == SubscriptionStatus.ACTIVE
+                        && f.subscription.getEndDate().isBefore(invocation.getArgument(1))
+                                ? List.of(f.subscription) : List.of());
+        HoldRequestScheduler scheduler = new HoldRequestScheduler(holdRepo, subRepo, notificationService);
+
+        scheduler.updateHoldStatuses(SUB_END);
+        assertThat(f.subscription.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        scheduler.updateHoldStatuses(SUB_END.plusDays(1));
+        assertThat(f.subscription.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+        assertThat(HoldRequestScheduler.class.getMethod("updateHoldStatuses")
+                .getAnnotation(Scheduled.class).zone()).isEqualTo("Asia/Ho_Chi_Minh");
+    }
 
     @Test
     void approveFutureHoldKeepsSubscriptionActiveUntilStartDate() {

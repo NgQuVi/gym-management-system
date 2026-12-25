@@ -2,6 +2,7 @@ package com.gymmanagement.api.auth.service;
 
 import com.gymmanagement.api.auth.entity.AppUser;
 import com.gymmanagement.api.auth.entity.RefreshToken;
+import com.gymmanagement.api.auth.entity.UserRole;
 import com.gymmanagement.api.auth.dto.AuthUserResponse;
 import com.gymmanagement.api.auth.dto.ChangePasswordRequest;
 import com.gymmanagement.api.auth.dto.LoginRequest;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,6 +82,11 @@ public class AuthService {
 
     @Transactional
     public LoginResponse login(LoginRequest request) {
+        return login(request, null);
+    }
+
+    @Transactional
+    public LoginResponse login(LoginRequest request, String appRole) {
         AppUser user = userRepository.findByPhone(request.phone().trim())
                 .orElseThrow(() -> new AuthenticationFailedException("Số điện thoại hoặc mật khẩu không đúng"));
         if (!user.isEnabled()) {
@@ -90,6 +97,9 @@ public class AuthService {
         }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new AuthenticationFailedException("Số điện thoại hoặc mật khẩu không đúng");
+        }
+        if ("TRAINER".equalsIgnoreCase(appRole) && user.getRole() != UserRole.TRAINER) {
+            throw new AccessDeniedException("Ứng dụng PT chỉ dành cho huấn luyện viên");
         }
 
         String accessToken = jwtService.generateAccessToken(user);

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/domain/auth_user.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/gym_models.dart';
 import '../providers/gym_providers.dart';
 import '../widgets/gym_widgets.dart';
+import 'booking_detail_page.dart';
 
 class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
@@ -85,13 +88,51 @@ class _NotificationTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => InkWell(
     borderRadius: BorderRadius.circular(13),
     onTap: () async {
+      final navigator = Navigator.of(context);
+      final role = (await ref.read(authProvider.future)).session?.user.role;
+      final bookingFuture =
+          item.referenceId != null &&
+              (role == UserRole.trainer || role == UserRole.member)
+          ? ref.refresh(
+              (role == UserRole.trainer
+                      ? trainerBookingsProvider
+                      : memberBookingsProvider)
+                  .future,
+            )
+          : null;
       if (!item.read) {
-        await ref.read(gymRepositoryProvider).markNotificationRead(item.id);
-        ref.invalidate(notificationsProvider);
+        try {
+          await ref.read(gymRepositoryProvider).markNotificationRead(item.id);
+          ref.invalidate(notificationsProvider);
+        } catch (error) {
+          if (navigator.mounted) {
+            showMessage(navigator.context, friendlyError(error), error: true);
+          }
+          return;
+        }
       }
-      if (!context.mounted) return;
+      if (!navigator.mounted) return;
+      if (bookingFuture != null) {
+        try {
+          final bookings = await bookingFuture;
+          if (!navigator.mounted) return;
+          if (bookings.any((booking) => booking.id == item.referenceId)) {
+            await navigator.push(
+              MaterialPageRoute<void>(
+                builder: (_) => BookingDetailPage(
+                  bookingId: item.referenceId!,
+                  isTrainer: role == UserRole.trainer,
+                ),
+              ),
+            );
+            return;
+          }
+        } catch (_) {
+          if (!navigator.mounted) return;
+        }
+      }
       showDialog<void>(
-        context: context,
+        context: navigator.context,
         builder: (_) => AlertDialog(
           title: Text(item.title),
           content: Text(item.content),

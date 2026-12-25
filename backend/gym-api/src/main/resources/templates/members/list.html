@@ -45,8 +45,8 @@
             <td><strong th:text="${member.phone}">SĐT</strong><small th:text="${member.email}">Email</small></td>
             <td><span class="status-badge" th:classappend="${' status-' + #strings.toLowerCase(member.accountStatus)}" th:text="${accountStatusLabels[member.accountStatus]}">Trạng thái</span></td>
             <td><span class="status-badge status-membership"
-                      th:classappend="${member.currentPackageStatus == 'ON_HOLD' ? ' status-on_hold' : (member.membershipStatus == 'EXPIRED' ? ' membership-expired' : (member.currentPackageName != null ? ' membership-active' : ' membership-no_package'))}"
-                      th:text="${member.currentPackageStatus == 'ON_HOLD' ? 'Đang bảo lưu' : (member.membershipStatus == 'EXPIRED' ? 'Đã hết hạn' : (member.currentPackageName != null ? member.currentPackageName : 'Chưa có gói'))}">Gói tập</span></td>
+                      th:classappend="${' membership-' + #strings.toLowerCase(member.membershipStatus)}"
+                      th:text="${member.currentPackageName != null ? member.currentPackageName + ' · ' + membershipStatusLabels[member.membershipStatus] : membershipStatusLabels[member.membershipStatus]}">Gói tập</span></td>
             <td th:text="${#temporals.format(member.createdAt, 'dd/MM/yyyy')}">01/01/2026</td>
             <td><a class="table-action" th:href="${basePath + '/members/' + member.id}">Xem chi tiết →</a></td>
           </tr>

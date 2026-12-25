@@ -45,10 +45,9 @@ public class DemoUserSeeder implements ApplicationRunner {
                 new DemoAccount("0900000003", "reception.demo@gym.local", "Lễ tân Demo", UserRole.RECEPTIONIST))
                 .forEach(account -> createIfMissing(account, password));
 
-        // Tài khoản admin đặc biệt: đăng nhập bằng admin / admin
         createIfMissing(
                 new DemoAccount("admin", "admin@gym.local", "Quản trị viên", UserRole.ADMIN),
-                "admin");
+                password);
     }
 
     private void createIfMissing(DemoAccount account, String rawPassword) {

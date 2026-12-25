@@ -158,6 +158,12 @@ public class BookingService {
     @Transactional
     public BookingResponse cancelByMember(UUID accountId, UUID bookingId, String reason) {
         Booking booking = requireMemberBooking(accountId, bookingId);
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new IllegalArgumentException("Không thể hủy buổi tập đã hoàn thành");
+        }
+        if (booking.getStatus() != BookingStatus.PENDING && booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new IllegalArgumentException("Không thể hủy lịch không còn hiệu lực");
+        }
         booking.cancelByMember(requireUser(accountId), requireReason(reason), Instant.now());
         booking.getAvailability().setStatus(AvailabilityStatus.AVAILABLE);
         notificationService.send(booking.getTrainer().getAccount(), "Hội viên đã hủy lịch",
@@ -234,7 +240,7 @@ public class BookingService {
     }
 
     private Booking requireBooking(UUID bookingId) {
-        return bookingRepository.findById(bookingId)
+        return bookingRepository.findLockedById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch tập"));
     }
 

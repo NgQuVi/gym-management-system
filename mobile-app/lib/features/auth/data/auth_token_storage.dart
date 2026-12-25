@@ -21,20 +21,29 @@ class AuthTokenStorage {
   bool _mustChangePassword = false;
 
   Future<void> save(AuthSession session) async {
+    try {
+      await Future.wait([
+        _storage.write(key: accessTokenKey, value: session.accessToken),
+        _storage.write(key: refreshTokenKey, value: session.refreshToken),
+        _storage.write(key: userKey, value: jsonEncode(session.user.toJson())),
+        _storage.write(
+          key: mustChangePasswordKey,
+          value: session.mustChangePassword.toString(),
+        ),
+      ]);
+    } catch (_) {
+      try {
+        await clear();
+      } catch (_) {
+        // Preserve the original write failure for the login screen.
+      }
+      rethrow;
+    }
     _initialized = true;
     _accessToken = session.accessToken;
     _refreshToken = session.refreshToken;
     _user = session.user;
     _mustChangePassword = session.mustChangePassword;
-    await Future.wait([
-      _storage.write(key: accessTokenKey, value: session.accessToken),
-      _storage.write(key: refreshTokenKey, value: session.refreshToken),
-      _storage.write(key: userKey, value: jsonEncode(session.user.toJson())),
-      _storage.write(
-        key: mustChangePasswordKey,
-        value: session.mustChangePassword.toString(),
-      ),
-    ]);
   }
 
   Future<AuthSession?> read() async {

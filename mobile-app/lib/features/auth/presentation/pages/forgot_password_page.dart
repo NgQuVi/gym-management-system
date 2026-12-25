@@ -177,10 +177,13 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     decoration: _decoration('Email', Icons.email_outlined),
                     validator: (value) {
                       final email = value?.trim() ?? '';
-                      if (email.isEmpty) return 'Vui lòng nhập email';
+                      if (email.isEmpty) {
+                        return 'Vui lòng nhập email';
+                      }
                       if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                          .hasMatch(email))
+                          .hasMatch(email)) {
                         return 'Email không đúng định dạng';
+                      }
                       return null;
                     },
                   ),

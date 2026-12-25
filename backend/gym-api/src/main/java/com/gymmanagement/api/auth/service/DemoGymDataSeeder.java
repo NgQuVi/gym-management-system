@@ -53,7 +53,7 @@ public class DemoGymDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        AppUser admin = users.findByPhone("admin").orElseThrow();
+        AppUser admin = users.findByEmailIgnoreCase("admin@gym.local").orElseThrow();
         AppUser trainerAccount = users.findByPhone("0900000002").orElseThrow();
         AppUser memberAccount = users.findByPhone("0900000001").orElseThrow();
 

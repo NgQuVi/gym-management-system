@@ -22,4 +22,4 @@ final guestMembershipPackagesProvider =
     FutureProvider<List<MembershipPackageModel>>((ref) {
       final dataSource = ref.watch(membershipRemoteDataSourceProvider);
       return dataSource.getPublicPackages();
-    });
+    }, retry: (_, _) => null);

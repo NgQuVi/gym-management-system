@@ -129,12 +129,16 @@ class MemberMembershipStatusFilterTest {
         var activePage = memberService.findAll(null, null, MembershipStatus.ACTIVE, pageReq);
         assertThat(activePage.getContent())
                 .extracting(MemberResponse::fullName)
-                .containsExactlyInAnyOrder(
-                        activeLongMember.getFullName(),
-                        activeWithinSevenDaysMember.getFullName())
+                .containsExactly(activeLongMember.getFullName())
                 .doesNotContain(onHoldMember.getFullName());
         assertThat(activePage.getContent())
                 .allMatch(m -> m.membershipStatus() == MembershipStatus.ACTIVE);
+
+        var expiringPage = memberService.findAll(null, null, MembershipStatus.EXPIRING_SOON, pageReq);
+        assertThat(expiringPage.getContent())
+                .extracting(MemberResponse::fullName)
+                .containsExactly(activeWithinSevenDaysMember.getFullName());
+        assertThat(expiringPage.getContent().get(0).membershipStatus()).isEqualTo(MembershipStatus.EXPIRING_SOON);
 
         var onHoldPage = memberService.findAll(null, null, MembershipStatus.ON_HOLD, pageReq);
         assertThat(onHoldPage.getContent())
@@ -151,15 +155,22 @@ class MemberMembershipStatusFilterTest {
     }
 
     @Test
-    void rendersOnHoldOptionInsteadOfExpiringSoonAndFiltersWebList() throws Exception {
+    void rendersOnHoldAndExpiringSoonOptionsAndFiltersWebList() throws Exception {
         var auth = adminAuthentication();
 
         mvc.perform(get("/admin/members").with(authentication(auth)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"ON_HOLD\"")))
                 .andExpect(content().string(containsString("Đang bảo lưu")))
-                .andExpect(content().string(not(containsString("EXPIRING_SOON"))))
-                .andExpect(content().string(not(containsString("Sắp hết hạn"))));
+                .andExpect(content().string(containsString("value=\"EXPIRING_SOON\"")))
+                .andExpect(content().string(containsString("Sắp hết hạn")));
+
+        mvc.perform(get("/admin/members")
+                        .param("membershipStatus", "EXPIRING_SOON")
+                        .with(authentication(auth)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hội Viên Còn 3 Ngày")))
+                .andExpect(content().string(not(containsString("Hội Viên Đang Tập Dài Hạn"))));
 
         mvc.perform(get("/admin/members")
                         .param("membershipStatus", "ON_HOLD")
