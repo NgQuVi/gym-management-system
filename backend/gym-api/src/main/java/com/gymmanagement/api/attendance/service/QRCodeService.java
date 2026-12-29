@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class QRCodeService {
 
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final int QR_VALID_SECONDS = 30;
+    private static final int QR_VALID_SECONDS = 120;
 
     private final QRCodeTokenRepository qrCodeTokenRepository;
     private final TrainerQRCodeTokenRepository trainerQRCodeTokenRepository;

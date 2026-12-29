@@ -26,7 +26,7 @@ class QRCodeNotifier extends AsyncNotifier<Map<String, dynamic>> {
     // We use a fixed 28-second timer to avoid infinite loops caused by clock skew
     // between the device and the server.
     _timer?.cancel();
-    _timer = Timer(const Duration(seconds: 28), () {
+    _timer = Timer(const Duration(seconds: 110), () {
       refresh();
     });
 
