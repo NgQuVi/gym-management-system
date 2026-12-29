@@ -46,7 +46,7 @@ class _AccessQrPanelState extends ConsumerState<AccessQrPanel> {
     if (expiresAt == null || !mounted) return;
     final seconds = ((expiresAt - DateTime.now().millisecondsSinceEpoch) / 1000)
         .ceil()
-        .clamp(0, 30)
+        .clamp(0, 120)
         .toInt();
     if (seconds != _secondsLeft) setState(() => _secondsLeft = seconds);
   }
