@@ -6,7 +6,7 @@
 
 # Thư mục build thừa
 target/
-́́**/target/
+**/target/
 build/
 **/build/
 .dart_tool/
