@@ -187,7 +187,7 @@ class _MembershipHoldRequestPageState
                           SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Lưu ý: Thời gian bảo lưu tối thiểu 6 tháng và tối đa 1 năm. Bạn chỉ có thể bảo lưu khi gói tập đang còn hạn sử dụng.',
+                              'Lưu ý: Dịch vụ sẽ không hỗ trợ bảo lưu đối với gói tập dưới 3 tháng, quý khách vui lòng kiểm tra lại gói tập trước khi yêu cầu bảo lưu. Thời gian bảo lưu tối thiểu 6 tháng và tối đa 1 năm. Bạn chỉ có thể bảo lưu khi gói tập đang còn hạn sử dụng.',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: Color(0xFF825A00),

@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MemberHoldRequestService {
+    public static final int MIN_PACKAGE_DURATION_DAYS = 90;
 
     private final MemberRepository memberRepository;
     private final MemberSubscriptionRepository subscriptionRepository;
@@ -50,6 +51,10 @@ public class MemberHoldRequestService {
         if (subscription.getStatus() == SubscriptionStatus.ON_HOLD) {
             throw new IllegalStateException(
                     "Gói tập đang được bảo lưu, bạn không thể gửi thêm yêu cầu mới");
+        }
+        if (subscription.getMembershipPackage().getDurationDays() < MIN_PACKAGE_DURATION_DAYS) {
+            throw new IllegalStateException(
+                    "Không thể bảo lưu đối với gói tập dưới 3 tháng");
         }
 
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));

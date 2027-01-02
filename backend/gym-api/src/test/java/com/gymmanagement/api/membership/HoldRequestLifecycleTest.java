@@ -15,6 +15,7 @@ import com.gymmanagement.api.auth.entity.UserRole;
 import com.gymmanagement.api.member.entity.Gender;
 import com.gymmanagement.api.member.entity.Member;
 import com.gymmanagement.api.member.repository.MemberRepository;
+import com.gymmanagement.api.membership.dto.SubmitHoldRequestRequest;
 import com.gymmanagement.api.membership.entity.HoldRequest;
 import com.gymmanagement.api.membership.entity.HoldRequestStatus;
 import com.gymmanagement.api.membership.entity.MemberSubscription;
@@ -33,6 +34,7 @@ import com.gymmanagement.api.staff.repository.AdminRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
@@ -381,6 +383,78 @@ class HoldRequestLifecycleTest {
         assertThat(sub.getEndDate()).isEqualTo(LocalDate.of(2027, 1, 14)); // 30/12/2026 + 15 ngày bù
         assertThat(oldHold.isEndedEarly()).isTrue();
         assertThat(oldHold.getActualEndDate()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    void submitHoldRequestRejectsPackagesUnderThreeMonths() {
+        for (int durationDays : List.of(30, 89)) {
+            AppUser adminAcc = new AppUser("0900000099", "admin@test.local", "hash", UserRole.ADMIN, false);
+            AppUser memberAcc = new AppUser("0900000001", "member@test.local", "hash", UserRole.MEMBER, false);
+            Member member = new Member(
+                    "Hội viên test", memberAcc.getPhone(), memberAcc.getEmail(),
+                    LocalDate.of(2000, 1, 1), Gender.MALE, "012345678901", "TP.HCM", null, memberAcc);
+            MembershipPackage shortPkg = new MembershipPackage(
+                    "PKG-" + durationDays + "D", "Gói " + durationDays + " ngày", "Mô tả",
+                    durationDays, BigDecimal.valueOf(1_000_000), 0, adminAcc);
+            LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+            MemberSubscription sub = new MemberSubscription(
+                    member, shortPkg, adminAcc, today, today.plusDays(durationDays - 1L));
+
+            MemberRepository memberRepo = mock(MemberRepository.class);
+            MemberSubscriptionRepository subRepo = mock(MemberSubscriptionRepository.class);
+            HoldRequestRepository holdRepo = mock(HoldRequestRepository.class);
+            UUID accountId = UUID.randomUUID();
+            when(memberRepo.findByAccountId(accountId)).thenReturn(Optional.of(member));
+            when(subRepo.findFirstByMemberIdAndStatusOrderByEndDateDesc(any(), eq(SubscriptionStatus.ON_HOLD)))
+                    .thenReturn(Optional.empty());
+            when(subRepo.findFirstByMemberIdAndStatusOrderByEndDateDesc(any(), eq(SubscriptionStatus.ACTIVE)))
+                    .thenReturn(Optional.of(sub));
+
+            MemberHoldRequestService service = new MemberHoldRequestService(memberRepo, subRepo, holdRepo);
+            SubmitHoldRequestRequest req = new SubmitHoldRequestRequest(
+                    today.plusDays(1), today.plusDays(1).plusMonths(6), "Bận công tác");
+
+            assertThatThrownBy(() -> service.submitHoldRequest(accountId, req))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Không thể bảo lưu đối với gói tập dưới 3 tháng");
+            verify(holdRepo, never()).save(any());
+        }
+    }
+
+    @Test
+    void submitHoldRequestAllowsThreeMonthPackage() {
+        AppUser adminAcc = new AppUser("0900000099", "admin@test.local", "hash", UserRole.ADMIN, false);
+        AppUser memberAcc = new AppUser("0900000001", "member@test.local", "hash", UserRole.MEMBER, false);
+        Member member = new Member(
+                "Hội viên test", memberAcc.getPhone(), memberAcc.getEmail(),
+                LocalDate.of(2000, 1, 1), Gender.MALE, "012345678901", "TP.HCM", null, memberAcc);
+        MembershipPackage pkg3M = new MembershipPackage(
+                "PKG-90D", "Gói 3 tháng", "90 ngày", 90, BigDecimal.valueOf(3_000_000), 10, adminAcc);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        MemberSubscription sub = new MemberSubscription(
+                member, pkg3M, adminAcc, today, today.plusDays(89));
+
+        MemberRepository memberRepo = mock(MemberRepository.class);
+        MemberSubscriptionRepository subRepo = mock(MemberSubscriptionRepository.class);
+        HoldRequestRepository holdRepo = mock(HoldRequestRepository.class);
+        UUID accountId = UUID.randomUUID();
+        when(memberRepo.findByAccountId(accountId)).thenReturn(Optional.of(member));
+        when(subRepo.findFirstByMemberIdAndStatusOrderByEndDateDesc(any(), eq(SubscriptionStatus.ON_HOLD)))
+                .thenReturn(Optional.empty());
+        when(subRepo.findFirstByMemberIdAndStatusOrderByEndDateDesc(any(), eq(SubscriptionStatus.ACTIVE)))
+                .thenReturn(Optional.of(sub));
+        when(holdRepo.findBySubscriptionMemberIdOrderBySubmittedAtDesc(any()))
+                .thenReturn(Collections.emptyList());
+
+        MemberHoldRequestService service = new MemberHoldRequestService(memberRepo, subRepo, holdRepo);
+        SubmitHoldRequestRequest req = new SubmitHoldRequestRequest(
+                today.plusDays(1), today.plusDays(1).plusMonths(6), "Bận công tác");
+
+        var response = service.submitHoldRequest(accountId, req);
+
+        assertThat(response.status()).isEqualTo(HoldRequestStatus.PENDING);
+        assertThat(response.reason()).isEqualTo("Bận công tác");
+        verify(holdRepo).save(any(HoldRequest.class));
     }
 
     private static final class Fixture {
